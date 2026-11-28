@@ -2592,7 +2592,24 @@
      se desplaza con el dibujo. */
   border-radius: var(--radius-sm);
   background: var(--glass-shell-bg);
-  box-shadow: var(--glass-in), var(--sh-md);
+  /* SIN `--glass-in`, Y ES CULPA DEL BORDE TRANSPARENTE DE ARRIBA.
+
+     El canto iluminado del sistema es una sombra INTERIOR, y una
+     sombra interior se dibuja contra el borde del RELLENO, no contra
+     el del borde. Con 14 px transparentes a cada lado, esa línea de
+     luz de 1 px se corría 14 px hacia adentro y quedaba como una raya
+     vertical en el medio de la pieza; peor todavía, el radio interior
+     de una caja es el exterior menos el ancho del borde —14 − 14 = 0—
+     así que la raya terminaba en ESQUINA CUADRADA adentro de una
+     pieza redondeada. Se veía sólo del lado izquierdo porque
+     `--glass-in` ilumina arriba y a la izquierda (Gustavo,
+     2026-11-28, con la captura).
+
+     La pieza conserva su relieve con `--sh-md`, que es una sombra
+     exterior y sí se dibuja contra el borde de afuera. Lo único que
+     se pierde es el canto iluminado, que en una pieza de este tamaño
+     no se extrañaba. */
+  box-shadow: var(--sh-md);
   /* Los DOS ejes: `.app` pide `pan-y` para la navegación por gestos
      (F12-T04) y acá hace falta devolverle el horizontal al gráfico.
      Con `pan-x` a secas, la intersección con el ancestro dejaba el
