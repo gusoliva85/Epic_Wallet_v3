@@ -534,6 +534,18 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
   **Cómo se verifica:** cerrar la aplicación del todo en el celular y abrirla de cero varias veces, con datos en el mes actual: el tablero tiene que aparecer completo sin tocar nada. Y los conmutadores, con su pastilla despegada del borde gris.
   **Respaldo:** no toca la base ni los datos — frontend, pruebas y documentación.
 
+- [~] **F20-T09 · El filtro de Movimientos es el conmutador de siempre**
+  **Tipo:** interfaz
+  **Hacer:** el filtro «Todos / Egresos / Ingresos» de Movimientos era un caso especial —píldoras sueltas levantadas con una pastilla de acento deslizándose por debajo, la variante `--tags`— y pasa a ser el mismo conmutador que el resto de la aplicación: campo gris plano con la pastilla encima. Un control que hace lo mismo tiene que verse igual en todas las pantallas. La variante se borra: no la usaba nadie más.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en Movimientos: el filtro de arriba se ve y se comporta igual que «Ambos / Egresos / Ingresos» de Inicio, con la pastilla deslizándose.
+  **Respaldo:** no toca la base ni los datos — frontend.
+
+- [ ] **F20-T10 · Iconos para las categorías**
+  **Tipo:** interfaz
+  **Hacer:** reemplazar las iniciales de cada categoría por un icono de trazo. Está explorado en `documentacion/mockups/09_Mockup_Iconos_Categorias.html`: cuatro formas de presentar la marca y un muestrario de veintiún iconos. **Falta que Gustavo elija forma y apruebe el muestrario.** El mecanismo propuesto es un diccionario de palabras en el frontend (nombre de la categoría → icono, sin acentos ni mayúsculas) con las iniciales de hoy como respaldo cuando no coincide nada: no toca la base. La alternativa —elegir el icono a mano desde Ajustes— es una tarea bastante más grande y queda anotada por si la quiere más adelante.
+  **Cómo se verifica:** con la forma elegida, en Inicio y en la hoja de detalle de categoría: cada categoría con su icono, y una categoría inventada mostrando sus iniciales.
+  **Respaldo:** no toca la base ni los datos — frontend y documentación.
+
 ---
 
 # Después del traslado

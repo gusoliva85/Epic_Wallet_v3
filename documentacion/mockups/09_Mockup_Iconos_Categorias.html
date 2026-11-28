@@ -1,0 +1,566 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <title>Epic Wallet · iconos de categoría</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+  />
+  <style>
+    /* ========================================================================
+     Cuatro formas de ponerle un icono a cada categoría, con las categorías
+     reales de la cuenta. La paleta, el relieve y la fila son los del
+     sistema publicado: lo único que cambia entre columnas es la marca de
+     la fila.
+     ====================================================================== */
+    :root {
+      --bg-1: #edebe7;
+      --bg-2: #e9e7e2;
+      --surf: #f4f3f0;
+      --surf-2: #e9e7e2;
+      --sh-lo: rgba(148, 144, 136, 0.5);
+      --sh-hi: #ffffff;
+      --ink: #23262b;
+      --ink-2: #4c5058;
+      --ink-3: #656970;
+      --ink-4: #878b93;
+      --acc: #1f2227;
+      --on-acc: #f7f6f4;
+      --sig: #bf400d;
+      --line: rgba(88, 92, 100, 0.18);
+      --glass-in: inset 1px 1px 0 rgba(255, 255, 255, 0.8);
+      --sh-sm: 4px 4px 9px var(--sh-lo), -4px -4px 9px var(--sh-hi);
+      --sh-md: 6px 6px 14px var(--sh-lo), -6px -6px 14px var(--sh-hi);
+      --acc-sh-lo: rgba(0, 0, 0, 0.42);
+      --font-d: "Outfit", system-ui, sans-serif;
+      --font-b: "Inter", system-ui, sans-serif;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root:not([data-theme="light"]) {
+        --bg-1: #13151a;
+        --bg-2: #15181c;
+        --surf: #191c21;
+        --surf-2: #14171b;
+        --sh-lo: rgba(0, 0, 0, 0.7);
+        --sh-hi: rgba(86, 94, 104, 0.3);
+        --ink: #e7e9ec;
+        --ink-2: #b9bfc6;
+        --ink-3: #9aa1a9;
+        --ink-4: #767d85;
+        --acc: #8d949d;
+        --on-acc: #14171b;
+        --sig: #ff6a1f;
+        --line: rgba(231, 233, 236, 0.12);
+        --glass-in: inset 1px 1px 0 rgba(203, 209, 215, 0.14);
+        --acc-sh-lo: rgba(0, 0, 0, 0.6);
+        color-scheme: dark;
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: linear-gradient(170deg, var(--bg-1), var(--bg-2) 72%);
+      color: var(--ink);
+      font-family: var(--font-b);
+      -webkit-font-smoothing: antialiased;
+    }
+    .wrap {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: clamp(22px, 5vw, 46px) max(16px, env(safe-area-inset-left, 0px));
+    }
+    h1,
+    h2,
+    h3,
+    .num {
+      font-family: var(--font-d);
+    }
+    .tnum {
+      font-variant-numeric: tabular-nums;
+    }
+    .head {
+      margin-bottom: 30px;
+    }
+    .head h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.6rem, 4.4vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .head p {
+      margin: 0 0 6px;
+      max-width: 72ch;
+      font-size: 0.9rem;
+      line-height: 1.6;
+      color: var(--ink-2);
+    }
+    .head .eyebrow {
+      display: inline-block;
+      margin-bottom: 10px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--sig);
+    }
+
+    .tira {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      gap: clamp(18px, 2.4vw, 26px);
+      align-items: start;
+    }
+    .var > header {
+      margin: 0 4px 12px;
+    }
+    .var > header .tag {
+      display: inline-block;
+      margin-bottom: 6px;
+      font-family: var(--font-d);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-4);
+    }
+    .var > header h2 {
+      margin: 0 0 6px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+    .var > header p {
+      margin: 0;
+      font-size: 0.78rem;
+      line-height: 1.55;
+      color: var(--ink-3);
+    }
+
+    .card {
+      padding: 13px 0;
+      border-radius: 19px;
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-md);
+    }
+    .card-head {
+      margin: 0 14px 10px;
+    }
+    .card-head h3 {
+      margin: 0;
+      font-size: 0.86rem;
+      font-weight: 700;
+    }
+    .rows {
+      margin: 0 14px;
+    }
+    .row {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      padding: 9px 0;
+    }
+    .row + .row {
+      border-top: 1px solid var(--line);
+    }
+    .row-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .row-main b {
+      display: block;
+      overflow: hidden;
+      font-size: 0.81rem;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .row-main > span {
+      font-size: 0.67rem;
+      color: var(--ink-3);
+    }
+    .amt {
+      font-family: var(--font-d);
+      font-size: 0.86rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    /* ---- la marca de la fila: lo único que cambia entre columnas ---- */
+    .ico {
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      font: 700 0.63rem var(--font-d);
+      letter-spacing: 0.02em;
+    }
+    .ico svg {
+      width: 17px;
+      height: 17px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* A · trazo del sistema, dentro de la pastilla levantada */
+    [data-f="a"] .ico {
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink-2);
+    }
+
+    /* B · lo mismo, pero el trazo toma el color del dato */
+    [data-f="b"] .ico {
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--acc);
+    }
+    [data-f="b"] .row.alta .ico {
+      color: var(--sig);
+    }
+
+    /* C · sello sólido, como el de las tarjetas del tablero */
+    [data-f="c"] .ico {
+      background: var(--acc);
+      color: var(--on-acc);
+      box-shadow:
+        3px 3px 7px var(--acc-sh-lo),
+        -2px -2px 6px var(--sh-hi);
+    }
+    [data-f="c"] .row.alta .ico {
+      background: var(--sig);
+      color: #fff;
+    }
+
+    /* D · sin pastilla: el icono solo, trazo fino */
+    [data-f="d"] .ico {
+      width: 26px;
+      height: 26px;
+      background: none;
+      box-shadow: none;
+      color: var(--ink-3);
+    }
+    [data-f="d"] .ico svg {
+      width: 21px;
+      height: 21px;
+      stroke-width: 1.5;
+    }
+    [data-f="d"] .row.alta .ico {
+      color: var(--sig);
+    }
+
+    /* ---- el muestrario ---- */
+    .muestra {
+      margin-top: 36px;
+      padding: 22px;
+      border-radius: 26px;
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-md);
+    }
+    .muestra h2 {
+      margin: 0 0 4px;
+      font-size: 1.05rem;
+      font-weight: 700;
+    }
+    .muestra > p {
+      margin: 0 0 20px;
+      max-width: 70ch;
+      font-size: 0.8rem;
+      line-height: 1.6;
+      color: var(--ink-3);
+    }
+    .grid-ico {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+      gap: 14px;
+    }
+    .grid-ico figure {
+      display: grid;
+      gap: 8px;
+      justify-items: center;
+      margin: 0;
+      padding: 12px 6px;
+      border-radius: 16px;
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+    }
+    .grid-ico svg {
+      width: 26px;
+      height: 26px;
+      fill: none;
+      stroke: var(--ink-2);
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .grid-ico figcaption {
+      font-size: 0.66rem;
+      text-align: center;
+      color: var(--ink-3);
+    }
+
+    .nota {
+      margin: 26px auto 0;
+      max-width: 72ch;
+      font-size: 0.8rem;
+      line-height: 1.65;
+      color: var(--ink-2);
+    }
+    .nota b {
+      color: var(--ink);
+    }
+    .foot {
+      margin-top: 26px;
+      font-size: 0.73rem;
+      line-height: 1.6;
+      text-align: center;
+      color: var(--ink-4);
+    }
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+
+  <div class="wrap">
+    <div class="head">
+      <span class="eyebrow">Prueba de estilo · nada implementado todavía</span>
+      <h1>Iconos para las categorías</h1>
+      <p>
+        Las cuatro columnas tienen las mismas categorías y los mismos iconos: lo
+        único que cambia es <b>cómo se presenta la marca</b> de cada fila.
+        Abajo, el muestrario completo de iconos, que es lo otro a decidir.
+      </p>
+      <p>
+        Todos son de trazo, sin relleno, en el mismo lenguaje que los que ya usa
+        la aplicación. La página sigue el tema del teléfono: miralo en claro y
+        en oscuro.
+      </p>
+    </div>
+
+    <div class="tira" id="tira"></div>
+
+    <section class="muestra">
+      <h2>El muestrario</h2>
+      <p>
+        Veintiún iconos para las categorías que tenés cargadas. Decime cuáles no
+        te cierran y los vuelvo a dibujar: cada uno es un trazo de cuatro
+        líneas, cambiarlo es barato.
+      </p>
+      <div class="grid-ico" id="muestrario"></div>
+    </section>
+
+    <p class="nota">
+      <b>Cómo sabría la aplicación qué icono le toca a cada categoría.</b> La
+      forma barata es un diccionario de palabras en el frontend: «delivery» →
+      hamburguesa, «carnicería» → carne, «edenor» o «luz» → bombita. Ignora
+      mayúsculas y acentos, y una categoría que no coincide con nada se queda
+      con sus iniciales, como ahora — nunca queda un hueco vacío. No toca la
+      base de datos y se puede ampliar con una línea por palabra.
+    </p>
+    <p class="nota">
+      La otra forma es <b>elegir el icono a mano</b> para cada categoría, desde
+      Ajustes. Es más preciso y no se equivoca nunca, pero es una tarea bastante
+      más grande: columna nueva en la base, endpoint, y una pantalla para
+      elegirlo. Mi sugerencia es arrancar por el diccionario y, si alguna
+      categoría queda mal, agregarle su palabra.
+    </p>
+
+    <p class="foot">
+      Mockup de exploración de <b>F20-T10</b>. Las categorías son las de la
+      cuenta; los importes, de ejemplo.
+    </p>
+  </div>
+
+  <script>
+    /* ---------------------------------------------------------------
+       Los iconos. Todos en un lienzo de 24×24, de trazo, con las
+       puntas redondeadas: el mismo lenguaje que `iconos.js`.
+       --------------------------------------------------------------- */
+    const ICO = {
+      delivery:
+        '<path d="M4 11.4c0-3.5 3.6-6.4 8-6.4s8 2.9 8 6.4"/>' +
+        '<path d="M3.2 14.6h17.6"/>' +
+        '<path d="M5 17.4h14a3 3 0 01-3 2.6H8a3 3 0 01-3-2.6z"/>',
+      carne:
+        '<path d="M3.6 5.4a1.4 1.4 0 011.4-1.4h7.6v9.4H5a1.4 1.4 0 01-1.4-1.4z"/>' +
+        '<path d="M12.6 8.2l6.3 6.3a2.1 2.1 0 01-3 3l-6.3-6.3"/>',
+      pollo:
+        '<circle cx="15.1" cy="8.1" r="4.7"/>' +
+        '<path d="M11.8 11.4l-3.6 3.6"/>' +
+        '<circle cx="6.6" cy="15" r="1.7"/><circle cx="8.2" cy="16.6" r="1.7"/>',
+      mercaderia:
+        '<path d="M3.4 7.6L12 3.6l8.6 4v8.8L12 20.4l-8.6-4z"/>' +
+        '<path d="M3.4 7.6L12 11.6l8.6-4M12 11.6v8.8"/>',
+      telefono:
+        '<rect x="6.8" y="2.8" width="10.4" height="18.4" rx="2.6"/>' +
+        '<path d="M10.4 18.2h3.2"/>',
+      ropa:
+        '<path d="M9.2 3.8L4.4 6.3l1.9 3.4 2-1v11.5h7.4V8.7l2 1 1.9-3.4-4.8-2.5"/>' +
+        '<path d="M9.2 3.8a2.8 2.8 0 005.6 0"/>',
+      verduleria:
+        '<path d="M12 20.4c0-6 3-10.2 8.2-11.2-1 6.2-4.1 9.4-8.2 11.2z"/>' +
+        '<path d="M12 20.4c0-4.1-2.1-7.1-6.1-8.1 1 4.1 3.1 6.6 6.1 8.1z"/>' +
+        '<path d="M12 20.4V13"/>',
+      facultad:
+        '<path d="M12 4.2l9 3.9-9 3.9-9-3.9 9-3.9z"/>' +
+        '<path d="M6.6 10.5v4.4c0 1.7 2.4 3 5.4 3s5.4-1.3 5.4-3v-4.4"/>',
+      edificio:
+        '<rect x="4.4" y="3.4" width="15.2" height="17.2" rx="2.2"/>' +
+        '<path d="M8.6 8h2.2M13.2 8h2.2M8.6 12.2h2.2M13.2 12.2h2.2"/>' +
+        '<path d="M10.4 20.6v-4h3.2v4"/>',
+      alquiler:
+        '<path d="M3.4 10.6L12 4l8.6 6.6"/>' +
+        '<path d="M5.8 9.8v9.8a1 1 0 001 1h10.4a1 1 0 001-1V9.8"/>' +
+        '<path d="M10.2 20.6v-5.2h3.6v5.2"/>',
+      nafta:
+        '<path d="M4.4 20.4V5.8a2 2 0 012-2h4.8a2 2 0 012 2v14.6"/>' +
+        '<path d="M3.6 20.4h10.4M5.6 9.4h8"/>' +
+        '<path d="M15.6 8.2l2.8 2.8v6.6a1.6 1.6 0 11-3.2 0V6.6"/>',
+      luz:
+        '<path d="M12 3.4a5.8 5.8 0 00-3.4 10.5v1.7h6.8v-1.7A5.8 5.8 0 0012 3.4z"/>' +
+        '<path d="M9.6 18.2h4.8M10.6 20.8h2.8"/>',
+      gas: '<path d="M12 3.2c2.9 3.9 4.9 6 4.9 8.9a4.9 4.9 0 01-9.8 0c0-1.6.8-3 2-4.4.4 1.2 1 2 1.8 2.2.1-2.4.6-4.6 1.1-6.7z"/>',
+      impuesto:
+        '<path d="M6.4 3.6h7.2l4 4v12.8H6.4z"/>' +
+        '<path d="M13.6 3.6v4h4"/>' +
+        '<path d="M8.8 12.8h6.4M8.8 16.2h4.2"/>',
+      tarjeta:
+        '<rect x="3.2" y="5.8" width="17.6" height="12.4" rx="2.4"/>' +
+        '<path d="M3.2 10.2h17.6"/><path d="M6.6 14.8h3.2"/>',
+      familia:
+        '<path d="M12 20.2s-7.2-4.4-7.2-9.3A4.1 4.1 0 0112 8.2a4.1 4.1 0 017.2 2.7c0 4.9-7.2 9.3-7.2 9.3z"/>',
+      supermercado:
+        '<path d="M6 7.4h12l-1 12.2H7L6 7.4z"/>' +
+        '<path d="M9.4 7.4V5.8a2.6 2.6 0 015.2 0v1.6"/>',
+      restaurante:
+        '<path d="M7 3.2v7.6M5 3.2v3.8a2 2 0 004 0V3.2M7 10.8v10"/>' +
+        '<path d="M16.6 3.2c-1.3 2-1.9 3.9-1.9 6.4h3.8c0-2.5-.6-4.4-1.9-6.4zM16.6 9.6v11.2"/>',
+      salud:
+        '<rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4"/>' +
+        '<path d="M12 8.4v7.2M8.4 12h7.2"/>',
+      transporte:
+        '<path d="M4.4 16.6h15.2"/>' +
+        '<circle cx="8.2" cy="16.6" r="1.9"/><circle cx="15.8" cy="16.6" r="1.9"/>' +
+        '<path d="M4.8 16.6v-2.9l1.8-6.1h10.8l1.8 6.1v2.9"/>' +
+        '<path d="M5.4 13.7h13.2"/>',
+      sueldo:
+        '<path d="M12 3.6v16.8"/>' +
+        '<path d="M8.2 8.4h6.2a2.7 2.7 0 010 5.4H9.4a2.7 2.7 0 000 5.4h6.6"/>',
+    };
+
+    const NOMBRES = {
+      delivery: "Delivery",
+      carne: "Carnicería",
+      pollo: "Pollería",
+      mercaderia: "Mercadería",
+      telefono: "Teléfono",
+      ropa: "Ropa",
+      verduleria: "Verdulería",
+      facultad: "Facultad",
+      edificio: "Expensas",
+      alquiler: "Alquiler",
+      nafta: "Nafta",
+      luz: "Luz",
+      gas: "Gas",
+      impuesto: "ABL · impuestos",
+      tarjeta: "Tarjeta",
+      familia: "Mamá · familia",
+      supermercado: "Supermercado",
+      restaurante: "Restaurantes",
+      salud: "Salud · farmacia",
+      transporte: "Transporte",
+      sueldo: "Sueldo",
+    };
+
+    const svg = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+
+    /* Las filas de ejemplo: categoría, icono, importe, detalle. La
+       primera es la que más gastó — va en el color de la señal, como
+       ya hace la aplicación. */
+    const FILAS = [
+      ["Alquiler", "alquiler", "$650.000", "1 movimiento · 21,5%", true],
+      ["Mercadería", "mercaderia", "$412.300", "9 movimientos · 13,6%", false],
+      ["Delivery", "delivery", "$186.400", "7 movimientos · 6,2%", false],
+      ["Carnicería", "carne", "$124.900", "4 movimientos · 4,1%", false],
+      ["Verdulería", "verduleria", "$98.250", "6 movimientos · 3,2%", false],
+      ["Nafta", "nafta", "$92.700", "3 movimientos · 3,1%", false],
+      ["Expensas", "edificio", "$88.400", "1 movimiento · 2,9%", false],
+      ["DaVinci", "facultad", "$76.000", "1 movimiento · 2,5%", false],
+      ["Twenty", "telefono", "$42.300", "1 movimiento · 1,4%", false],
+      ["Otros", null, "$31.800", "5 movimientos · 1,0%", false],
+    ];
+
+    const marca = (icono, nombre) =>
+      icono
+        ? `<span class="ico">${svg(ICO[icono])}</span>`
+        : `<span class="ico">${nombre.slice(0, 2).toUpperCase()}</span>`;
+
+    const lista = () =>
+      '<div class="rows">' +
+      FILAS.map(
+        ([nombre, icono, importe, detalle, alta]) =>
+          `<div class="row${alta ? " alta" : ""}">` +
+          marca(icono, nombre) +
+          `<span class="row-main"><b>${nombre}</b><span>${detalle}</span></span>` +
+          `<span class="amt tnum">${importe}</span></div>`,
+      ).join("") +
+      "</div>";
+
+    const FORMAS = [
+      {
+        id: "a",
+        tag: "Forma A",
+        titulo: "Trazo en la pastilla",
+        texto:
+          "El icono reemplaza a las iniciales dentro de la misma pastilla levantada que ya existe, en tinta. Es el cambio más chico posible: no toca ni el color ni el relieve, sólo lo que hay adentro.",
+      },
+      {
+        id: "b",
+        tag: "Forma B",
+        titulo: "Trazo con el color del dato",
+        texto:
+          "Lo mismo, pero el trazo toma el color que la fila ya usa: el acento en general y el color de la señal en la categoría que más gastó. Es lo que la aplicación hace hoy con las iniciales.",
+      },
+      {
+        id: "c",
+        tag: "Forma C",
+        titulo: "Sello sólido",
+        texto:
+          "La pastilla se llena con el color y el icono va calado, como el sello de las tarjetas del tablero. Se ve de más lejos, pero son diez sellos sólidos en una lista: pesa.",
+      },
+      {
+        id: "d",
+        tag: "Forma D",
+        titulo: "Sin pastilla, trazo fino",
+        texto:
+          "El icono solo, más grande y de trazo más delgado, apoyado en el panel. La lista queda más liviana y más alta de leer; a cambio, la fila pierde el punto de apoyo que le da la pastilla.",
+      },
+    ];
+
+    document.getElementById("tira").innerHTML = FORMAS.map(
+      (f) =>
+        `<section class="var" data-f="${f.id}">` +
+        `<header><span class="tag">${f.tag}</span><h2>${f.titulo}</h2><p>${f.texto}</p></header>` +
+        '<article class="card"><div class="card-head"><h3>Gastos por categoría</h3></div>' +
+        lista() +
+        "</article></section>",
+    ).join("");
+
+    document.getElementById("muestrario").innerHTML = Object.keys(ICO)
+      .map(
+        (k) =>
+          `<figure>${svg(ICO[k])}<figcaption>${NOMBRES[k]}</figcaption></figure>`,
+      )
+      .join("");
+  </script>
+</html>
