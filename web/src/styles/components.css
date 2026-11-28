@@ -2330,7 +2330,11 @@
 
 .tbl-wrap {
   overflow-x: auto;
-  padding: 4px 0 2px;
+  /* Sin relleno arriba: la banda gris de la cabecera arranca pegada al
+     borde de la tarjeta, que la recorta con su propio radio porque
+     `.shell` lleva `overflow: hidden`. Con los 4 px que había quedaba
+     una franja del color de la pieza por encima de la banda. */
+  padding: 0 0 2px;
   -webkit-overflow-scrolling: touch;
   /* Los DOS ejes, no sólo el horizontal: `.app` pide `pan-y` para la
      navegación por gestos (F12-T04) y acá hace falta devolverle el
@@ -2348,18 +2352,46 @@
   font-size: var(--text-sub);
 }
 
+/* EL AIRE DE LOS COSTADOS VA EN LAS CELDAS DE LAS PUNTAS, no en el
+   contenedor (F20-T14). La tabla se desplaza de costado y `.tbl-wrap`
+   es un contenedor de BLOQUE: ahí el relleno de la derecha no entra en
+   el área desplazable y, al llegar al final, la última columna toca el
+   borde igual. Puesto en la celda, el respiro viaja con el contenido y
+   se ve en las dos puntas, en cualquier posición del scroll.
+
+   Es el mismo problema que el bloque del gráfico resuelve con relleno
+   propio, pero la solución es otra porque aquel es flex y éste no. */
+.tbl-wrap th:first-child,
+.tbl-wrap td:first-child {
+  padding-left: 16px;
+}
+
+.tbl-wrap th:last-child,
+.tbl-wrap td:last-child {
+  padding-right: 16px;
+}
+
 .tbl-wrap th {
   position: sticky;
   top: 0;
-  padding: 9px 13px;
+  padding: 10px 13px;
   text-align: right;
   font-size: var(--text-label);
   font-weight: 700;
   letter-spacing: var(--tracking-caps);
   text-transform: uppercase;
-  color: var(--color-ink-3);
+  /* LA CABECERA ES UNA BANDA GRIS, no una fila más (F20-T14: "no se
+     distingue mucho que es una cabecera"). El gris es el mismo campo
+     plano del conmutador —`--switch-bg`, que ya existe en la paleta—
+     así que no entra ningún color nuevo al sistema por esto.
+
+     El fondo además ARREGLA UN DEFECTO QUE YA ESTABA: la cabecera es
+     `sticky`, y hasta ahora era transparente, así que al desplazar la
+     tabla hacia abajo las filas se le veían por debajo. */
+  background: var(--switch-bg);
+  color: var(--color-ink-2);
   white-space: nowrap;
-  border-bottom: 1px solid var(--line-2);
+  border-bottom: 1px solid var(--line);
 }
 
 .tbl-wrap td {
@@ -2519,8 +2551,13 @@
 
      Funciona porque `.chart-wrap` es flex: el relleno de la derecha
      entra en el área desplazable y se ve al llegar al final, que es
-     justo lo que no pasa en un contenedor de bloque. */
-  padding: 12px 12px 8px;
+     justo lo que no pasa en un contenedor de bloque.
+
+     16 px y no 12: con 12 las cifras del eje seguían viéndose pegadas
+     al canto mientras se arrastraba el dibujo (Gustavo, 2026-11-28).
+     Abajo alcanzan 12, porque los días del eje ya tienen su propio
+     respiro adentro del `viewBox`. */
+  padding: 16px 16px 12px;
   overflow-x: auto;
   scrollbar-width: thin;
   /* El gráfico va sobre una pieza LEVANTADA dentro de la tarjeta
