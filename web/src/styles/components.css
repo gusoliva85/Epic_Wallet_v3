@@ -2151,12 +2151,21 @@
   position: relative;
   display: flex;
   gap: 3px;
-  /* 5 px y no 3: con 3 la pastilla queda casi tocando el borde del
-     campo y deja de leerse como un botón apoyado encima (Gustavo,
-     2026-11-28). El `overflow` del campo recorta la sombra de la
-     pastilla, así que ese margen es además lo que deja ver su
-     relieve. `.vs-ind` usa el mismo número. */
-  padding: 5px;
+  /* ARRIBA Y ABAJO VAN 8,5 px, Y NO ES DECORACION: es lo que hace que
+     el área táctil de 44 px de cada botón entre JUSTO en el campo.
+
+     El botón mide 27 px y su `::after` de 44 px se centra en él, así
+     que sobresalía 8,5 px por lado. Por abajo eso es desborde
+     desplazable: el campo tiene `overflow-x: auto` —que vuelve
+     `auto` también al eje vertical— y con el dedo se podía arrastrar
+     4 px, sacando la pastilla de su riel. Se veía raro y no servía
+     para nada (Gustavo, 2026-11-28). Con 8,5 px el `::after` termina
+     exactamente en el borde del campo: no sobra nada que desplazar y
+     el área táctil sigue siendo de 44 px, sin recortes.
+
+     A los costados alcanzan 5: ahí lo que se busca es que la pastilla
+     no quede pegada al borde. `.vs-ind` usa el mismo número vertical. */
+  padding: 8.5px 5px;
   border-radius: var(--radius-chip);
   /* Campo gris plano, no surco hundido: el relieve de acá adentro es
      todo de la pastilla (F20-T07, `--switch-*` en tokens.css). */
@@ -2166,6 +2175,12 @@
      apilarse, que rompería el alto de la cabecera. */
   max-width: 100%;
   overflow-x: auto;
+  /* EXPLICITO, aunque con el relleno de arriba ya no haya nada que
+     desplazar: `overflow-x: auto` convierte el eje vertical en `auto`
+     por su cuenta, y basta con que alguien agregue una pieza un píxel
+     más alta para que el arrastre vertical vuelva sin que nadie lo
+     pida. */
+  overflow-y: hidden;
   scrollbar-width: none;
   /* Los dos ejes, por el mismo motivo que `.chart-wrap`: con el
      `pan-y` que `.app` pide para los gestos, un conmutador de cuatro
@@ -2227,9 +2242,9 @@
    quedaba al ras del surco y no se distinguía (mockup F20-T02). */
 .vs-ind {
   position: absolute;
-  top: 5px;
+  top: 8.5px;
   left: 0;
-  height: calc(100% - 10px);
+  height: calc(100% - 17px);
   border-radius: 8px;
   background: var(--surf);
   box-shadow:

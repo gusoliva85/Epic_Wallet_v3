@@ -546,6 +546,12 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
   **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en los dos temas, en «Gastos por categoría» de Inicio: cada categoría con su icono —alquiler, mercadería, delivery, carnicería, verdulería, nafta, expensas, DaVinci, Twenty, pollería, ABL— y «Otros» con sus iniciales. La categoría que más gastó sigue con su barra en el color de la señal.
   **Respaldo:** no toca la base ni los datos — frontend, pruebas y documentación.
 
+- [~] **F20-T11 · El conmutador que se arrastraba y los iconos en Movimientos**
+  **Tipo:** corrección
+  **Hacer:** dos cosas de la prueba del 2026-11-28. (1) El conmutador de vistas se podía **arrastrar en vertical** y la pastilla se salía de su riel: el área táctil de 44 px de cada botón sobresalía 4 px por abajo del campo, y como el campo tiene `overflow-x: auto` —que vuelve `auto` también el eje vertical— eso era desborde desplazable. El relleno vertical pasa a 8,5 px, con lo que el campo mide 44 px y el área táctil entra justa, más `overflow-y: hidden` explícito. (2) **Movimientos no mostraba los iconos de categoría** de F20-T10, porque su fila nunca pasó por el diccionario: dibujaba siempre la flecha de dirección. Ahora la marca es el icono de la categoría del movimiento, en el color de la dirección, y la flecha queda de respaldo cuando esa categoría no tiene icono.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular. Inicio: arrastrar el conmutador «Ambos / Egresos / Ingresos» hacia arriba y hacia abajo — no tiene que moverse; de costado sigue funcionando igual. Movimientos: cada fila con el icono de su categoría, en verde si entra y en naranja si sale, y una categoría sin icono con su flecha.
+  **Respaldo:** no toca la base ni los datos — frontend, pruebas y documentación.
+
 ---
 
 # Después del traslado
