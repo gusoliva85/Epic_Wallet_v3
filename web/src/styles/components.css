@@ -2510,7 +2510,17 @@
      colores, y pegado al borde de la tarjeta se tocaban las dos
      piezas. Son los mismos 14 px del ritmo de la tarjeta. */
   margin: 12px 14px 14px;
-  padding: 14px 0 6px;
+  /* EL RELLENO LATERAL SI VA, Y NO CONTRADICE LA NOTA DE ARRIBA: son
+     dos respiros distintos. El margen separa el bloque de la TARJETA;
+     este relleno separa el dibujo del borde del PROPIO bloque, y por
+     eso tiene que estar adentro del área que se desplaza. Sin él, al
+     arrastrar el gráfico de costado el dibujo quedaba pegado al canto
+     (Gustavo, 2026-11-28).
+
+     Funciona porque `.chart-wrap` es flex: el relleno de la derecha
+     entra en el área desplazable y se ve al llegar al final, que es
+     justo lo que no pasa en un contenedor de bloque. */
+  padding: 12px 12px 8px;
   overflow-x: auto;
   scrollbar-width: thin;
   /* El gráfico va sobre una pieza LEVANTADA dentro de la tarjeta
@@ -2554,7 +2564,12 @@
    especificidad, y gana el último. Con `.chart-wrap.chart-wrap--dias`
    esta regla pesa más y no depende del orden del archivo. */
 .chart-wrap.chart-wrap--dias svg {
-  min-width: 620px;
+  /* 560 y no 620: el piso es lo que decide el TAMAÑO con que se ve el
+     dibujo, porque el texto del gráfico se escala contra el ancho de
+     referencia del sistema (520, `charts/svg.js`). A 620 px el eje
+     salía a 12,5 px —un 19% más grande que el token— y el conjunto se
+     veía inflado; a 560 queda en 11,3 y entran los 31 días igual. */
+  min-width: 560px;
 }
 
 @media (min-width: 720px) {

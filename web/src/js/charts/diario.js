@@ -63,11 +63,23 @@ import {
 
 const ANCHO = 760;
 const ALTO = 300;
-const PL = 96; // margen izquierdo: el eje de valores diarios
-const PR_CON_LINEA = 96; // margen derecho: el eje del ahorro acumulado
-const PR_SIN_LINEA = 28; // sin ese eje, alcanza con un respiro chico
-const PT = 22;
-const PB = 36;
+/* LOS MARGENES SON LO QUE EL EJE NECESITA Y NI UN PUNTO MAS (F20-T13).
+   Eran 96 de cada lado, y a 560 px de ancho en pantalla eso son 71 px
+   de aire a la izquierda antes de que empiece el dibujo: "el margen
+   izquierdo del gráfico tiene mucho margen" (Gustavo, 2026-11-28).
+
+   El piso es el ancho del texto del eje. La etiqueta más larga es
+   `$0,00M` —seis caracteres— y el texto del eje mide, en unidades del
+   `viewBox`, `--text-axis` por la escala del gráfico: 10,5 × 760/520 ≈
+   15,3, o sea unos 8 de ancho por carácter. Seis caracteres son 48, y
+   con el respiro contra las barras quedan 66. Si algún día las cifras
+   pasan de los miles de millones y la etiqueta crece, esto hay que
+   volver a medirlo: el texto se superpondría con la primera barra. */
+const PL = 66; // margen izquierdo: el eje de valores diarios
+const PR_CON_LINEA = 70; // margen derecho: el eje del ahorro acumulado
+const PR_SIN_LINEA = 24; // sin ese eje, alcanza con un respiro chico
+const PT = 20;
+const PB = 34;
 
 export const MODOS = Object.freeze(["ambos", "egresos", "ingresos"]);
 

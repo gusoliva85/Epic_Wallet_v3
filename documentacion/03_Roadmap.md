@@ -558,6 +558,12 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
   **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular. Movimientos: flecha verde para arriba en los ingresos, naranja para abajo en los egresos, como antes. Inicio: «Gastos por categoría» conserva sus iconos. Y los conmutadores de todas las pantallas, más finos pero sin moverse al arrastrarlos para arriba o para abajo.
   **Respaldo:** no toca la base ni los datos — frontend, pruebas y documentación.
 
+- [~] **F20-T13 · Las dimensiones del gráfico diario**
+  **Tipo:** interfaz
+  **Hacer:** tres ajustes de la pantalla de Inicio (Gustavo, 2026-11-28). (1) **Achicar la escala**: el piso de ancho baja de 620 a 560 px, que es lo que decide el tamaño aparente del dibujo — el eje pasa de 12,5 a 11,3 px, el gráfico de 245 a 221 px de alto. (2) **Menos margen a los costados dentro del dibujo**: el margen izquierdo del `viewBox` baja de 96 a 66 y el derecho de 96 a 70, que es lo que necesita el texto del eje y nada más. (3) **Relleno interno en el bloque del gráfico** (`12px 12px 8px`): al desplazarlo de costado el dibujo quedaba pegado al canto.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en Inicio: el gráfico se ve un poco más chico y menos inflado, el eje de la izquierda arranca cerca del borde, y al arrastrarlo de costado —hasta el principio y hasta el final— el dibujo nunca toca el borde del bloque. Los otros gráficos siguen entrando enteros.
+  **Respaldo:** no toca la base ni los datos — frontend y documentación.
+
 ---
 
 # Después del traslado
