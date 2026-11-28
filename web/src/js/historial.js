@@ -149,7 +149,7 @@ function pintarPieSeis(contenedor, meses) {
       (m) =>
         `<div class="mini cg"><span>${esc(etiquetaDeMes(m))}</span>` +
         `<b class="num">${esc(fmtK(m.saving))}</b>` +
-        `<span style="text-transform: none; letter-spacing: 0">${esc(fmtK(m.income))} / ${esc(fmtK(m.expense))}</span></div>`,
+        `<span>${esc(fmtK(m.income))} / ${esc(fmtK(m.expense))}</span></div>`,
     )
     .join("");
 }

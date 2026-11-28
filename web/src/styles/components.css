@@ -2635,9 +2635,15 @@
    se sacó en F20-T02. */
 /* LOS DOS NOMBRES DE CLASE EN EL SELECTOR, Y HACEN FALTA: más abajo
    hay un `.chart-wrap svg { min-width: 0 }` con la misma
-   especificidad, y gana el último. Con `.chart-wrap.chart-wrap--dias`
-   esta regla pesa más y no depende del orden del archivo. */
-.chart-wrap.chart-wrap--dias svg {
+   especificidad, y gana el último. Con las dos clases esta regla pesa
+   más y no depende del orden del archivo.
+
+   La clase se llamaba `--dias` cuando el diario era el único que se
+   desplazaba. Desde F20-T16 también lo hacen los dos de Historial
+   —comprimidos al ancho del teléfono, los seis meses quedaban con
+   barras de 8 px y los meses del eje montados unos sobre otros—, así
+   que el nombre pasó a decir lo que hace y no quién lo usa. */
+.chart-wrap.chart-wrap--scroll svg {
   /* 560 y no 620: el piso es lo que decide el TAMAÑO con que se ve el
      dibujo, porque el texto del gráfico se escala contra el ancho de
      referencia del sistema (520, `charts/svg.js`). A 620 px el eje
@@ -2647,7 +2653,7 @@
 }
 
 @media (min-width: 720px) {
-  .chart-wrap.chart-wrap--dias svg {
+  .chart-wrap.chart-wrap--scroll svg {
     min-width: 0;
   }
 }
@@ -2659,10 +2665,11 @@
      se sacó en F20-T02 porque dejaba medio mes afuera en cualquier
      gráfico, incluso en los que entran enteros.
 
-     EL DIARIO LO RECUPERO EN F20-T07, y sólo él: 31 columnas en 390 px
-     son 8 px por día y no se distingue nada (Gustavo, 2026-11-28, con
-     la captura). Ese piso vive arriba, en `.chart-wrap--dias`. Los
-     demás gráficos siguen entrando enteros. */
+     EL DIARIO LO RECUPERO EN F20-T07 y los dos de Historial en
+     F20-T16: comprimidos al ancho de un teléfono no se distingue nada.
+     Ese piso vive arriba, en `.chart-wrap--scroll`. El de composición
+     de la cartera no lo lleva: es una dona y no tiene eje que
+     amontonar. */
   flex: 1 1 auto;
   width: 100%;
   min-width: 0;
@@ -2864,11 +2871,16 @@
 
 /* Celda de cifra del pie. El gráfico nunca reemplaza los números: todo
    panel con gráfico lleva su pie (regla 4 del sistema). */
+/* LA FICHA DEL PIE DE UN GRAFICO ES UNA TARJETA DE INDICADOR CHICA, y
+   tiene que leerse como las del tablero (F20-T16): misma caja, misma
+   etiqueta en mayúsculas y la cifra en la escala de indicador, no en
+   la de una fila. Antes era un bloque apretado con la cifra a 14 px,
+   y al lado de Inicio o de Cartera parecía de otra aplicación. */
 .mini {
   display: grid;
-  gap: 2px;
-  padding: 9px 10px;
-  border-radius: var(--radius-sm);
+  gap: 3px;
+  padding: 12px 13px;
+  border-radius: var(--radius-card);
 }
 
 .mini span {
@@ -2881,9 +2893,23 @@
 
 .mini b {
   font-family: var(--font-display);
-  font-size: var(--text-kv);
+  font-size: var(--text-kpi);
   font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
   color: var(--color-ink);
+}
+
+/* El segundo `span` —cuando la ficha lleva un pie, como los dos meses
+   del gráfico de seis— es el subtítulo de la tarjeta: en minúscula y
+   en tinta secundaria, igual que el `.kpi-sub` del tablero. */
+.mini span + span,
+.mini b + span {
+  font-size: var(--text-sub);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--color-ink-3);
 }
 
 /* ---- barra de composición del patrimonio · F06-T07 ----

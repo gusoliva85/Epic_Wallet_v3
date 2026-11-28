@@ -66,7 +66,7 @@ Van en `web/src/styles/tokens.css` y se registran en Tailwind con `@theme`. **Lo
 
   /* acento y señal */
   --color-accent:#1f2227; --color-accent-2:#0d0f12; --color-on-accent:#f7f6f4;
-  --color-inc:#0e7c5a; --color-egr:#bf400d; --color-sav:#0e7c5a;
+  --color-inc:#0e7c5a; --color-egr:#bf400d; --color-sav:#1f5fa8;
   /* las dos tarjetas macizas del tablero (§8) */
   --card-entra:#343a42; --card-sale:#d9480f;
   --on-card-maciza:#ffffff; --card-chip:rgba(255,255,255,.16);
@@ -102,7 +102,7 @@ html[data-theme="dark"]{
   --sh-lo:rgba(0,0,0,.70); --sh-hi:rgba(86,94,104,.30);
   --color-ink:#e7e9ec; --color-ink-2:#b9bfc6; --color-ink-3:#9aa1a9; --color-ink-4:#767d85;
   --color-accent:#8d949d; --color-accent-2:#a7aeb6; --color-on-accent:#14171b;
-  --color-inc:#a7aeb6; --color-egr:#ff6a1f; --color-sav:#ff8a4c;
+  --color-inc:#a7aeb6; --color-egr:#ff6a1f; --color-sav:#6fa8e8;
   --card-entra:#8d949d; --card-sale:#ff6a1f;   /* invertidas: acá la
      maciza es la superficie CLARA, y su texto va oscuro */
   --on-card-maciza:#14171b; --card-chip:rgba(0,0,0,.16);
@@ -690,8 +690,10 @@ for(let i=0;i<n;i++){ acc+=inc[i]-exp[i]; sav.push(acc) }
 
 - `niceMax()` para que los ejes caigan en valores redondos.
 - Mínimo **1,5 px** de alto en las barras, para que un gasto chico se vea.
+- **La punta redondeada de una barra va del lado que crece.** Una positiva nace en el cero y sube: plana abajo, redonda arriba. Una **negativa** hace lo mismo al revés: **plana arriba, contra el cero, y redonda abajo** (F20-T16). Lo decide el último parámetro de `trazoBarraRedondeada`; hasta esa fecha todas se dibujaban igual y la negativa salía con la curva pegada al eje y el corte recto en la punta.
+- **El ahorro es AZUL, no verde** (`--color-sav`). Era el mismo verde del ingreso, así que en el gráfico de los seis meses las barras de ingreso y de ahorro salían iguales y sólo la leyenda las distinguía (F20-T16). Es el cuarto color del sistema y significa sólo eso: el ahorro, en esas barras y en la línea del gráfico diario.
 - Los `<linearGradient>` llevan **id único** por instancia: si dos gráficos coexisten en el DOM, uno toma el color del otro.
-- **El gráfico diario se desplaza por fecha y es el único que lo hace** (F20-T07). Son 31 columnas: comprimidas en 390 px quedan 8 px por día y no se distingue nada. Lleva `min-width: 560px` en su `svg` —clase `.chart-wrap--dias`— y desde 720 px se ajusta al ancho.
+- **Los tres gráficos de eje se desplazan: el diario y los dos de Historial** (F20-T07 y F20-T16). Llevan la clase `.chart-wrap--scroll`; la dona de la cartera no, porque no tiene eje que amontonar. Son 31 columnas: comprimidas en 390 px quedan 8 px por día y no se distingue nada. Llevan `min-width: 560px` en su `svg` y desde 720 px se ajustan al ancho.
 
 - **Ese piso es también el que decide de qué TAMAÑO se ve el dibujo.** El texto del gráfico se escala contra el ancho de referencia del sistema (520), así que lo que se ve en pantalla es `token × ancho_mostrado / 520`: con 620 px el eje salía a 12,5 px, un 19% más grande que el token, y el conjunto se veía inflado (F20-T13). Con 560 queda en 11,3. **Para achicar un gráfico que se desplaza, se baja su piso; no se toca el `viewBox`**, que no cambia nada del tamaño aparente. Los demás gráficos tienen pocas columnas, entran enteros y **no** llevan piso: ponérselo los hace desplazarse sin motivo, que es lo que se sacó en F20-T02.
 - **El selector lleva las dos clases** (`.chart-wrap.chart-wrap--dias svg`). Más abajo en la hoja hay un `.chart-wrap svg { min-width: 0 }` con la misma especificidad, y entre iguales gana el último del archivo.

@@ -132,13 +132,21 @@
   --color-avatar-2: #61656c;
 
   /* ---- semántica financiera ----
-     Ingreso verde, egreso naranja, ahorro verde. En oscuro: ingreso
-     pewter, egreso naranja, ahorro naranja. Son los mismos valores que
-     las tarjetas: el ingreso de una fila y la tarjeta de ingresos no
-     pueden ser dos verdes distintos. */
+     Ingreso verde, egreso naranja, ahorro AZUL. Los dos primeros son
+     los mismos valores que las tarjetas: el ingreso de una fila y la
+     tarjeta de ingresos no pueden ser dos verdes distintos.
+
+     EL AHORRO TIENE COLOR PROPIO DESDE F20-T16, y es la corrección de
+     un error viejo: era el mismo verde del ingreso, así que en el
+     gráfico de los últimos seis meses las barras de ingreso y de
+     ahorro salían iguales y la leyenda era lo único que las
+     distinguía. "Ingresos es verde, rojo es para egresos y ahorro lo
+     ponés del mismo verde, está mal" (Gustavo, 2026-11-28). El azul
+     es el cuarto color del sistema y sólo significa esto: el ahorro,
+     acá y en la línea del gráfico diario. */
   --color-inc: #0e7c5a;
   --color-egr: #bf400d;
-  --color-sav: #0e7c5a;
+  --color-sav: #1f5fa8;
 
   /* ---- severidad de alertas ----
      Acá la paleta se dobla a propósito y vale la pena decirlo: con
@@ -485,7 +493,10 @@ html[data-theme="dark"] {
 
   --color-inc: #a7aeb6;
   --color-egr: #ff6a1f;
-  --color-sav: #ff8a4c;
+  /* El azul del ahorro, en su versión clara para el oscuro
+     (F20-T16). Antes era el naranja del egreso, que es todavía
+     peor que el verde: el ahorro se confundía con lo que sale. */
+  --color-sav: #6fa8e8;
 
   --color-ok: #a7aeb6;
   --color-warn: #e8b454;
@@ -616,7 +627,10 @@ html[data-theme="dark"] {
 
     --color-inc: #a7aeb6;
     --color-egr: #ff6a1f;
-    --color-sav: #ff8a4c;
+    /* El azul del ahorro, en su versión clara para el oscuro
+       (F20-T16). Antes era el naranja del egreso, que es todavía
+       peor que el verde: el ahorro se confundía con lo que sale. */
+    --color-sav: #6fa8e8;
 
     --color-ok: #a7aeb6;
     --color-warn: #e8b454;

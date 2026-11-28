@@ -118,12 +118,35 @@ export function tramoDeBarra(valor, eje) {
  * @param {number} alto
  * @param {number} radio se recorta solo si no entra en el ancho o el alto
  */
-export function trazoBarraRedondeada(x, yTope, ancho, alto, radio) {
+export function trazoBarraRedondeada(x, yTope, ancho, alto, radio, haciaAbajo = false) {
   const r = Math.max(0, Math.min(radio, ancho / 2, alto));
   const base = yTope + alto;
   if (r === 0) {
     return `M${x.toFixed(1)} ${base.toFixed(1)} L${x.toFixed(1)} ${yTope.toFixed(1)} L${(x + ancho).toFixed(1)} ${yTope.toFixed(1)} L${(x + ancho).toFixed(1)} ${base.toFixed(1)} Z`;
   }
+
+  /* LA PUNTA REDONDEADA VA DEL LADO QUE CRECE, SIEMPRE.
+
+     Una barra positiva nace en el cero y sube: su base es plana contra
+     el eje y su punta —arriba— es la redonda. Una barra NEGATIVA hace
+     lo mismo hacia el otro lado, así que tiene que quedar plana arriba
+     —contra el cero, que es donde nace— y redonda abajo. Hasta F20-T16
+     se dibujaban todas iguales y una barra negativa salía con la
+     curva pegada al eje y el corte recto en la punta: "está mal
+     implementado cuando es negativo" (Gustavo, 2026-11-28).
+
+     Es el mismo trazo recorrido al revés. */
+  if (haciaAbajo) {
+    return (
+      `M${x.toFixed(1)} ${yTope.toFixed(1)} ` +
+      `L${x.toFixed(1)} ${(base - r).toFixed(1)} ` +
+      `Q${x.toFixed(1)} ${base.toFixed(1)} ${(x + r).toFixed(1)} ${base.toFixed(1)} ` +
+      `L${(x + ancho - r).toFixed(1)} ${base.toFixed(1)} ` +
+      `Q${(x + ancho).toFixed(1)} ${base.toFixed(1)} ${(x + ancho).toFixed(1)} ${(base - r).toFixed(1)} ` +
+      `L${(x + ancho).toFixed(1)} ${yTope.toFixed(1)} Z`
+    );
+  }
+
   return (
     `M${x.toFixed(1)} ${base.toFixed(1)} ` +
     `L${x.toFixed(1)} ${(yTope + r).toFixed(1)} ` +

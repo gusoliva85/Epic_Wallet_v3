@@ -30,8 +30,9 @@ import { etiquetaCortaDeMes } from "./seis.js";
 
 const ANCHO = 760;
 const ALTO = 300;
-const PL = 96;
-const PR = 28;
+/* Mismos márgenes ajustados que el resto de los gráficos (F20-T16). */
+const PL = 66;
+const PR = 24;
 const PT = 22;
 const PB = 36;
 

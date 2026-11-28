@@ -45,23 +45,68 @@ describe("un mes con ahorro negativo (se gastó más de lo que entró)", () => {
     assert.equal((svg.match(/class="bar"/g) || []).length, 1);
   });
 
+  /* Las dos pruebas de abajo miran el trazo de la barra. Las `y` de un
+     `<path>` crecen HACIA ABAJO: una `y` más chica está más arriba. */
+
+  function trazosDeBarra(svg) {
+    return [...svg.matchAll(/class="bar" d="([^"]+)"/g)].map((m) => {
+      const d = m[1];
+      // Todos los pares `x y` del trazo, para quedarse con el alto que
+      // ocupa y con dónde están las curvas.
+      const ys = [...d.matchAll(/[ML Q]\s*[\d.]+ ([\d.]+)/g)].map((p) => Number(p[1]));
+      const curvas = [...d.matchAll(/Q[\d.]+ ([\d.]+)/g)].map((p) => Number(p[1]));
+      return { arranque: Number(d.match(/^M[\d.]+ ([\d.]+)/)[1]), ys, curvas };
+    });
+  }
+
   test("la barra negativa crece desde el cero hacia abajo, no desde arriba", () => {
-    // Con un mes positivo grande y uno negativo chico, si la barra
-    // negativa arrancara del techo del gráfico (como si fuera
-    // positiva) su `y` sería chico; tiene que arrancar cerca de la
-    // línea del cero, que queda en algún punto intermedio. Ingreso y
-    // egreso en cero para aislar la barra de ahorro, una por mes.
+    /* Las dos barras NACEN en la línea del cero —ésa es la que
+       comparten— y crecen para lados opuestos: la positiva hacia
+       arriba (`y` más chicas) y la negativa hacia abajo (`y` más
+       grandes). Ingreso y egreso en cero para aislar la de ahorro,
+       una por mes. */
     const meses = [
       mes({ month: 9, income: "0.00", expense: "0.00", saving: "500000.00" }),
       mes({ month: 10, income: "0.00", expense: "0.00", saving: "-50000.00" }),
     ];
-    const svg = dibujar(meses);
-    const alturas = [...svg.matchAll(/class="bar" d="M([\d.]+) ([\d.]+)/g)].map((m) => Number(m[2]));
-    // La "base" (M) de la barra positiva es su punto más abajo (el
-    // cero); la de la negativa es su punto más arriba (el cero
-    // también) — pero las dos son barras disjuntas en su rango de Y,
-    // nunca se superponen por completo.
-    assert.equal(new Set(alturas.map((a) => a.toFixed(0))).size, 2, "las dos barras no pueden arrancar en el mismo punto exacto");
+    const [positiva, negativa] = trazosDeBarra(dibujar(meses));
+
+    assert.equal(
+      positiva.arranque.toFixed(0),
+      negativa.arranque.toFixed(0),
+      "las dos tienen que nacer en la misma línea: el cero",
+    );
+    assert.ok(
+      Math.min(...positiva.ys) < positiva.arranque,
+      "la positiva tiene que subir por encima del cero",
+    );
+    assert.ok(
+      Math.max(...negativa.ys) > negativa.arranque,
+      "la negativa tiene que bajar por debajo del cero",
+    );
+  });
+
+  test("la punta redondeada va del lado que crece", () => {
+    /* La curva de una barra está en su PUNTA, nunca contra el eje: la
+       positiva se redondea arriba y la negativa abajo. Hasta F20-T16
+       las dos se dibujaban igual y la negativa salía con la curva
+       pegada al cero y el corte recto en la punta. */
+    const meses = [
+      mes({ month: 9, income: "0.00", expense: "0.00", saving: "500000.00" }),
+      mes({ month: 10, income: "0.00", expense: "0.00", saving: "-500000.00" }),
+    ];
+    const [positiva, negativa] = trazosDeBarra(dibujar(meses));
+
+    assert.equal(
+      Math.max(...positiva.curvas).toFixed(0),
+      Math.min(...positiva.ys).toFixed(0),
+      "la positiva tiene que curvarse en su borde de arriba",
+    );
+    assert.equal(
+      Math.min(...negativa.curvas).toFixed(0),
+      Math.max(...negativa.ys).toFixed(0),
+      "la negativa tiene que curvarse en su borde de abajo",
+    );
   });
 });
 

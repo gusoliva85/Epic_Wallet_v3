@@ -577,6 +577,12 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
   **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en Inicio: arrastrar el gráfico y **dejarlo a mitad de camino** — tiene que quedar una franja del color de la pieza entre el dibujo y los dos bordes, no sólo en las puntas. Y los dos costados del bloque tienen que verse iguales: esquina redondeada limpia, sin ninguna línea vertical.
   **Respaldo:** no toca la base ni los datos — frontend y documentación.
 
+- [~] **F20-T16 · Historial: los gráficos, el azul del ahorro y las fichas**
+  **Tipo:** interfaz
+  **Hacer:** cinco cosas, todas en Historial salvo la del color. (1) Los **dos gráficos se desplazan** como el de Inicio (`.chart-wrap--scroll`, la clase se renombró porque ya no es sólo el diario): comprimidos al ancho del teléfono las barras quedaban en 8 px y los meses del eje montados unos sobre otros. (2) Sus **márgenes internos** bajan de 96 a 66, como el diario. (3) **El ahorro pasa a ser azul** (`--color-sav`): era el mismo verde del ingreso y en el gráfico de los seis meses las dos barras salían iguales. Cambia también la línea del gráfico diario, que es el mismo dato. (4) **La barra negativa se redondea para abajo**: nace plana contra el cero y la curva va en la punta, no pegada al eje. (5) Las **fichas del pie de cada gráfico** toman el formato de las tarjetas del tablero: misma caja, etiqueta en mayúsculas y cifra en escala de indicador. Y se borra la nota «Regla estructural» del final de la pantalla.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en Historial: los dos gráficos se arrastran de costado con las barras grandes y los meses legibles; la barra de ahorro en azul; el mes que cerró en rojo con su barra colgando del cero, plana arriba y redondeada abajo; las fichas de abajo con el mismo aire que las de Inicio; y la nota del final, ya no está.
+  **Respaldo:** no toca la base ni los datos — frontend, pruebas y documentación.
+
 ---
 
 # Después del traslado

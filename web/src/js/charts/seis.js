@@ -41,8 +41,10 @@ import {
 
 const ANCHO = 760;
 const ALTO = 300;
-const PL = 96;
-const PR = 28; // ningún modo acá necesita un eje derecho
+/* Los márgenes son lo que el eje necesita y ni un punto más, igual
+   que en el diario (F20-T16): eran 96 y 28. */
+const PL = 66;
+const PR = 24; // ningún modo acá necesita un eje derecho
 const PT = 22;
 const PB = 36;
 
@@ -104,7 +106,10 @@ function barras(meses, iw, ih) {
     if (!valor) return "";
     const { y, alto } = tramoDeBarra(valor, eje);
     const radio = Math.min(3.5, ancho / 2.2);
-    return `<path class="bar" d="${trazoBarraRedondeada(cx + offset - ancho / 2, y, ancho, alto, radio)}" fill="${relleno}"/>`;
+    // Una barra negativa nace en el cero y baja: va plana arriba y
+    // redonda abajo (F20-T16).
+    const trazo = trazoBarraRedondeada(cx + offset - ancho / 2, y, ancho, alto, radio, valor < 0);
+    return `<path class="bar" d="${trazo}" fill="${relleno}"/>`;
   };
 
   let salida =
