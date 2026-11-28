@@ -2550,14 +2550,34 @@
      (Gustavo, 2026-11-28).
 
      Funciona porque `.chart-wrap` es flex: el relleno de la derecha
-     entra en el área desplazable y se ve al llegar al final, que es
-     justo lo que no pasa en un contenedor de bloque.
+     entra en el área desplazable y se ve al llegar al final.
 
-     16 px y no 12: con 12 las cifras del eje seguían viéndose pegadas
-     al canto mientras se arrastraba el dibujo (Gustavo, 2026-11-28).
-     Abajo alcanzan 12, porque los días del eje ya tienen su propio
-     respiro adentro del `viewBox`. */
-  padding: 16px 16px 12px;
+     PERO EL RELLENO SOLO DA AIRE EN LAS PUNTAS, Y EL PROBLEMA ESTA EN
+     EL MEDIO. Mientras el dedo arrastra el dibujo, el relleno se
+     desplaza con él y el gráfico pasa justo por debajo del borde del
+     bloque: las cifras del eje quedan cortadas contra el canto
+     izquierdo y las barras tocan el derecho. Se ve en cualquier
+     posición que no sea el principio o el final (Gustavo, 2026-11-28,
+     con la captura). Eso lo arregla el borde de abajo, no esto. */
+  padding: 12px 0 8px;
+
+  /* EL BORDE TRANSPARENTE ES LO QUE DEJA EL AIRE SIEMPRE, y es la
+     única forma que funciona a mitad de scroll.
+
+     Un contenedor con scroll recorta su contenido en el borde del
+     RELLENO, nunca en el del borde: lo que cae sobre el área del
+     borde no se dibuja. Con 14 px transparentes a cada lado, el
+     recorte pasa 14 px antes del canto visible y el dibujo no puede
+     llegar ahí en ninguna posición del scroll. El fondo sigue
+     pintándose por debajo —`background-clip` es `border-box` por
+     omisión— así que la pieza se ve del mismo tamaño y con el mismo
+     relieve: no hay ningún borde a la vista.
+
+     Esto NO contradice "ninguna pieza lleva borde" (skill §3): esa
+     regla es sobre un borde que se VE y rompe el relieve. Éste es
+     transparente y es una herramienta de recorte, no una línea. */
+  border-left: 14px solid transparent;
+  border-right: 14px solid transparent;
   overflow-x: auto;
   scrollbar-width: thin;
   /* El gráfico va sobre una pieza LEVANTADA dentro de la tarjeta

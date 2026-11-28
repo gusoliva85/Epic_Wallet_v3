@@ -570,6 +570,12 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
   **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular. Inicio: arrastrar el gráfico hasta los dos extremos — las cifras del eje nunca tocan el borde del bloque. Historial: la primera tabla con aire a izquierda y derecha en las dos puntas del scroll, y la cabecera «MES · INGRESOS · EGRESOS…» sobre su banda gris, en los dos temas.
   **Respaldo:** no toca la base ni los datos — frontend y documentación.
 
+- [~] **F20-T15 · El gráfico no toca el borde ni a mitad de scroll**
+  **Tipo:** interfaz
+  **Hacer:** el relleno lateral de F20-T13/T14 daba aire sólo al principio y al final del recorrido; **a mitad de scroll el dibujo pasaba justo por debajo del canto del bloque** —las cifras del eje cortadas contra el borde izquierdo, las barras tocando el derecho (Gustavo, 2026-11-28, con la captura)—. El relleno lateral se saca y en su lugar va un **borde transparente de 14 px** a cada lado: un contenedor con scroll recorta su contenido en el borde del relleno, no en el del borde, así que el recorte pasa a suceder 14 px antes del canto visible y el dibujo no llega ahí en ninguna posición. El fondo se sigue pintando por debajo, así que la pieza se ve igual. Los márgenes de arriba y abajo vuelven a los de F20-T13 (`12px` y `8px`), que es como estaban bien.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en Inicio: arrastrar el gráfico y **dejarlo a mitad de camino** — tiene que quedar una franja del color de la pieza entre el dibujo y los dos bordes, no sólo en las puntas.
+  **Respaldo:** no toca la base ni los datos — frontend y documentación.
+
 ---
 
 # Después del traslado
