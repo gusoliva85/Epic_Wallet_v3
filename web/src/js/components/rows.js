@@ -51,28 +51,29 @@ export function filaMovimiento({
     ? `${esc(fecha)} · ${esc(descripcion)}`
     : esc(fecha);
 
-  /* La marca es el icono de la categoría del movimiento, y la flecha
-     queda de respaldo cuando esa categoría no tiene ninguno (F20-T11:
-     "no veo estos iconos" en Movimientos). Las dos van en el color de
-     la dirección, que es lo que distingue esta fila de la de
-     categorías, donde el icono va en tinta: acá el color SIGNIFICA
-     —entra o sale— y allá no.
-
-     LA DIRECCION NO SE PIERDE AL CAMBIAR LA FLECHA POR EL ICONO: la
-     dice el signo del importe, que es texto y lo lee el lector de
-     pantalla, y la repite el color. La regla que importa sigue en pie
-     —el color nunca es el único portador—; lo que deja de estar es el
-     tercer portador, que era redundante con el signo. */
-  const deCategoria = iconoDeCategoria(categoria);
-  const marca = deCategoria ?? (entra ? "sube" : "baja");
 
   return (
     `<button class="row" type="button" data-movimiento="${esc(id)}" ` +
     `style="--c:var(--color-${entra ? "inc" : "egr"})">` +
-    // aria-hidden: la marca repite lo que ya dicen el signo del
-    // importe y el nombre de la categoría de al lado.
+    /* LA MARCA DE UN MOVIMIENTO ES LA FLECHA, SIEMPRE, y no el icono
+       de su categoría. Se probó con el icono en F20-T11 y se volvió
+       atrás al día siguiente: "prefiero que queden las flechas para
+       arriba, para abajo y listo" (Gustavo, 2026-11-28).
+
+       Y hay una razón además del gusto: con el icono, dos movimientos
+       de la misma categoría —uno que entra y otro que sale— llevaban
+       el mismo dibujo, y la dirección quedaba sólo en el signo y en el
+       color. La flecha es el tercer portador, y en una lista larga es
+       el que se lee sin leer.
+
+       Los iconos de categoría siguen donde sí suman: en "Gastos por
+       categoría", donde cada fila es una categoría distinta y no hay
+       ninguna dirección que decir (F20-T10).
+
+       aria-hidden: la flecha repite lo que ya dice el signo del
+       importe. */
     `<span class="row-ico" aria-hidden="true">` +
-    `<svg viewBox="0 0 24 24">${icono(marca)}</svg>` +
+    `<svg viewBox="0 0 24 24">${icono(entra ? "sube" : "baja")}</svg>` +
     "</span>" +
     '<span class="row-main">' +
     `<b>${esc(categoria)}</b><span>${detalle}</span>` +

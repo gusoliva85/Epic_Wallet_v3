@@ -101,13 +101,9 @@ describe("filas de lista", () => {
     /* Regla del sistema: quien no distingue el verde del naranja tiene
        que poder saber igual si la plata entró o salió.
 
-       El portador que no se negocia es EL SIGNO DEL IMPORTE, que
-       además es texto y lo lee el lector de pantalla. Desde F20-T11 la
-       marca de la fila es el icono de la categoría, así que dos
-       movimientos de "Supermercado" —uno que entra y otro que sale—
-       llevan el mismo dibujo: la marca dejó de ser un portador cuando
-       la categoría tiene icono, y por eso esta prueba mira el signo y
-       no el dibujo. */
+       Son tres portadores: el signo, el color y la flecha. El que no
+       se negocia es EL SIGNO DEL IMPORTE, que además es texto y lo lee
+       el lector de pantalla; la flecha la cuida la prueba de abajo. */
     const { rows, lista } = await montar();
     rows.pintarFilas(lista, [
       rows.filaMovimiento({ ...MOV, tipo: "ingreso" }),
@@ -122,38 +118,25 @@ describe("filas de lista", () => {
     assert.equal(signoSale, "−");
   });
 
-  test("sin icono de categoria, la flecha vuelve a marcar la direccion", async () => {
-    // El respaldo de la marca: una categoría que no está en el
-    // diccionario conserva la flecha de siempre, y ahí sí distingue.
+  test("la flecha marca la direccion, sea cual sea la categoria", async () => {
+    /* La marca de un movimiento es la flecha y nunca el icono de su
+       categoría: se probó al revés en F20-T11 y se volvió atrás
+       (Gustavo, 2026-11-28). Con el icono, dos movimientos de la misma
+       categoría —uno que entra y otro que sale— llevaban el mismo
+       dibujo, y la flecha es el portador que se lee sin leer. */
     const { rows, lista } = await montar();
-    rows.pintarFilas(lista, [
-      rows.filaMovimiento({ ...MOV, categoria: "Zarandeo", tipo: "ingreso" }),
-      rows.filaMovimiento({ ...MOV, categoria: "Zarandeo", tipo: "egreso" }),
-    ]);
-    const [entra, sale] = [...lista.querySelectorAll(".row")];
-    assert.notEqual(
-      entra.querySelector(".row-ico svg").innerHTML,
-      sale.querySelector(".row-ico svg").innerHTML,
-      "sin icono, las dos direcciones usan la misma flecha",
-    );
-  });
-
-  test("la marca del movimiento es el icono de su categoria", async () => {
-    const { rows, lista } = await montar();
-    rows.pintarFilas(lista, [
-      rows.filaMovimiento({ ...MOV, categoria: "Nafta" }),
-      rows.filaMovimiento({ ...MOV, categoria: "Zarandeo" }),
-    ]);
-    const { icono } = await import(modulo(["iconos.js"]));
-    const [conIcono, sinIcono] = [...lista.querySelectorAll(".row-ico svg")];
-    assert.ok(
-      icono("nafta").includes(conIcono.querySelector("path").getAttribute("d")),
-      "Nafta tendría que traer el surtidor",
-    );
-    assert.ok(
-      icono("baja").includes(sinIcono.querySelector("path").getAttribute("d")),
-      "Zarandeo tendría que quedarse con la flecha",
-    );
+    for (const categoria of ["Supermercado", "Zarandeo"]) {
+      rows.pintarFilas(lista, [
+        rows.filaMovimiento({ ...MOV, categoria, tipo: "ingreso" }),
+        rows.filaMovimiento({ ...MOV, categoria, tipo: "egreso" }),
+      ]);
+      const [entra, sale] = [...lista.querySelectorAll(".row")];
+      assert.notEqual(
+        entra.querySelector(".row-ico svg").innerHTML,
+        sale.querySelector(".row-ico svg").innerHTML,
+        `${categoria}: las dos direcciones usan la misma marca`,
+      );
+    }
   });
 
   test("el tipo decide el signo, no el valor del importe", async () => {

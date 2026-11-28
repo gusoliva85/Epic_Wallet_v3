@@ -2151,21 +2151,29 @@
   position: relative;
   display: flex;
   gap: 3px;
-  /* ARRIBA Y ABAJO VAN 8,5 px, Y NO ES DECORACION: es lo que hace que
-     el área táctil de 44 px de cada botón entre JUSTO en el campo.
+  /* 6,5 px arriba y abajo, 5 a los costados. El número es el tercero
+     que se prueba y conviene dejar el recorrido escrito:
 
-     El botón mide 27 px y su `::after` de 44 px se centra en él, así
-     que sobresalía 8,5 px por lado. Por abajo eso es desborde
-     desplazable: el campo tiene `overflow-x: auto` —que vuelve
-     `auto` también al eje vertical— y con el dedo se podía arrastrar
-     4 px, sacando la pastilla de su riel. Se veía raro y no servía
-     para nada (Gustavo, 2026-11-28). Con 8,5 px el `::after` termina
-     exactamente en el borde del campo: no sobra nada que desplazar y
-     el área táctil sigue siendo de 44 px, sin recortes.
+       3 px   la pastilla quedaba pegada al borde y no se leía como un
+              botón apoyado encima.
+       5 px   mejor, pero el área táctil de 44 px de cada botón
+              sobresalía 4 px por abajo, y como el campo tiene
+              `overflow-x: auto` —que vuelve `auto` también al eje
+              vertical— se podía ARRASTRAR el conmutador en vertical y
+              sacar la pastilla de su riel.
+       8,5 px el `::after` entraba justo y el arrastre desaparecía,
+              pero el campo quedaba demasiado alto: "el margen de
+              arriba y el de abajo lo hiciste muy ancho".
+       6,5 px lo que hay. El arrastre no vuelve porque lo que lo frena
+              ahora es `overflow-y: hidden`, no el relleno.
 
-     A los costados alcanzan 5: ahí lo que se busca es que la pastilla
-     no quede pegada al borde. `.vs-ind` usa el mismo número vertical. */
-  padding: 8.5px 5px;
+     CONSECUENCIA QUE HAY QUE SABER: con 6,5 px el `::after` vuelve a
+     sobresalir y el recorte lo deja en los 40 px de alto del campo, no
+     en 44. Es menos que el mínimo de §5, y es una decisión tomada
+     mirando la pantalla: 40 px de alto por todo el ancho del botón se
+     tocan sin esfuerzo, y el campo de 44 se veía inflado. Si alguna
+     vez se falla el toque, el camino es volver a 8,5. */
+  padding: 6.5px 5px;
   border-radius: var(--radius-chip);
   /* Campo gris plano, no surco hundido: el relieve de acá adentro es
      todo de la pastilla (F20-T07, `--switch-*` en tokens.css). */
@@ -2175,11 +2183,11 @@
      apilarse, que rompería el alto de la cabecera. */
   max-width: 100%;
   overflow-x: auto;
-  /* EXPLICITO, aunque con el relleno de arriba ya no haya nada que
-     desplazar: `overflow-x: auto` convierte el eje vertical en `auto`
-     por su cuenta, y basta con que alguien agregue una pieza un píxel
-     más alta para que el arrastre vertical vuelva sin que nadie lo
-     pida. */
+  /* ESTO ES LO QUE FRENA EL ARRASTRE VERTICAL, y por eso no depende
+     del relleno: `overflow-x: auto` convierte el eje vertical en
+     `auto` por su cuenta, y una caja con `auto` se desplaza con el
+     dedo apenas su contenido sobresalga un píxel. Con `hidden` no se
+     desplaza nunca, sobresalga lo que sobresalga. */
   overflow-y: hidden;
   scrollbar-width: none;
   /* Los dos ejes, por el mismo motivo que `.chart-wrap`: con el
@@ -2242,9 +2250,9 @@
    quedaba al ras del surco y no se distinguía (mockup F20-T02). */
 .vs-ind {
   position: absolute;
-  top: 8.5px;
+  top: 6.5px;
   left: 0;
-  height: calc(100% - 17px);
+  height: calc(100% - 13px);
   border-radius: 8px;
   background: var(--surf);
   box-shadow:

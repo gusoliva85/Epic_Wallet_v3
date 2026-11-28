@@ -552,6 +552,12 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
   **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular. Inicio: arrastrar el conmutador «Ambos / Egresos / Ingresos» hacia arriba y hacia abajo — no tiene que moverse; de costado sigue funcionando igual. Movimientos: cada fila con el icono de su categoría, en verde si entra y en naranja si sale, y una categoría sin icono con su flecha.
   **Respaldo:** no toca la base ni los datos — frontend, pruebas y documentación.
 
+- [~] **F20-T12 · Las flechas vuelven, y el conmutador adelgaza**
+  **Tipo:** interfaz
+  **Hacer:** dos vueltas atrás de lo de ayer. (1) La fila de Movimientos **vuelve a la flecha** de dirección: el icono de categoría que entró en F20-T11 no gustó. Los iconos quedan donde sí suman, en «Gastos por categoría». (2) El relleno vertical del conmutador de vistas baja de 8,5 a 6,5 px —el campo pasa de 44 a 40 px de alto— porque quedaba inflado. El arrastre vertical no vuelve: lo que lo frena es `overflow-y: hidden`, no el relleno.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular. Movimientos: flecha verde para arriba en los ingresos, naranja para abajo en los egresos, como antes. Inicio: «Gastos por categoría» conserva sus iconos. Y los conmutadores de todas las pantallas, más finos pero sin moverse al arrastrarlos para arriba o para abajo.
+  **Respaldo:** no toca la base ni los datos — frontend, pruebas y documentación.
+
 ---
 
 # Después del traslado
