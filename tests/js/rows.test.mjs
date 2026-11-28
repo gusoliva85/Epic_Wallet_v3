@@ -184,7 +184,7 @@ describe("filas de lista", () => {
 
   // ------------------------------------------------- fila de categoría
 
-  test("la fila de categoria trae inicial, nombre, detalle, barra y total", async () => {
+  test("la fila de categoria trae marca, nombre, detalle, barra y total", async () => {
     const { rows, lista } = await montar();
     rows.pintarFilas(lista, [
       rows.filaCategoria({
@@ -197,7 +197,9 @@ describe("filas de lista", () => {
       }),
     ]);
     const f = lista.querySelector(".row");
-    assert.equal(f.querySelector(".row-ico").textContent, "SU");
+    // "Supermercado" está en el diccionario: marca con icono, no con
+    // iniciales (F20-T10).
+    assert.ok(f.querySelector(".row-ico svg"), "tendría que tener su icono");
     assert.equal(f.querySelector(".row-main b").textContent, "Supermercado");
     assert.match(
       f.querySelector(".row-main > span").textContent,
@@ -206,6 +208,67 @@ describe("filas de lista", () => {
     assert.ok(f.querySelector(".cat-track .cat-fill"));
     assert.equal(f.querySelector(".row-val b").textContent, "$193.200");
     assert.equal(f.dataset.categoria, "supermercado");
+  });
+
+  /* ------------------------------------- el icono de la categoría
+     F20-T10. Lo que se cuida acá no es el dibujo —ése se mira en la
+     pantalla— sino las dos reglas que lo hacen seguro de usar: que una
+     categoría sin icono NO quede con un hueco, y que el diccionario no
+     pueda nombrar un icono que no existe. */
+
+  test("una categoria conocida muestra su icono, no sus iniciales", async () => {
+    const { rows, lista } = await montar();
+    rows.pintarFilas(lista, [
+      rows.filaCategoria({ id: 1, nombre: "Verdulería", total: "$1" }),
+    ]);
+    const marca = lista.querySelector(".row-ico");
+    assert.ok(marca.querySelector("svg"), "tendría que dibujar el icono");
+    assert.equal(marca.textContent.trim(), "", "y no dejar texto suelto");
+    assert.ok(marca.classList.contains("row-ico--tinta"));
+  });
+
+  test("una categoria que no esta en el diccionario conserva sus iniciales", async () => {
+    const { rows, lista } = await montar();
+    rows.pintarFilas(lista, [
+      rows.filaCategoria({ id: 2, nombre: "Zarandeo", total: "$1" }),
+    ]);
+    const marca = lista.querySelector(".row-ico");
+    assert.equal(marca.textContent, "ZA", "nunca puede quedar un hueco vacío");
+    assert.equal(marca.querySelector("svg"), null);
+  });
+
+  test("el nombre se reconoce sin acentos y sin mayusculas", async () => {
+    const { rows, lista } = await montar();
+    for (const nombre of ["VERDULERIA", "verduleria", "Verdulería del barrio"]) {
+      rows.pintarFilas(lista, [rows.filaCategoria({ id: 3, nombre, total: "$1" })]);
+      assert.ok(
+        lista.querySelector(".row-ico svg"),
+        `${nombre}: tendría que reconocerse`,
+      );
+    }
+  });
+
+  test("todo icono que nombra el diccionario existe de verdad", async () => {
+    // Un nombre mal escrito en el diccionario no rompe nada visible:
+    // `icono()` devuelve cadena vacía y la fila queda con un cuadrado
+    // en blanco, que es peor que las iniciales porque no se nota.
+    const { ICONOS_DEL_DICCIONARIO } = await import(modulo(["categorias-iconos.js"]));
+    const { icono } = await import(modulo(["iconos.js"]));
+    for (const nombre of ICONOS_DEL_DICCIONARIO) {
+      assert.notEqual(icono(nombre), "", `el icono "${nombre}" no existe`);
+    }
+  });
+
+  test("la marca de la categoria no la lee el lector", async () => {
+    const { rows, lista } = await montar();
+    rows.pintarFilas(lista, [
+      rows.filaCategoria({ id: 4, nombre: "Alquiler", total: "$1" }),
+    ]);
+    assert.equal(
+      lista.querySelector(".row-ico").getAttribute("aria-hidden"),
+      "true",
+      "el icono repite el nombre de al lado",
+    );
   });
 
   test("la inicial son dos letras en mayuscula", async () => {

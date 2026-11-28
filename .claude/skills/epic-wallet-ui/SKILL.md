@@ -326,7 +326,11 @@ destacarFilaNueva(contenedor, id)       // hace entrar la fila recién creada
 
 Rejilla de `34px 1fr auto`: marca, contenido, valor. **La fila es un `<button>`**, no un `div` con `onclick`: se abre para ver el detalle, así que tiene que alcanzarse con el tabulador y anunciarse.
 
-**La fila NO es una pieza** (F20-T02). No lleva relieve, ni fondo, ni borde: va apoyada sobre el panel y lo único que la separa de la de abajo es una hairline (`.row + .row`). Ocho categorías hechas de ocho piezas hundidas son ocho veces la misma sombra, y el relieve deja de significar algo. Lo que se hunde es el bloque que las contiene, una sola vez. Su marca —la flecha o las iniciales— es una pastilla levantada: `.row-ico` va con relieve hacia afuera (F20-T04), con el color en el trazo y no en el fondo.
+**La fila NO es una pieza** (F20-T02). No lleva relieve, ni fondo, ni borde: va apoyada sobre el panel y lo único que la separa de la de abajo es una hairline (`.row + .row`). Ocho categorías hechas de ocho piezas hundidas son ocho veces la misma sombra, y el relieve deja de significar algo. Lo que se hunde es el bloque que las contiene, una sola vez. Su marca —la flecha, el icono o las iniciales— es una pastilla levantada: `.row-ico` va con relieve hacia afuera (F20-T04), con el color en el trazo y no en el fondo.
+
+**La categoría lleva su icono, no sus iniciales** (F20-T10). El dibujo sale de `categorias-iconos.js`, un diccionario de palabras contra el nombre de la categoría —sin acentos ni mayúsculas—, y **si ninguna coincide la fila conserva las iniciales**: nunca queda un hueco. Nada de esto viaja desde el servidor: de la API llega el nombre, del diccionario sale una clave conocida y de `icono()` el trazo, que ya valida contra su propia lista.
+
+**El icono de la categoría va en TINTA** (`.row-ico--tinta`), no en el `--c` de la fila. El `--c` sigue pintando la barra de participación, que es donde el color significa algo —la categoría que más gastó—; veintiún iconos del color del acento no dirían más que en tinta, y el de la destacada competiría con su propia barra.
 
 **El signo lo decide `tipo`, nunca el valor del importe.** El importe llega ya formateado del backend y sin signo: el frontend sólo formatea y no hace aritmética. Si el signo saliera del texto, un importe que ya trajera un menos saldría con dos.
 

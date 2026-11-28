@@ -1205,6 +1205,16 @@ export const esc = s => String(s ?? '').replace(/[&<>"']/g,
   c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 ```
 
+#### El icono de cada categoría · F20-T10
+
+Las categorías las escribe cada persona, así que el icono no puede estar fijo. `web/src/js/categorias-iconos.js` tiene un **diccionario de palabras**: si el nombre normalizado —minúsculas, sin acentos— contiene alguna, se usa su icono; si no coincide ninguna, la fila conserva **las iniciales**, que es como se veía hasta F20-T09. Nunca queda un hueco.
+
+El orden del diccionario importa y hay casos que lo necesitan: `gas` va último de los servicios porque aparece dentro de «gasto», «gaseosa» y «gasoil».
+
+**Nada de esto viaja desde el servidor:** de la API llega el nombre de la categoría, del diccionario sale una clave conocida y de `icono()` el trazo, que vuelve a validar contra su propia lista cerrada. Un nombre raro no puede inyectar nada — lo peor que pasa es que no coincida.
+
+No toca la base de datos. Elegir el icono a mano por categoría sería más preciso, pero es columna, endpoint y pantalla; si algún día se hace, esto queda como el valor por defecto de esa columna.
+
 ### 12.5 Manejo de importes
 
 El backend manda strings decimales. El frontend los convierte en un único lugar y nunca hace aritmética financiera: sólo formatea.

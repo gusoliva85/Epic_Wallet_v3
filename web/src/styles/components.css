@@ -1691,6 +1691,14 @@
   color: var(--c, var(--color-accent));
 }
 
+/* El icono de una categoría va en tinta y no en el color de la fila
+   (F20-T10): `--c` sigue pintando la barra de participación, que es
+   donde el color significa algo —la categoría que más gastó—. Veintiún
+   iconos del color del acento no dirían más que en tinta. */
+.row-ico--tinta {
+  color: var(--color-ink-2);
+}
+
 .row-ico svg {
   width: 16px;
   height: 16px;

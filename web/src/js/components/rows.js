@@ -19,6 +19,7 @@
 
 import { esc } from "../format.js";
 import { icono } from "../iconos.js";
+import { iconoDeCategoria } from "../categorias-iconos.js";
 
 /* Signo menos tipográfico (U+2212), no el guión del teclado. El guión
    es más corto y a la altura equivocada: al lado de un `+` en una
@@ -100,9 +101,10 @@ export function filaCategoria({
   return (
     `<button class="row" type="button" data-categoria="${esc(id)}" ` +
     `style="--c:${c}">` +
-    // Las iniciales son un adorno que repite el nombre de al lado: si
-    // no se ocultan, el lector dice «AL Alquiler».
-    `<span class="row-ico" aria-hidden="true">${esc(inicial(nombre))}</span>` +
+    // El icono —o las iniciales, si ninguno le queda— es un adorno
+    // que repite el nombre de al lado: si no se oculta, el lector dice
+    // «AL Alquiler».
+    marcaDeCategoria(nombre) +
     '<span class="row-main">' +
     `<b>${esc(nombre)}</b><span>${esc(detalle)}</span>` +
     // La barra es decoración: el porcentaje ya está en el detalle.
@@ -114,6 +116,34 @@ export function filaCategoria({
     `<b class="num">${esc(total)}</b><span>${esc(pie)}</span>` +
     "</span>" +
     "</button>"
+  );
+}
+
+/**
+ * La marca de una fila de categoría: su icono, o las iniciales del
+ * nombre si no hay ninguno que le quede (F20-T10, mockup 09 forma A).
+ *
+ * VA EN TINTA Y NO EN EL COLOR DE LA FILA, con `row-ico--tinta`. El
+ * `--c` de la fila sigue existiendo y sigue pintando la barra de
+ * participación: ahí el color SIGNIFICA —es la categoría que más
+ * gastó—. En el icono no significaría nada: veintiún dibujos del
+ * mismo color de acento no dicen más que en tinta, y el de la
+ * destacada competiría con su propia barra, que es la que avisa.
+ *
+ * El dibujo nunca sale del servidor: de la API llega el nombre, de
+ * `iconoDeCategoria` sale una clave conocida y de `icono()` el trazo.
+ *
+ * @param {string} nombre
+ */
+function marcaDeCategoria(nombre) {
+  const nombreIcono = iconoDeCategoria(nombre);
+  if (!nombreIcono) {
+    return `<span class="row-ico" aria-hidden="true">${esc(inicial(nombre))}</span>`;
+  }
+  return (
+    '<span class="row-ico row-ico--tinta" aria-hidden="true">' +
+    `<svg viewBox="0 0 24 24">${icono(nombreIcono)}</svg>` +
+    "</span>"
   );
 }
 

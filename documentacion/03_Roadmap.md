@@ -540,11 +540,11 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
   **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en Movimientos: el filtro de arriba se ve y se comporta igual que «Ambos / Egresos / Ingresos» de Inicio, con la pastilla deslizándose.
   **Respaldo:** no toca la base ni los datos — frontend.
 
-- [ ] **F20-T10 · Iconos para las categorías**
+- [~] **F20-T10 · Iconos para las categorías**
   **Tipo:** interfaz
-  **Hacer:** reemplazar las iniciales de cada categoría por un icono de trazo. Está explorado en `documentacion/mockups/09_Mockup_Iconos_Categorias.html`: cuatro formas de presentar la marca y un muestrario de veintiún iconos. **Falta que Gustavo elija forma y apruebe el muestrario.** El mecanismo propuesto es un diccionario de palabras en el frontend (nombre de la categoría → icono, sin acentos ni mayúsculas) con las iniciales de hoy como respaldo cuando no coincide nada: no toca la base. La alternativa —elegir el icono a mano desde Ajustes— es una tarea bastante más grande y queda anotada por si la quiere más adelante.
-  **Cómo se verifica:** con la forma elegida, en Inicio y en la hoja de detalle de categoría: cada categoría con su icono, y una categoría inventada mostrando sus iniciales.
-  **Respaldo:** no toca la base ni los datos — frontend y documentación.
+  **Hacer:** reemplazar las iniciales de cada categoría por un icono de trazo, en la **forma A** del mockup `documentacion/mockups/09_Mockup_Iconos_Categorias.html` (elegida por Gustavo el 2026-11-28): el icono dentro de la pastilla levantada que ya existe, en tinta. Veintiún iconos propios en `iconos.js` y un diccionario de palabras en `categorias-iconos.js` que los asigna por el nombre de la categoría, sin acentos ni mayúsculas; si no coincide ninguna, la fila conserva sus iniciales. No toca la base. El color sigue siendo de la barra de participación, que es donde significa algo.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en los dos temas, en «Gastos por categoría» de Inicio: cada categoría con su icono —alquiler, mercadería, delivery, carnicería, verdulería, nafta, expensas, DaVinci, Twenty, pollería, ABL— y «Otros» con sus iniciales. La categoría que más gastó sigue con su barra en el color de la señal.
+  **Respaldo:** no toca la base ni los datos — frontend, pruebas y documentación.
 
 ---
 
