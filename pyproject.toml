@@ -83,6 +83,10 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S", "T20"]        # en tests se permiten asserts y prints
 "scripts/**" = ["T20"]           # los scripts informan por consola
+# Su trabajo ES armar texto SQL, y todo lo que interpola sale de la lista
+# `TABLAS` escrita en el propio archivo: los datos van por `copy … from
+# stdin`, donde los interpreta Postgres y no se pegan en ninguna sentencia.
+"scripts/unir_datos_anteriores.py" = ["T20", "S608"]
 "migrations/env.py" = ["T20", "E402"]  # herramienta de consola; importa tras fijar el entorno
 "api/app/core/config.py" = ["N805"]
 "api/app/cli.py" = ["T20"]          # es una herramienta de consola: imprimir es su trabajo

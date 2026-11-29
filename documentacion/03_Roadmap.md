@@ -604,6 +604,24 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
   **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, sin sesión, en los dos temas: detrás de «Epic Wallet» no queda ninguna sombra ni mancha, el sello se lee como una pieza con relieve, y el título entra con más peso que antes. Nada de esto toca las otras tres pantallas de cuenta.
   **Respaldo:** no toca la base ni los datos — frontend y documentación.
 
+- [~] **F20-T20 · Traer lo que quedó cargado en la versión anterior**
+  **Tipo:** QA
+  **Hacer:** unir un export nuevo de la versión anterior con lo que ya hay en Contabo, sin duplicar y sin pisar lo que se cargó acá (Gustavo, 2026-11-29). Entre el corte del 25/11 y hoy se siguió cargando de los dos lados, y además hay una cuenta —Sergio— que allá no existe. **La cuenta de Gustavo queda afuera por decisión suya:** en Contabo ya es la buena y el export sólo la empeoraría. `scripts/unir_datos_anteriores.py --sin-cuenta goliva@live.com.ar` arma el SQL; no se conecta a ninguna base.
+  **Cómo se verifica:** · las cuentas que quedan afuera tienen exactamente las mismas filas que antes · ningún movimiento aparece dos veces por efecto de la unión · los totales de cada mes abierto coinciden con la suma de sus movimientos · ninguna fila apunta a un mes o categoría de otra cuenta. Las dos últimas las comprueba el propio SQL con un `raise exception` antes del `commit`, así que si no se cumplen la unión se revierte sola.
+  **Respaldo:** `respaldos/tarea/epic_wallet_2026-11-29_antes-de-F20-T20-bis.dump`.
+  *Entraron 10 movimientos, todos de Nélida: 53 → 63. Gustavo, Diego y Sergio quedaron con exactamente las mismas filas, verificado cuenta por cuenta contra un ensayo previo sobre una copia. El identificador de Gustavo no aparece ni una vez en el SQL generado.*
+  ***El error que se cometió y cómo se arregló.*** *El primer intento tomaba el id como identidad —«mismo id y misma cuenta, entonces es la misma fila, actualizo»— y eso es falso desde el corte: las dos bases vinieron numerando en paralelo y llegaron al mismo número. Los movimientos 1732 a 1735 que Gustavo había cargado en Contabo el 28/11 quedaron reemplazados por otros cuatro distintos. Se restauró y se rehizo con otra regla.*
+  ***La regla que quedó.*** *El id no identifica nada por sí solo. Una fila se reconoce por su clave natural, y si no la encuentra es nueva: entra con su id si está libre o con uno nuevo si está ocupado, y todo lo que apuntaba al id viejo se reapunta. En `transactions`, que no tiene clave natural, la identidad es el contenido entero emparejado **uno a uno por orden**; ahí lo que ya está **no se actualiza nunca**, sólo se agrega lo que falta.*
+  ***Los meses abiertos de las cuentas que entran se recalculan al final.*** *Los totales guardados del export son del momento del export, así que escribirlos encima deja un mes con totales viejos y movimientos nuevos. Un mes `open` saca sus totales de `transactions`, así que se vuelven a sumar con la fórmula de `services/transactions.py`. Los `historical` no se tocan, y los meses de las cuentas que quedaron afuera tampoco.*
+
+- [ ] **F20-T21 · Los respaldos no guardan los permisos**
+  **Tipo:** infraestructura · **encontrado el 2026-11-29 restaurando de verdad por primera vez**
+  **Hacer:** que un respaldo restaurado deje la base **usable**, no sólo con los datos adentro. `scripts/respaldo.sh` hace el `pg_dump` con `--no-privileges` y `scripts/restaurar.sh` restaura igual, así que ningún archivo de `respaldos/` guarda un solo `grant`. La aplicación se conecta como `epic` pero hace `set local role authenticated` para que RLS actúe, y ese rol queda sin permisos: la base responde `permission denied for table profiles` y no se ve nada en pantalla. `/api/health` sigue dando 200 porque su consulta no toca esas tablas, así que el monitoreo no lo detecta.
+  **Cómo se verifica:** restaurar un respaldo en una base aparte, leer con `set local role authenticated` y una identidad real, y obtener filas. Hoy devuelve un error de permisos.
+  **Respaldo:** la tarea cambia dos guiones, no la base.
+  *Estaba desde F18 y no se había notado porque `restaurar.sh` está pensado para restaurar en una base aparte y nunca se había restaurado sobre la real. Los permisos de hoy se repusieron a mano con lo que dan las migraciones `a1c4e7f20b83`, `b2d5f8a31c94`, `c3e6a94d2f15` y `d4f7ba05e3c6`; eso arregló esta vez, no el problema.*
+  ***Por qué importa más que parece:*** *es el camino de recuperación ante un desastre. Si mañana hace falta restaurar en serio, el resultado es una base con todos los datos y una aplicación ciega, y nadie con la lista de permisos a mano.*
+
 ---
 
 # Después del traslado
