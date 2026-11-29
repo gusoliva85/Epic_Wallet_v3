@@ -583,6 +583,21 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
   **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en Historial: los dos gráficos se arrastran de costado con las barras grandes y los meses legibles; la barra de ahorro en azul; el mes que cerró en rojo con su barra colgando del cero, plana arriba y redondeada abajo; las fichas de abajo con el mismo aire que las de Inicio; y la nota del final, ya no está.
   **Respaldo:** no toca la base ni los datos — frontend, pruebas y documentación.
 
+- [~] **F20-T17 · El acceso gira: tres mockups para elegir**
+  **Tipo:** interfaz (mockup de decisión, no toca la aplicación)
+  **Hacer:** las cuatro pantallas sin sesión —entrar, crear cuenta, recuperar y el acuse del enlace— dejan de reemplazarse y pasan a ser **caras de la misma pieza**, que gira sobre el eje Y (pedido de Gustavo, 2026-11-29, con una referencia de tarjeta que se da vuelta). Se maquetan **tres movimientos** en `documentacion/mockups/10_Mockup_Login_Giro.html`, todos con el sistema publicado y sin un solo color nuevo: **(1) La moneda** — dos caras, media vuelta de 180°, la de atrás se escribe un instante antes de girar; lleva vuelo (la pieza se aleja y se achica en el medio), lustre al pasar de canto y sombra de piso que se abre. **(2) El prisma** — cuatro caras de un cuerpo real, cuartos de vuelta por el camino corto, las caras que no se miran en penumbra: gana dirección, «crear cuenta» siempre está del mismo lado. **(3) El relevo** — una cara se va girando al fondo y la otra entra desde el lado contrario, con las filas de adentro aterrizando escalonadas; ninguna cara se ve del revés. El alto del mazo se mide y se anima, porque las cuatro pantallas no miden lo mismo.
+  **Corregido en la misma tarea:** no se veía ningún giro. La maqueta respetaba `prefers-reduced-motion: reduce` apagando todo, y Windows con «Efectos de animación» desactivado —y el emulador de DevTools— lo publican: las cuatro pantallas cambiaban de golpe. En la aplicación de verdad eso es lo correcto y no se toca; en una maqueta cuyo único tema es el movimiento, la deja sin nada que mirar. Ahora el bloque cuelga de `html[data-mov="auto"]`, la maqueta arranca forzando el giro y avisa en pantalla si el sistema pide lo contrario, con un botón para ver las dos formas.
+  **Elegida: la moneda** (Gustavo, 2026-11-29). Con dos cambios pedidos sobre ella: (1) **el lustre pasa a ser sólo de la moneda** — en el relevo ninguna cara pasa de canto y la banda de luz se veía como una mancha blanca cruzando la pantalla; (2) **el botón principal va en naranja**, porque la pantalla se veía toda negra y no usaba la señal de la paleta. El relleno es `--color-egr` en claro y el naranja hondo de la héroe en oscuro —sobre el pleno, el blanco de 13,5 px no llega al mínimo—, las dos sombras son las de la señal (las del botón de borrar), el hundido al apretarlo va teñido del mismo naranja y sale un halo que se apaga. Contraste medido: 5,31:1 en claro y 4,63:1 en oscuro. **Esto agrega una segunda excepción a la regla de la señal** —hasta hoy la única era el botón flotante—: hay que escribirla en la skill cuando se lleve al código.
+  **Cómo se verifica:** abrir el archivo (en la computadora o publicado en Contabo, si se decide verlo en el celular) y recorrer con las tres versiones: login → crear cuenta → volver, login → olvidé mi contraseña → mandar el enlace → volver. En los dos temas. **Lo que hay que decidir es cuál de los tres movimientos se implementa**; recién después se lleva al código real (`index.html`, `acceso.js`, `router.js` y los tres módulos de cuenta).
+  **Respaldo:** no toca la base ni los datos — es un archivo de maqueta suelto.
+
+- [~] **F20-T18 · El acceso gira, y su botón es naranja**
+  **Tipo:** interfaz
+  **Hacer:** llevar a la aplicación la versión elegida en F20-T17. Las cuatro pantallas sin sesión pasan a ser caras de la misma pieza, que da media vuelta sobre el eje Y —hacia adelante si se pide algo nuevo, hacia atrás si se vuelve—, con el vuelo que la saca de la pantalla, el lustre al pasar de canto y la sombra del piso. **La cara de atrás es un clon de la que se va**, no la tarjeta real: así el contrato del enrutador no cambia —una sola tarjeta sin `hidden`, desde el primer cuadro— y en reposo no queda ninguna cara detrás que pueda asomar. **El botón principal pasa a naranja** con las sombras de la señal, el hundido teñido y un halo al apretarlo. El panel de marca del login sale de la pieza que gira y aparece sólo en su ruta. Archivos: `giro-acceso.js` (nuevo), `index.html`, `tokens.css`, `components.css`, skill §8 y §13, Técnico §8.8.1. **`router.js` no se tocó.**
+  **El bug que se arregló antes de implementar:** en el mockup, girando varias veces aparecía de fondo la pantalla de al lado con el texto espejado y no se limpiaba (Gustavo, 2026-11-29, con la captura). Es `backface-visibility: hidden`, que Chrome deja de respetar cada tanto cuando la pieza está dentro de un ancestro con una animación compuesta; como las cuatro pantallas no miden lo mismo, asomaba el pedazo que sobra de la más alta. No pasaba siempre. La solución no depende de esa propiedad: en reposo hay una sola cara dibujada.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, sin sesión. Ir y volver varias veces entre **Iniciá sesión → Crear cuenta → Olvidé mi contraseña**: la tarjeta gira, y al frenar no tiene que quedar nada asomando por abajo ni por los costados — ni una vez. El botón «Ingresar» en naranja, que se hunde en naranja al apretarlo y tira un halo. En los dos temas. En la computadora, el panel de marca de la izquierda sólo en el login.
+  **Respaldo:** no toca la base ni los datos — frontend y documentación.
+
 ---
 
 # Después del traslado
@@ -609,3 +624,45 @@ Temas reales del documento general que no entran ahora. No tienen tareas detalla
 ### Identificadores
 
 La numeración de las fases es continua: la 3.0 sigue donde quedó la versión anterior, en la Fase 14. Los identificadores de las fases 0 a 13 conservan su significado, y los de la versión 1.0 que desaparecieron están en el historial de Git.
+
+---
+
+# La Fase 20 de un vistazo
+
+Qué cambió en la interfaz entre el 2026-11-27 y el 2026-11-28, en una línea por tarea. **Todas están en `[~]`: publicadas en Contabo y esperando el visto bueno de Gustavo.** El detalle de cada una está en su entrada de arriba; esto es el mapa.
+
+| | Qué cambió | Dónde se nota |
+|---|---|---|
+| T01 | **Neumorfismo** reemplaza a «Vidrio Grafito»: el relieve sale de dos sombras del mismo material, sin vidrio ni desenfoque | toda la aplicación |
+| T02 | El revamp al detalle del mockup: escala tipográfica, anillo de la héroe, filas sin relieve | toda la aplicación |
+| T03 | **Paleta clara nueva**: Gallery Stone 60 / Jet Black 30 / Rocket Orange 10, elegida entre seis | tema claro |
+| T04 | **El relieve va para afuera**: todo levantado, hundido sólo donde se escribe o se elige | toda la aplicación |
+| T05 | Las cuatro del tablero pasan a **dos macizas y dos de material**, por clase de dato | Inicio, Cartera |
+| T06 | Las macizas del oscuro van **en profundo**, no en claro | tema oscuro |
+| T07 | El conmutador pasa a **campo gris plano**; el gráfico diario vuelve a desplazarse por fecha | toda la aplicación, Inicio |
+| T08 | **Corrección:** el tablero quedaba vacío al abrir la aplicación (carrera de arranque) | Inicio, Movimientos |
+| T09 | El filtro de Movimientos usa el conmutador de siempre | Movimientos |
+| T10 | **Iconos de categoría**, con diccionario de palabras e iniciales de respaldo | Inicio |
+| T11 | **Corrección:** el conmutador se arrastraba en vertical | toda la aplicación |
+| T12 | Las flechas vuelven a Movimientos; el conmutador adelgaza | Movimientos |
+| T13 | Las dimensiones del gráfico diario: escala, márgenes del eje | Inicio |
+| T14 | Aire adentro de la tabla y **cabecera con banda gris** | Historial |
+| T15 | El gráfico **no toca el borde ni a mitad de scroll** (borde transparente) | Inicio |
+| T16 | Historial: los dos gráficos se desplazan, **el ahorro pasa a azul**, la barra negativa se redondea para abajo | Historial, Inicio |
+
+### Las cinco reglas nuevas que dejó esta fase
+
+Están en la skill y en el Técnico; se repiten acá porque son las que más fácil se deshacen sin querer.
+
+1. **Hundido es sólo donde entra la mano** — un campo, un combo, el surco de un control, un botón apretado. Todo lo demás va levantado (T04).
+2. **La forma de una tarjeta la decide la clase de dato, no la pantalla** — maciza si es una dirección de la plata, material si es un saldo. Por eso Cartera sale bien sin saber nada (T05).
+3. **El aire lateral de un gráfico que se desplaza se hace con borde transparente, no con relleno** — el relleno viaja con el contenido y sólo da aire en las puntas. Y una pieza con borde transparente renuncia al canto iluminado (T15).
+4. **Un evento de arranque tiene que poder consultarse, no sólo escucharse** — el que llega tarde al evento se queda sin datos para siempre (T08).
+5. **La punta redondeada de una barra va del lado que crece** — la negativa es plana contra el cero y redonda abajo (T16).
+
+### Lo que quedó pendiente, dicho por su nombre
+
+- **La tabla de meses toca los bordes a mitad de scroll.** Es el mismo problema que T15 resolvió en el gráfico, pero ahí el borde transparente cortaría la banda gris de la cabecera: necesita otra solución.
+- **El icono de pollería** es el más flojo del muestrario — queda entre muslo y lupa.
+- **El área táctil del conmutador quedó en 40 px** y no en los 44 que pide la skill §5, por pedido explícito después de ver la versión de 44. El camino de vuelta está anotado.
+- **F20-T02 sigue en `[~]`** desde antes de esta tanda, igual que F20-T01.

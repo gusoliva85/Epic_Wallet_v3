@@ -1,0 +1,1389 @@
+<!doctype html>
+<html lang="es" data-theme="light" data-mov="auto">
+  <meta charset="utf-8" />
+  <title>Epic Wallet · el acceso que gira</title>
+  <meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+  />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+  />
+  <style>
+    /* ========================================================================
+       TRES FORMAS DE GIRAR · mockup de decisión para el acceso
+
+       Las cuatro pantallas sin sesión —entrar, crear cuenta, recuperar y el
+       acuse del enlace— dejan de ser cuatro pantallas que se reemplazan y
+       pasan a ser CARAS DE LA MISMA PIEZA. Lo que se pide siempre está
+       atrás: se gira sobre el eje Y y aparece.
+
+       Todo el color, el relieve, la tipografía y los campos salen del
+       sistema publicado (Neumorfismo · F20): Gallery Stone 60 / Jet Black 30
+       / Rocket Orange 10, relieve hacia afuera, hundido sólo donde se
+       escribe. No hay un solo valor de color nuevo en este archivo.
+
+       Lo único que se decide acá es EL MOVIMIENTO.
+       ====================================================================== */
+
+    /* ---------------------------------------------------------------- */
+    /*  1 · Tokens — copiados tal cual de web/src/styles/tokens.css      */
+    /* ---------------------------------------------------------------- */
+    :root {
+      --color-bg-1: #edebe7;
+      --color-bg-2: #e9e7e2;
+      --color-ink: #23262b;
+      --color-ink-2: #4c5058;
+      --color-ink-3: #656970;
+      --color-ink-4: #878b93;
+      --color-accent: #1f2227;
+      --color-accent-2: #0d0f12;
+      --color-on-accent: #f7f6f4;
+      --color-inc: #0e7c5a;
+      --color-egr: #bf400d;
+      --color-ok: #0e7c5a;
+      --color-warn: #8a6a05;
+      --color-crit: #bf400d;
+
+      --sh-lo: rgba(148, 144, 136, 0.5);
+      --sh-hi: #ffffff;
+      --surf: #f4f3f0;
+      --surf-2: #e9e7e2;
+      --switch-bg: #e5e3de;
+      --switch-in: inset 0 0 0 1px rgba(88, 92, 100, 0.09);
+
+      --hero: #1f2227;
+      --on-hero: #fbfaf8;
+      --acc-sh-lo: rgba(0, 0, 0, 0.42);
+      --acc-sh-hi: var(--sh-hi);
+
+      /* El par de la señal: lo mismo que ya usa el botón de borrar y las
+         tarjetas macizas de egreso. No es un color nuevo. */
+      --sig-sh-lo: rgba(110, 35, 5, 0.45);
+      --sig-sh-hi: rgba(255, 178, 140, 0.45);
+      --card-maciza-in: inset 1px 1px 0 rgba(255, 255, 255, 0.18);
+
+      /* El botón principal en naranja (V1 · la moneda). Son ALIAS de
+         tokens que ya existen, elegidos por contraste: sobre
+         `--color-egr` el blanco da 5,3:1, y en oscuro se usa el naranja
+         hondo de la héroe porque sobre el naranja pleno el blanco queda
+         al límite — es la misma razón por la que la tarjeta héroe del
+         tema oscuro no usa `--color-egr`. */
+      --btn-naranja: var(--color-egr);
+      --on-btn-naranja: #ffffff;
+      --ring-naranja: color-mix(in srgb, var(--btn-naranja) 34%, transparent);
+
+      --line: rgba(88, 92, 100, 0.18);
+      --borde-pieza: transparent;
+      --glass-in: inset 1px 1px 0 rgba(255, 255, 255, 0.8);
+      --hundido-sm: inset 3px 3px 7px var(--sh-lo),
+        inset -3px -3px 7px var(--sh-hi);
+      --accent-ring: rgba(31, 34, 39, 0.26);
+      --mix-tint: var(--surf);
+      --mix-ink: #23262b;
+
+      --sh-sm: 4px 4px 9px var(--sh-lo), -4px -4px 9px var(--sh-hi);
+      --sh-md: 6px 6px 14px var(--sh-lo), -6px -6px 14px var(--sh-hi);
+      --sh-lg: 9px 9px 20px var(--sh-lo), -8px -8px 18px var(--sh-hi);
+
+      --radius-sm: 14px;
+      --radius-btn: 12px;
+      --radius-ico: 12px;
+      --radius-chip: 11px;
+      --radius-sheet: 27px;
+
+      --font-display: Outfit, sans-serif;
+      --font-sans: Inter, ui-sans-serif, system-ui, sans-serif;
+      --text-sheet: 18px;
+      --text-section: 14.5px;
+      --text-base: 15px;
+      --text-row: 13px;
+      --text-button: 13.5px;
+      --text-sub: 11px;
+      --text-chip: 11.5px;
+      --text-label: 10.5px;
+      --tracking-label: 0.05em;
+
+      --ambiente: linear-gradient(
+        170deg,
+        var(--color-bg-1),
+        var(--color-bg-2) 72%
+      );
+      --ease: cubic-bezier(0.32, 0.72, 0, 1);
+      /* La curva del giro: arranca decidida y frena largo, como una pieza
+         con peso. No es la del sistema porque el sistema no tenía nada
+         que diera media vuelta. */
+      --ease-giro: cubic-bezier(0.62, 0.02, 0.14, 1);
+      --giro-ms: 820ms;
+    }
+
+    html[data-theme="dark"] {
+      --color-bg-1: #13151a;
+      --color-bg-2: #15181c;
+      --color-ink: #e7e9ec;
+      --color-ink-2: #b9bfc6;
+      --color-ink-3: #9aa1a9;
+      --color-ink-4: #767d85;
+      --color-accent: #8d949d;
+      --color-accent-2: #a7aeb6;
+      --color-on-accent: #14171b;
+      --color-inc: #a7aeb6;
+      --color-egr: #ff6a1f;
+      --color-ok: #a7aeb6;
+      --color-warn: #e8b454;
+      --color-crit: #ff6a1f;
+
+      --sh-lo: rgba(0, 0, 0, 0.7);
+      --sh-hi: rgba(86, 94, 104, 0.3);
+      --surf: #191c21;
+      --surf-2: #14171b;
+      --switch-bg: #101317;
+      --switch-in: inset 0 0 0 1px rgba(231, 233, 236, 0.06);
+
+      --hero: #c4511a;
+      --on-hero: #fffaf6;
+      --acc-sh-lo: rgba(0, 0, 0, 0.6);
+      --acc-sh-hi: rgba(203, 209, 215, 0.22);
+
+      --sig-sh-lo: rgba(0, 0, 0, 0.62);
+      --sig-sh-hi: rgba(255, 176, 122, 0.42);
+      --card-maciza-in: inset 1px 1px 0 rgba(255, 255, 255, 0.11);
+
+      /* Acá el naranja hondo de la héroe, no el pleno: con el pleno, el
+         blanco del texto queda al límite de lo legible. */
+      --btn-naranja: var(--hero);
+      /* Blanco PLENO, no el blanco cálido de la héroe: sobre este
+         naranja aquél da 4,46:1 y el texto del botón son 13,5 px, que
+         piden 4,5. La héroe se lo puede permitir porque su cifra son
+         32 px y a ese tamaño el mínimo es 3. */
+      --on-btn-naranja: #ffffff;
+      --ring-naranja: color-mix(in srgb, var(--color-egr) 40%, transparent);
+
+      --line: rgba(231, 233, 236, 0.12);
+      --glass-in: inset 1px 1px 0 rgba(203, 209, 215, 0.14);
+      --hundido-sm: inset 3px 3px 7px var(--sh-lo),
+        inset -3px -3px 7px var(--sh-hi);
+      --accent-ring: rgba(141, 148, 157, 0.36);
+      --mix-tint: var(--surf);
+      --mix-ink: #e7e9ec;
+    }
+
+    /* ---------------------------------------------------------------- */
+    /*  2 · Base                                                         */
+    /* ---------------------------------------------------------------- */
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      font-size: var(--text-base);
+      line-height: 1.55;
+      color: var(--color-ink-2);
+      background: var(--ambiente);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    :focus-visible {
+      outline: none;
+      box-shadow: 0 0 0 4px var(--accent-ring);
+    }
+
+    .shell {
+      background: var(--surf);
+      border: 1px solid var(--borde-pieza);
+      box-shadow: var(--glass-in), var(--sh-md);
+    }
+
+    /* ---- la barra de la maqueta (no es parte del diseño) ---- */
+    .maqueta {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 90;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      padding: 9px 12px;
+      background: color-mix(in srgb, var(--surf) 92%, transparent);
+      box-shadow: var(--sh-lg);
+    }
+
+    .vs {
+      display: flex;
+      gap: 3px;
+      padding: 3.5px;
+      border-radius: var(--radius-chip);
+      background: var(--switch-bg);
+      box-shadow: var(--switch-in);
+    }
+
+    .vs button {
+      border: 0;
+      border-radius: 8.5px;
+      padding: 6.5px 11px;
+      background: transparent;
+      color: var(--color-ink-3);
+      font: 600 var(--text-chip) / 1 var(--font-sans);
+      cursor: pointer;
+    }
+
+    .vs button.activa {
+      background: var(--surf);
+      color: var(--color-ink);
+      box-shadow: var(--glass-in), var(--sh-sm);
+    }
+
+    .maqueta .nota {
+      width: 100%;
+      margin: 0;
+      text-align: center;
+      font-size: var(--text-sub);
+      color: var(--color-ink-4);
+    }
+
+    /* ---------------------------------------------------------------- */
+    /*  3 · La pantalla de acceso — sistema publicado, sin cambios       */
+    /* ---------------------------------------------------------------- */
+    .acceso {
+      min-height: 100%;
+      display: grid;
+      place-items: center;
+      padding: 112px 16px calc(40px + env(safe-area-inset-bottom));
+    }
+
+    .acceso-card {
+      width: 100%;
+      max-width: 372px;
+      padding: 26px 22px;
+      border-radius: var(--radius-sheet);
+    }
+
+    .acceso-marca {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      margin-bottom: 18px;
+    }
+
+    .acceso-sello {
+      display: grid;
+      place-items: center;
+      width: 33px;
+      height: 33px;
+      border-radius: var(--radius-btn);
+      background: linear-gradient(
+        155deg,
+        var(--color-accent),
+        var(--color-accent-2)
+      );
+      color: var(--color-on-accent);
+      box-shadow: 4px 4px 10px var(--acc-sh-lo), -3px -3px 8px var(--acc-sh-hi);
+    }
+
+    .acceso-sello svg {
+      width: 19px;
+      height: 19px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .acceso-nombre {
+      font-family: var(--font-display);
+      font-size: var(--text-section);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--color-ink);
+    }
+
+    .acceso-card h1 {
+      margin: 0;
+      font-family: var(--font-display);
+      font-size: var(--text-sheet);
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      text-align: center;
+      color: var(--color-ink);
+    }
+
+    .acceso-bajada {
+      margin: 6px 0 20px;
+      font-size: var(--text-sub);
+      text-align: center;
+      color: var(--color-ink-3);
+    }
+
+    .campo {
+      display: grid;
+      gap: 6px;
+      margin-bottom: 14px;
+    }
+
+    .campo label {
+      font-size: var(--text-label);
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: var(--tracking-label);
+      color: var(--color-ink-3);
+    }
+
+    .inp {
+      width: 100%;
+      padding: 11px 12px;
+      border: 1px solid var(--borde-pieza);
+      border-radius: var(--radius-sm);
+      background: var(--surf-2);
+      box-shadow: var(--hundido-sm);
+      color: var(--color-ink);
+      font-family: var(--font-sans);
+      font-size: 16px;
+      transition: border-color 0.2s var(--ease);
+    }
+
+    .inp::placeholder {
+      color: var(--color-ink-4);
+    }
+
+    .inp:focus-visible {
+      outline: none;
+      border-color: var(--color-accent);
+      box-shadow: 0 0 0 4px var(--accent-ring), var(--hundido-sm);
+    }
+
+    .clave-wrap {
+      position: relative;
+    }
+
+    .clave-wrap .inp {
+      padding-right: 46px;
+    }
+
+    .clave-ojo {
+      position: absolute;
+      top: 50%;
+      right: 4px;
+      transform: translateY(-50%);
+      display: grid;
+      place-items: center;
+      width: 36px;
+      height: 36px;
+      border: 0;
+      border-radius: var(--radius-ico);
+      background: transparent;
+      color: var(--color-ink-3);
+      cursor: pointer;
+    }
+
+    .clave-ojo::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+    }
+
+    .clave-ojo svg {
+      width: 20px;
+      height: 20px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .campo-nota {
+      font-size: var(--text-sub);
+      color: var(--color-ink-3);
+    }
+
+    .campo-nota--ok {
+      color: color-mix(in srgb, var(--color-ok) 70%, var(--mix-ink));
+    }
+
+    .fuerza-clave {
+      display: grid;
+      gap: 5px;
+      margin-top: 2px;
+    }
+
+    .fuerza-track {
+      height: 5px;
+      border-radius: 99px;
+      background: var(--surf-2);
+      box-shadow: var(--hundido-sm);
+      overflow: hidden;
+    }
+
+    .fuerza-fill {
+      width: 0;
+      height: 100%;
+      border-radius: 99px;
+      background: var(--color-accent);
+      transition: width 0.4s var(--ease), background 0.3s var(--ease);
+    }
+
+    .btn {
+      position: relative;
+      display: grid;
+      place-items: center;
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 16px;
+      border: 1px solid var(--borde-pieza);
+      border-radius: var(--radius-sm);
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--color-ink);
+      font-family: var(--font-sans);
+      font-size: var(--text-button);
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.18s var(--ease), box-shadow 0.18s var(--ease);
+    }
+
+    .btn--principal {
+      border: 0;
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+      box-shadow: var(--glass-in), 4px 4px 10px var(--acc-sh-lo),
+        -3px -3px 8px var(--acc-sh-hi);
+    }
+
+    .btn:active {
+      box-shadow: var(--hundido-sm);
+      transform: translateY(1px);
+    }
+
+    .acceso-pie {
+      margin: 14px 0 0;
+      text-align: center;
+      font-size: var(--text-row);
+      color: var(--color-ink-3);
+    }
+
+    .acceso-enlace {
+      border: 0;
+      padding: 2px 4px;
+      border-radius: 8px;
+      background: transparent;
+      color: var(--color-ink);
+      font: 700 var(--text-row) / 1.4 var(--font-sans);
+      cursor: pointer;
+    }
+
+    .acceso-enlace:hover {
+      color: var(--color-egr);
+    }
+
+    .acceso-aviso {
+      margin: 0 0 18px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: color-mix(in srgb, var(--color-ok) 14%, var(--mix-tint));
+      color: color-mix(in srgb, var(--color-ok) 62%, var(--mix-ink));
+      font-size: var(--text-row);
+      line-height: 1.5;
+    }
+
+    /* ---------------------------------------------------------------- */
+    /*  4 · EL GIRO — lo único que cambia entre las tres versiones       */
+    /* ---------------------------------------------------------------- */
+
+    .escena {
+      position: relative;
+      width: 100%;
+      max-width: 372px;
+      /* La perspectiva vive acá y no en la pieza: puesta en la pieza, el
+         punto de fuga viaja con ella y el giro se ve plano. */
+      perspective: 1400px;
+      perspective-origin: 50% 42%;
+    }
+
+    /* Dos envoltorios y no uno, y es la parte que más fácil se hace mal:
+       una animación de `transform` PISA el `transform` en línea que
+       lleva el ángulo. El vuelo y el respiro viven acá; la rotación,
+       una capa adentro. */
+    .vuelo {
+      transform-style: preserve-3d;
+    }
+
+    .mazo {
+      position: relative;
+      transform-style: preserve-3d;
+      transition: transform var(--giro-ms) var(--ease-giro),
+        height 560ms var(--ease);
+      will-change: transform;
+    }
+
+    .cara {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      /* Opaca y con su propio relieve: cada cara es una pieza entera del
+         sistema, no una capa transparente encima de otra. */
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* ESTA CLASE ES LA QUE ARREGLA EL BUG, NO `backface-visibility`.
+
+       Chrome deja de respetar `backface-visibility` cada tanto cuando la
+       pieza está dentro de un ancestro con una animación compuesta —acá,
+       el vuelo— y entonces la cara de atrás se pinta igual, del revés.
+       Como las cuatro pantallas no miden lo mismo, lo que asomaba era el
+       pedazo de la cara más alta que sobra por abajo, con el texto
+       espejado (Gustavo, 2026-11-29, con la captura). No pasaba siempre
+       porque depende de cómo quede compuesta la capa.
+
+       En reposo no hay nada que adivinar: la cara que no se está mirando
+       no se dibuja. Se la devuelve al árbol un cuadro antes de empezar a
+       girar y se la saca cuando el giro terminó. `visibility` y no
+       `display`, para que siga midiendo —el alto del mazo se calcula de
+       ahí—. */
+    .cara--guardada {
+      visibility: hidden;
+    }
+
+    /* El pie de la pieza: una sombra proyectada en el piso que se abre
+       mientras la tarjeta está de canto. No es un token nuevo: es la
+       misma sombra baja del sistema, puesta abajo. */
+    .piso {
+      position: absolute;
+      left: 9%;
+      right: 9%;
+      top: calc(100% + 6px);
+      height: 26px;
+      border-radius: 50%;
+      background: radial-gradient(
+        closest-side,
+        color-mix(in srgb, var(--sh-lo) 70%, transparent),
+        transparent
+      );
+      opacity: 0.5;
+      transition: opacity var(--giro-ms) var(--ease-giro),
+        transform var(--giro-ms) var(--ease-giro);
+      pointer-events: none;
+    }
+
+    .escena.girando .piso {
+      opacity: 0.9;
+      transform: scaleX(1.14);
+    }
+
+    /* ===== V1 · LA MONEDA ============================================
+       Dos caras y nada más. La de atrás se escribe un instante antes de
+       empezar a girar, así que la pieza siempre tiene exactamente dos
+       lados: lo que mirás y lo que te falta. Media vuelta, 180°, en el
+       sentido que manda la pregunta — hacia adelante si vas a pedir algo
+       nuevo, hacia atrás si volvés.
+       ================================================================= */
+    .escena[data-v="moneda"] .cara--b {
+      transform: rotateY(180deg);
+    }
+
+    /* ---- el botón principal, en naranja (sólo en esta versión) ------
+       El sistema reserva la señal para el egreso, la alerta, el
+       vencimiento y borrar, con UNA excepción escrita: el botón
+       flotante de alta, "la acción que se toca cien veces por mes y la
+       única pieza que flota". Pintar de naranja la acción principal del
+       acceso es una segunda excepción y hay que decidirla a ojo: acá la
+       pantalla no tiene ningún otro color, y el azabache del botón
+       repite el de la marca y el de los títulos.
+
+       El color sale entero de la paleta: el relleno es el mismo naranja
+       del egreso (el hondo de la héroe en oscuro) y las dos sombras son
+       las de la señal, las mismas del botón de borrar. */
+    .escena[data-v="moneda"] .btn--principal {
+      background: var(--btn-naranja);
+      color: var(--on-btn-naranja);
+      box-shadow: var(--card-maciza-in), 4px 4px 10px var(--sig-sh-lo),
+        -3px -3px 8px var(--sig-sh-hi);
+    }
+
+    /* Apretado: el mismo hundido del sistema pero TEÑIDO. Con el hundido
+       gris de siempre, un botón naranja se hunde en sombras grises y
+       parece otro material. */
+    .escena[data-v="moneda"] .btn--principal:active {
+      transform: translateY(1px);
+      box-shadow: inset 4px 4px 9px var(--sig-sh-lo),
+        inset -3px -3px 7px var(--sig-sh-hi);
+    }
+
+    .escena[data-v="moneda"] .btn--principal:focus-visible {
+      box-shadow: 0 0 0 4px var(--ring-naranja), var(--card-maciza-in),
+        4px 4px 10px var(--sig-sh-lo), -3px -3px 8px var(--sig-sh-hi);
+    }
+
+    /* El pulso: un halo del mismo naranja que sale del botón y se apaga.
+       Va en un `::after` y no en la sombra del botón, porque la sombra
+       es la que da el relieve y mientras está apretado la necesita
+       entera para hundirse. */
+    .btn--principal .pulso-capa {
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+    }
+
+    .escena[data-v="moneda"] .btn--principal.pulso .pulso-capa {
+      animation: pulso 620ms var(--ease);
+    }
+
+    @keyframes pulso {
+      from {
+        box-shadow: 0 0 0 0 color-mix(in srgb, var(--btn-naranja) 52%, transparent);
+      }
+      to {
+        box-shadow: 0 0 0 17px color-mix(in srgb, var(--btn-naranja) 0%, transparent);
+      }
+    }
+
+    /* El vuelo: la pieza se aleja y se achica en el medio del giro y
+       vuelve. Es lo que la saca de la pantalla y la pone en el aire —
+       sin esto, una tarjeta que gira parece un cartel pegado al fondo. */
+    .escena[data-v="moneda"].girando .vuelo {
+      animation: vuelo var(--giro-ms) var(--ease-giro);
+    }
+
+    @keyframes vuelo {
+      0% {
+        transform: translateZ(0) scale(1);
+      }
+      48% {
+        transform: translateZ(-130px) scale(0.955);
+      }
+      100% {
+        transform: translateZ(0) scale(1);
+      }
+    }
+
+    /* El lustre: una banda de luz cruza la cara justo cuando pasa de
+       canto, que es el instante en que un objeto real atrapa la luz. */
+    .cara .lustre {
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-sheet);
+      background: linear-gradient(
+        104deg,
+        transparent 38%,
+        color-mix(in srgb, var(--sh-hi) 85%, transparent) 50%,
+        transparent 62%
+      );
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* El lustre es de la moneda y de nadie más: es la luz que atrapa una
+       pieza al pasar de canto. En el relevo ninguna cara pasa de canto,
+       así que ahí era una mancha blanca cruzando la pantalla sin motivo
+       (Gustavo, 2026-11-29). */
+    .escena[data-v="moneda"].girando .cara .lustre {
+      animation: lustre var(--giro-ms) var(--ease);
+    }
+
+    @keyframes lustre {
+      0%,
+      22% {
+        opacity: 0;
+        transform: translateX(-26%);
+      }
+      50% {
+        opacity: 0.45;
+        transform: translateX(0);
+      }
+      78%,
+      100% {
+        opacity: 0;
+        transform: translateX(26%);
+      }
+    }
+
+    /* ===== V2 · EL PRISMA ============================================
+       Las cuatro pantallas son cuatro caras de un cuerpo de verdad:
+       ENTRAR adelante, CREAR CUENTA a la derecha, RECUPERAR atrás y el
+       acuse a la izquierda. Girás un cuarto de vuelta y la de al lado se
+       pone de frente, con su canto a la vista mientras pasa. Ganás algo
+       que la moneda no da: dirección. Crear cuenta siempre está del
+       mismo lado, y volver es girar para el otro.
+       ================================================================= */
+    .escena[data-v="prisma"] {
+      perspective: 1150px;
+    }
+
+    .escena[data-v="prisma"] .mazo {
+      transform: translateZ(calc(-1 * var(--r, 186px)))
+        rotateY(var(--ang, 0deg));
+    }
+
+    .escena[data-v="prisma"] .cara {
+      transform: rotateY(var(--c)) translateZ(var(--r, 186px));
+    }
+
+    /* Las caras que no mirás quedan en penumbra: es lo que hace que la
+       de adelante se lea como la elegida y no como una más del cuerpo. */
+    .escena[data-v="prisma"] .cara::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-sheet);
+      background: var(--color-bg-1);
+      opacity: 0.62;
+      transition: opacity var(--giro-ms) var(--ease-giro);
+      pointer-events: none;
+    }
+
+    .escena[data-v="prisma"] .cara.activa::after {
+      opacity: 0;
+    }
+
+    /* ===== V3 · EL RELEVO ============================================
+       La pieza no da media vuelta: se lleva una cara y trae la otra. La
+       que sale gira hacia el fondo y se apaga; la que entra viene desde
+       el otro lado y se planta. Y lo de adentro no viaja pegado: el
+       título, cada campo y el botón aterrizan escalonados, 55 ms uno
+       detrás del otro.
+
+       Es el giro más barato de los tres —ninguna cara se ve nunca del
+       revés— y el único en que el texto está derecho todo el tiempo.
+       ================================================================= */
+    .escena[data-v="relevo"] {
+      perspective: 1250px;
+    }
+
+    .escena[data-v="relevo"] .cara {
+      transform: rotateY(var(--sale, 0deg)) translateZ(-140px);
+      opacity: 0;
+      transition: transform 540ms var(--ease-giro), opacity 380ms var(--ease);
+      pointer-events: none;
+    }
+
+    .escena[data-v="relevo"] .cara.activa {
+      transform: rotateY(0deg) translateZ(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .escena[data-v="relevo"] .cara.activa > * {
+      animation: aterriza 520ms var(--ease) both;
+    }
+
+    .escena[data-v="relevo"] .cara.activa > *:nth-child(1) {
+      animation-delay: 110ms;
+    }
+    .escena[data-v="relevo"] .cara.activa > *:nth-child(2) {
+      animation-delay: 165ms;
+    }
+    .escena[data-v="relevo"] .cara.activa > *:nth-child(3) {
+      animation-delay: 220ms;
+    }
+    .escena[data-v="relevo"] .cara.activa > *:nth-child(4) {
+      animation-delay: 275ms;
+    }
+    .escena[data-v="relevo"] .cara.activa > *:nth-child(n + 5) {
+      animation-delay: 330ms;
+    }
+
+    @keyframes aterriza {
+      from {
+        opacity: 0;
+        transform: translateY(14px) rotateY(16deg);
+      }
+      to {
+        opacity: 1;
+        transform: none;
+      }
+    }
+
+    /* La pieza respira en el relevo: se hunde un poco mientras cambia de
+       contenido y vuelve a levantarse. El relieve lo cuenta solo. */
+    .escena[data-v="relevo"].girando .vuelo {
+      animation: respiro 760ms var(--ease);
+    }
+
+    @keyframes respiro {
+      0% {
+        transform: scale(1);
+      }
+      40% {
+        transform: scale(0.968);
+      }
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    /* ---------------------------------------------------------------- */
+    /*  5 · Movimiento reducido: se apaga TODO (skill, regla 6)          */
+    /*                                                                   */
+    /*  ESTO ES LO QUE HACÍA QUE NO SE VIERA NINGÚN GIRO. Windows con    */
+    /*  «Efectos de animación» apagado —y el emulador de DevTools—       */
+    /*  publican `prefers-reduced-motion: reduce`, y entonces estas      */
+    /*  reglas dejaban las cuatro pantallas cambiando de golpe. En la    */
+    /*  aplicación de verdad eso es lo correcto y no se toca; en una     */
+    /*  maqueta cuyo único tema es el movimiento, deja la maqueta sin    */
+    /*  nada que mirar.                                                  */
+    /*                                                                   */
+    /*  Por eso todo este bloque cuelga de `html[data-mov="auto"]`: el   */
+    /*  conmutador de arriba lo pone en "forzado" y las reglas dejan de  */
+    /*  aplicar, sin tocar la regla del sistema.                         */
+    /* ---------------------------------------------------------------- */
+    @media (prefers-reduced-motion: reduce) {
+      html[data-mov="auto"] *,
+      html[data-mov="auto"] *::before,
+      html[data-mov="auto"] *::after {
+        animation-duration: 0.01ms !important;
+        animation-delay: 0ms !important;
+        transition-duration: 0.01ms !important;
+      }
+
+      html[data-mov="auto"] .mazo {
+        transform: none !important;
+      }
+
+      html[data-mov="auto"] .escena .cara {
+        transform: none !important;
+        opacity: 1;
+      }
+
+      html[data-mov="auto"] .escena .cara:not(.activa) {
+        visibility: hidden;
+      }
+
+      html[data-mov="auto"] .escena .cara::after,
+      html[data-mov="auto"] .cara .lustre {
+        display: none;
+      }
+    }
+
+    /* El aviso de la maqueta: sólo aparece si el sistema pide movimiento
+       reducido, para que no quede la duda de por qué no gira nada. */
+    .aviso-mov {
+      width: 100%;
+      margin: 0;
+      padding: 7px 10px;
+      border-radius: var(--radius-sm);
+      background: color-mix(in srgb, var(--color-warn) 15%, var(--mix-tint));
+      color: color-mix(in srgb, var(--color-warn) 60%, var(--mix-ink));
+      text-align: center;
+      font-size: var(--text-sub);
+      line-height: 1.45;
+    }
+
+    .aviso-mov[hidden] {
+      display: none;
+    }
+  </style>
+
+  <body>
+    <div class="maqueta">
+      <div class="vs" id="versiones" role="group" aria-label="Versión del giro">
+        <button type="button" data-v="moneda" class="activa">
+          1 · La moneda
+        </button>
+        <button type="button" data-v="prisma">2 · El prisma</button>
+        <button type="button" data-v="relevo">3 · El relevo</button>
+      </div>
+      <div class="vs" role="group" aria-label="Tema">
+        <button type="button" id="tema-claro" class="activa">Claro</button>
+        <button type="button" id="tema-oscuro">Oscuro</button>
+      </div>
+      <div class="vs" role="group" aria-label="Movimiento">
+        <button type="button" id="mov-forzado" class="activa">Con giro</button>
+        <button type="button" id="mov-auto">Como lo pide el sistema</button>
+      </div>
+      <p class="aviso-mov" id="aviso-mov" hidden></p>
+      <p class="nota" id="nota"></p>
+    </div>
+
+    <main class="acceso">
+      <div class="escena" id="escena" data-v="moneda">
+        <div class="vuelo">
+          <div class="mazo" id="mazo"></div>
+        </div>
+        <span class="piso" aria-hidden="true"></span>
+      </div>
+    </main>
+
+    <script type="module">
+      /* ==================================================================
+         Las cuatro pantallas y el giro entre ellas.
+
+         Las plantillas son las mismas para las tres versiones: lo que se
+         compara es el MOVIMIENTO, no el contenido. Si el contenido
+         cambiara entre versiones, la decisión se tomaría mirando otra
+         cosa.
+         ================================================================== */
+
+      const ICO = {
+        sello:
+          '<rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="12" cy="12" r="3.2"/><path d="M12 6.2v1.6M12 16.2v1.6"/>',
+        ojo: '<path d="M2.5 12S6 5.8 12 5.8 21.5 12 21.5 12 18 18.2 12 18.2 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+        ojoTachado:
+          '<path d="M4 4l16 16"/><path d="M9.9 5.1A9.7 9.7 0 0112 5c6 0 9.5 7 9.5 7a16 16 0 01-3.4 4"/><path d="M6.2 7.4A16 16 0 002.5 12S6 18.2 12 18.2a9.6 9.6 0 003.9-.8"/><path d="M9.9 9.9a3 3 0 004.2 4.2"/>',
+      };
+
+      let n = 0;
+      const uid = () => "m" + ++n;
+
+      const marca = `
+        <div class="acceso-marca">
+          <span class="acceso-sello" aria-hidden="true">
+            <svg viewBox="0 0 24 24">${ICO.sello}</svg>
+          </span>
+          <span class="acceso-nombre">Epic Wallet</span>
+        </div>`;
+
+      function campo(label, attrs, placeholder = "") {
+        const id = uid();
+        return `
+          <div class="campo">
+            <label for="${id}">${label}</label>
+            <input class="inp" id="${id}" ${attrs} placeholder="${placeholder}" />
+          </div>`;
+      }
+
+      function campoClave(label, auto, extra = "") {
+        const id = uid();
+        return `
+          <div class="campo">
+            <label for="${id}">${label}</label>
+            <div class="clave-wrap">
+              <input class="inp" id="${id}" type="password" autocomplete="${auto}" />
+              <button class="clave-ojo" type="button" aria-label="Mostrar contraseña"
+                      aria-pressed="false" aria-controls="${id}">
+                <svg viewBox="0 0 24 24" aria-hidden="true">${ICO.ojo}</svg>
+              </button>
+            </div>
+            ${extra}
+          </div>`;
+      }
+
+      const CORREO =
+        'type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false"';
+
+      const PANTALLAS = {
+        login: () => `
+          ${marca}
+          <h1>Iniciá sesión</h1>
+          <p class="acceso-bajada">Tus finanzas, mes por mes.</p>
+          <form data-form>
+            ${campo("Correo", CORREO, "vos@ejemplo.com")}
+            ${campoClave("Contraseña", "current-password")}
+            <button class="btn btn--principal" type="submit">Ingresar<span class="pulso-capa" aria-hidden="true"></span></button>
+          </form>
+          <p class="acceso-pie">
+            ¿No tenés cuenta?
+            <button class="acceso-enlace" type="button" data-ir="registro">Crear cuenta</button>
+          </p>
+          <p class="acceso-pie">
+            <button class="acceso-enlace" type="button" data-ir="recuperar">Olvidé mi contraseña</button>
+          </p>`,
+
+        registro: () => `
+          ${marca}
+          <h1>Creá tu cuenta</h1>
+          <p class="acceso-bajada">Un lugar propio para tus finanzas.</p>
+          <form data-form>
+            ${campo("Correo", CORREO, "vos@ejemplo.com")}
+            ${campoClave(
+              "Contraseña",
+              "new-password",
+              `<div class="fuerza-clave">
+                 <div class="fuerza-track"><div class="fuerza-fill" data-fuerza></div></div>
+                 <span class="campo-nota" data-fuerza-texto>Mínimo 8 caracteres.</span>
+               </div>`,
+            )}
+            ${campoClave(
+              "Repetir contraseña",
+              "new-password",
+              '<span class="campo-nota" data-coincide aria-live="polite"></span>',
+            )}
+            <button class="btn btn--principal" type="submit">Crear cuenta<span class="pulso-capa" aria-hidden="true"></span></button>
+          </form>
+          <p class="acceso-pie">
+            ¿Ya tenés cuenta?
+            <button class="acceso-enlace" type="button" data-ir="login">Iniciá sesión</button>
+          </p>`,
+
+        recuperar: () => `
+          ${marca}
+          <h1>¿Olvidaste tu contraseña?</h1>
+          <p class="acceso-bajada">Poné tu correo y te mandamos un enlace para elegir una nueva.</p>
+          <form data-form data-ir-al-enviar="listo">
+            ${campo("Correo", CORREO, "vos@ejemplo.com")}
+            <button class="btn btn--principal" type="submit">Mandame el enlace<span class="pulso-capa" aria-hidden="true"></span></button>
+          </form>
+          <p class="acceso-pie">
+            <button class="acceso-enlace" type="button" data-ir="login">Volver a iniciar sesión</button>
+          </p>`,
+
+        listo: () => `
+          ${marca}
+          <h1>Fijate en tu correo</h1>
+          <p class="acceso-bajada">Ya está en camino.</p>
+          <p class="acceso-aviso">
+            Si hay una cuenta con ese correo, en un minuto te llega el enlace.
+            Revisá también la carpeta de spam.
+          </p>
+          <button class="btn" type="button" data-ir="login">Ir a iniciar sesión</button>`,
+      };
+
+      /* El orden importa: decide para qué lado gira la pieza. Ir a algo
+         que está más adelante gira para un lado y volver gira para el
+         otro — si girara siempre igual, el movimiento no diría nada. */
+      const ORDEN = ["login", "registro", "recuperar", "listo"];
+
+      const NOTAS = {
+        moneda:
+          "V1 · La moneda — dos caras, media vuelta. Lo que pedís está literalmente atrás.",
+        prisma:
+          "V2 · El prisma — cuatro caras del mismo cuerpo. Crear cuenta vive a la derecha, y volver es girar para el otro lado.",
+        relevo:
+          "V3 · El relevo — una cara se va girando al fondo y la otra entra; adentro, cada fila aterriza escalonada.",
+      };
+
+      const escena = document.getElementById("escena");
+      const vuelo = escena.querySelector(".vuelo");
+      const mazo = document.getElementById("mazo");
+      const nota = document.getElementById("nota");
+
+      let version = "moneda";
+      let actual = "login";
+      let ang = 0; // grados acumulados del mazo
+      let girando = false;
+      let frente = "a"; // sólo la moneda: qué cara se está mirando
+
+      // --- utilidades -------------------------------------------------
+
+      function pintar(cara, pantalla) {
+        cara.dataset.pantalla = pantalla;
+        cara.innerHTML =
+          PANTALLAS[pantalla]() + '<span class="lustre" aria-hidden="true"></span>';
+      }
+
+      function nuevaCara(pantalla, clase = "") {
+        const el = document.createElement("div");
+        el.className = `cara acceso-card shell ${clase}`;
+        pintar(el, pantalla);
+        return el;
+      }
+
+      /* El alto del mazo lo manda la cara que se está mirando, y viaja
+         con una transición propia: las cuatro pantallas no miden lo
+         mismo y un salto seco de alto delata el truco. */
+      function ajustarAlto(cara) {
+        if (cara) mazo.style.height = cara.offsetHeight + "px";
+      }
+
+      function marcarGirando(ms) {
+        girando = true;
+        escena.classList.add("girando");
+        setTimeout(() => {
+          girando = false;
+          escena.classList.remove("girando");
+        }, ms);
+      }
+
+      // --- V1 · la moneda ---------------------------------------------
+
+      function montarMoneda() {
+        mazo.innerHTML = "";
+        ang = 0;
+        frente = "a";
+        const a = nuevaCara(actual, "cara--a activa");
+        const b = nuevaCara("registro", "cara--b cara--guardada");
+        mazo.append(a, b);
+        mazo.style.transform = "rotateY(0deg)";
+        requestAnimationFrame(() => ajustarAlto(a));
+      }
+
+      function girarMoneda(destino, dir) {
+        const visible = mazo.querySelector(frente === "a" ? ".cara--a" : ".cara--b");
+        const oculta = mazo.querySelector(frente === "a" ? ".cara--b" : ".cara--a");
+        pintar(oculta, destino);
+
+        /* La que viene vuelve al árbol ANTES de girar: si se la
+           devolviera en el mismo cuadro en que arranca la rotación, el
+           primer cuadro del giro la mostraría todavía guardada. */
+        oculta.classList.remove("cara--guardada");
+
+        ang += dir * 180;
+        mazo.style.transform = `rotateY(${ang}deg)`;
+        frente = frente === "a" ? "b" : "a";
+        visible.classList.remove("activa");
+        oculta.classList.add("activa");
+        requestAnimationFrame(() => ajustarAlto(oculta));
+
+        /* Y la que se fue se guarda cuando el giro terminó. Es lo que
+           hace que en reposo no pueda asomar nada por detrás, pase lo
+           que pase con `backface-visibility`. */
+        clearTimeout(girarMoneda.guardar);
+        girarMoneda.guardar = setTimeout(() => {
+          visible.classList.add("cara--guardada");
+        }, 880);
+      }
+
+      // --- V2 · el prisma ---------------------------------------------
+
+      function montarPrisma() {
+        mazo.innerHTML = "";
+        ang = 0;
+        ORDEN.forEach((p, i) => {
+          const cara = nuevaCara(p);
+          // ENTRAR al frente, CREAR CUENTA a la derecha, y así.
+          cara.style.setProperty("--c", `${i * 90}deg`);
+          if (p === actual) cara.classList.add("activa");
+          mazo.append(cara);
+        });
+        medirPrisma();
+        mazo.style.transform = "";
+        mazo.style.setProperty("--ang", "0deg");
+        requestAnimationFrame(() =>
+          ajustarAlto(mazo.querySelector(`[data-pantalla="${actual}"]`)),
+        );
+      }
+
+      /* El radio del prisma es medio ancho de la tarjeta: con eso las
+         cuatro caras se tocan por el canto y el cuerpo cierra. Se mide,
+         no se escribe: la tarjeta llega a 372 px y se achica en un
+         teléfono angosto. */
+      function medirPrisma() {
+        const r = escena.clientWidth / 2 + "px";
+        mazo.style.setProperty("--r", r);
+        mazo
+          .querySelectorAll(".cara")
+          .forEach((c) => c.style.setProperty("--r", r));
+      }
+
+      function girarPrisma(destino) {
+        const desde = ORDEN.indexOf(actual);
+        const hasta = ORDEN.indexOf(destino);
+        const paso = (hasta - desde + 4) % 4;
+        // Siempre el camino corto: tres cuartos de vuelta para un lado
+        // son uno solo para el otro.
+        ang += paso === 3 ? 90 : -90 * paso;
+        mazo.style.setProperty("--ang", ang + "deg");
+        mazo
+          .querySelectorAll(".cara")
+          .forEach((c) => c.classList.toggle("activa", c.dataset.pantalla === destino));
+        ajustarAlto(mazo.querySelector(`[data-pantalla="${destino}"]`));
+      }
+
+      // --- V3 · el relevo ---------------------------------------------
+
+      function montarRelevo() {
+        mazo.innerHTML = "";
+        ang = 0;
+        ORDEN.forEach((p) => {
+          const cara = nuevaCara(p);
+          if (p === actual) cara.classList.add("activa");
+          else cara.style.setProperty("--sale", "0deg");
+          mazo.append(cara);
+        });
+        mazo.style.transform = "none";
+        requestAnimationFrame(() =>
+          ajustarAlto(mazo.querySelector(`[data-pantalla="${actual}"]`)),
+        );
+      }
+
+      function girarRelevo(destino, dir) {
+        const sale = mazo.querySelector(".cara.activa");
+        const entra = mazo.querySelector(`[data-pantalla="${destino}"]`);
+        sale.style.setProperty("--sale", `${-dir * 74}deg`);
+        sale.classList.remove("activa");
+        /* La que entra se planta del lado contrario ANTES de activarse:
+           sin ese salto previo entraría desde donde quedó la vez
+           pasada, que puede ser el mismo lado por el que se está yendo
+           la otra. */
+        entra.style.setProperty("--sale", `${dir * 74}deg`);
+        requestAnimationFrame(() => {
+          entra.classList.add("activa");
+        });
+        ajustarAlto(entra);
+      }
+
+      // --- el enrutador de la maqueta ---------------------------------
+
+      function ir(destino) {
+        if (girando || destino === actual || !PANTALLAS[destino]) return;
+        const dir = ORDEN.indexOf(destino) > ORDEN.indexOf(actual) ? 1 : -1;
+        if (version === "moneda") girarMoneda(destino, dir);
+        else if (version === "prisma") girarPrisma(destino);
+        else girarRelevo(destino, dir);
+        actual = destino;
+        marcarGirando(version === "relevo" ? 780 : 860);
+      }
+
+      function montar(v) {
+        version = v;
+        escena.dataset.v = v;
+        nota.textContent = NOTAS[v];
+        vuelo.getAnimations().forEach((a) => a.cancel());
+        if (v === "moneda") montarMoneda();
+        else if (v === "prisma") montarPrisma();
+        else montarRelevo();
+      }
+
+      // --- lo que se toca ---------------------------------------------
+
+      mazo.addEventListener("click", (e) => {
+        const ojo = e.target.closest(".clave-ojo");
+        if (ojo) {
+          const campo = document.getElementById(ojo.getAttribute("aria-controls"));
+          const visible = campo.type === "text";
+          campo.type = visible ? "password" : "text";
+          ojo.querySelector("svg").innerHTML = visible ? ICO.ojo : ICO.ojoTachado;
+          ojo.setAttribute(
+            "aria-label",
+            visible ? "Mostrar contraseña" : "Ocultar contraseña",
+          );
+          ojo.setAttribute("aria-pressed", String(!visible));
+          campo.focus();
+          return;
+        }
+        /* El pulso del botón principal. Se saca y se vuelve a poner con
+           un reflow en el medio: sin eso, la segunda vez que lo apretás
+           la animación ya está puesta y no se reinicia. */
+        const principal = e.target.closest(".btn--principal");
+        if (principal) {
+          principal.classList.remove("pulso");
+          void principal.offsetWidth;
+          principal.classList.add("pulso");
+        }
+
+        const enlace = e.target.closest("[data-ir]");
+        if (enlace) ir(enlace.dataset.ir);
+      });
+
+      mazo.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const destino = e.target.dataset.irAlEnviar;
+        if (destino) ir(destino);
+      });
+
+      /* El medidor de fortaleza: orientativo y nunca bloqueante más allá
+         del mínimo de 8 (skill §8). Cuenta largo y variedad, y no dice
+         "débil" como un reproche. */
+      mazo.addEventListener("input", (e) => {
+        const cara = e.target.closest(".cara");
+        if (!cara) return;
+        const claves = cara.querySelectorAll('.clave-wrap input');
+        const barra = cara.querySelector("[data-fuerza]");
+        const texto = cara.querySelector("[data-fuerza-texto]");
+
+        if (barra && e.target === claves[0]) {
+          const v = e.target.value;
+          let p = 0;
+          if (v.length >= 8) p += 40;
+          if (v.length >= 12) p += 20;
+          if (/[A-Z]/.test(v) && /[a-z]/.test(v)) p += 20;
+          if (/[0-9]/.test(v)) p += 10;
+          if (/[^A-Za-z0-9]/.test(v)) p += 10;
+          barra.style.width = Math.min(p, 100) + "%";
+          barra.style.background =
+            p >= 80
+              ? "var(--color-ok)"
+              : p >= 50
+                ? "var(--color-warn)"
+                : "var(--color-accent)";
+          texto.textContent =
+            v.length === 0
+              ? "Mínimo 8 caracteres."
+              : v.length < 8
+                ? "Te faltan " + (8 - v.length) + " caracteres."
+                : p >= 80
+                  ? "Buena contraseña."
+                  : "Sumá un número o un símbolo.";
+        }
+
+        const aviso = cara.querySelector("[data-coincide]");
+        if (aviso && claves.length > 1) {
+          const [a, b] = claves;
+          aviso.textContent = !b.value
+            ? ""
+            : a.value === b.value
+              ? "Coinciden."
+              : "Todavía no coinciden.";
+          aviso.classList.toggle("campo-nota--ok", !!b.value && a.value === b.value);
+        }
+      });
+
+      document.getElementById("versiones").addEventListener("click", (e) => {
+        const b = e.target.closest("button");
+        if (!b) return;
+        document
+          .querySelectorAll("#versiones button")
+          .forEach((x) => x.classList.toggle("activa", x === b));
+        actual = "login";
+        montar(b.dataset.v);
+      });
+
+      const temaClaro = document.getElementById("tema-claro");
+      const temaOscuro = document.getElementById("tema-oscuro");
+      function tema(v) {
+        document.documentElement.dataset.theme = v;
+        temaClaro.classList.toggle("activa", v === "light");
+        temaOscuro.classList.toggle("activa", v === "dark");
+      }
+      temaClaro.addEventListener("click", () => tema("light"));
+      temaOscuro.addEventListener("click", () => tema("dark"));
+
+      /* ---- movimiento ------------------------------------------------
+         La maqueta arranca FORZANDO el giro, porque el giro es lo único
+         que hay para decidir acá. Si el sistema pide movimiento
+         reducido se dice con todas las letras, y el botón de al lado
+         deja ver cómo queda la pantalla con ese ajuste puesto — que es
+         como la va a ver, en la aplicación de verdad, quien lo tenga
+         activado. */
+      const movForzado = document.getElementById("mov-forzado");
+      const movAuto = document.getElementById("mov-auto");
+      const avisoMov = document.getElementById("aviso-mov");
+      const pideReducido = matchMedia("(prefers-reduced-motion: reduce)");
+
+      function movimiento(v) {
+        document.documentElement.dataset.mov = v;
+        movForzado.classList.toggle("activa", v === "forzado");
+        movAuto.classList.toggle("activa", v === "auto");
+        avisoMov.hidden = !pideReducido.matches;
+        avisoMov.textContent = !pideReducido.matches
+          ? ""
+          : v === "auto"
+            ? "Tu sistema pide movimiento reducido: así se ve la pantalla con ese ajuste, sin ningún giro. Es lo correcto en la aplicación de verdad. Para evaluar los giros, tocá «Con giro»."
+            : "Ojo: tu sistema pide movimiento reducido (Windows → Accesibilidad → Efectos visuales → Efectos de animación). La maqueta lo está ignorando a propósito para que puedas ver los tres giros.";
+      }
+
+      movForzado.addEventListener("click", () => movimiento("forzado"));
+      movAuto.addEventListener("click", () => movimiento("auto"));
+      pideReducido.addEventListener("change", () =>
+        movimiento(document.documentElement.dataset.mov),
+      );
+      movimiento("forzado");
+
+      addEventListener("resize", () => {
+        if (version === "prisma") medirPrisma();
+        ajustarAlto(
+          mazo.querySelector(".cara.activa") ||
+            mazo.querySelector(`[data-pantalla="${actual}"]`),
+        );
+      });
+
+      montar("moneda");
+    </script>
+  </body>
+</html>
