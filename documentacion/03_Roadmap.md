@@ -598,6 +598,12 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
   **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, sin sesión. Ir y volver varias veces entre **Iniciá sesión → Crear cuenta → Olvidé mi contraseña**: la tarjeta gira, y al frenar no tiene que quedar nada asomando por abajo ni por los costados — ni una vez. El botón «Ingresar» en naranja, que se hunde en naranja al apretarlo y tira un halo. En los dos temas. En la computadora, el panel de marca de la izquierda sólo en el login.
   **Respaldo:** no toca la base ni los datos — frontend y documentación.
 
+- [~] **F20-T19 · El login, sin la mancha y con más identidad**
+  **Tipo:** interfaz
+  **Hacer:** tres ajustes sobre la pantalla de ingreso (Gustavo, 2026-11-29). (1) **Se saca el halo detrás de la marca**: era un óvalo de `--accent-ring` de la época de Vidrio Grafito —ahí era un resplandor; sobre el material del Neumorfismo es una mancha gris alrededor del logo, y además pelea con el relieve de la pieza, que es lo único que tiene que dar profundidad. (2) **El sello cambia su resplandor de color por el relieve de una pieza chica de acento** (`--acc-sh-*`, el de la skill): en tema oscuro aquél quedaba como una segunda mancha al lado de la que se acaba de sacar. (3) **La marca y el título crecen**: «Epic Wallet» a 1,12 del título de hoja y «Iniciá sesión» a 1,3 — con 1,08 el título quedaba a dos píxeles del nombre y los dos pesaban igual. Sacado el adorno, la identidad de la pantalla la dan la marca y el título.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, sin sesión, en los dos temas: detrás de «Epic Wallet» no queda ninguna sombra ni mancha, el sello se lee como una pieza con relieve, y el título entra con más peso que antes. Nada de esto toca las otras tres pantallas de cuenta.
+  **Respaldo:** no toca la base ni los datos — frontend y documentación.
+
 ---
 
 # Después del traslado
