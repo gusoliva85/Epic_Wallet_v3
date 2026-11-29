@@ -67,6 +67,8 @@ Van en `web/src/styles/tokens.css` y se registran en Tailwind con `@theme`. **Lo
   /* acento y señal */
   --color-accent:#1f2227; --color-accent-2:#0d0f12; --color-on-accent:#f7f6f4;
   --color-inc:#0e7c5a; --color-egr:#bf400d; --color-sav:#1f5fa8;
+  /* las barras del gráfico diario: el color de las tarjetas de arriba */
+  --chart-inc:var(--card-entra); --chart-egr:var(--card-sale);
   /* las dos tarjetas macizas del tablero (§8) */
   --card-entra:#343a42; --card-sale:#d9480f;
   --on-card-maciza:#ffffff; --card-chip:rgba(255,255,255,.16);
@@ -103,6 +105,8 @@ html[data-theme="dark"]{
   --color-ink:#e7e9ec; --color-ink-2:#b9bfc6; --color-ink-3:#9aa1a9; --color-ink-4:#767d85;
   --color-accent:#8d949d; --color-accent-2:#a7aeb6; --color-on-accent:#14171b;
   --color-inc:#a7aeb6; --color-egr:#ff6a1f; --color-sav:#6fa8e8;
+  /* en oscuro NO son los de la tarjeta: la pizarra no se ve de barra */
+  --chart-inc:var(--color-inc); --chart-egr:var(--color-egr);
   --card-entra:#8d949d; --card-sale:#ff6a1f;   /* invertidas: acá la
      maciza es la superficie CLARA, y su texto va oscuro */
   --on-card-maciza:#14171b; --card-chip:rgba(0,0,0,.16);
@@ -671,7 +675,9 @@ Barras de ingresos y egresos por día **más la línea del ahorro acumulado del 
 
 ```text
 Eje X        días del mes (1…día actual)
-Eje Y izq.   importe diario → barras (verde ingresos, roja egresos)
+Eje Y izq.   importe diario → barras (--chart-inc lo que entra,
+             --chart-egr lo que sale: EL COLOR DE LAS TARJETAS DE ARRIBA,
+             no el verde y el rojo del importe de una fila)
 Eje Y der.   ahorro del mes acumulado → línea azul grafito 2,7 px
              · punto y etiqueta en el valor de hoy
              · línea de cero punteada si el ahorro se vuelve negativo
@@ -703,11 +709,13 @@ for(let i=0;i<n;i++){ acc+=inc[i]-exp[i]; sav.push(acc) }
 - `niceMax()` para que los ejes caigan en valores redondos.
 - Mínimo **1,5 px** de alto en las barras, para que un gasto chico se vea.
 - **La punta redondeada de una barra va del lado que crece.** Una positiva nace en el cero y sube: plana abajo, redonda arriba. Una **negativa** hace lo mismo al revés: **plana arriba, contra el cero, y redonda abajo** (F20-T16). Lo decide el último parámetro de `trazoBarraRedondeada`; hasta esa fecha todas se dibujaban igual y la negativa salía con la curva pegada al eje y el corte recto en la punta.
+- **LAS BARRAS DEL DIARIO VAN DEL COLOR DE LAS TARJETAS QUE TIENE ARRIBA** (`--chart-inc` / `--chart-egr`, F20-T22), no del verde y el rojo que lleva el importe de una fila. Es la misma pantalla y el mismo dato —lo que entra y lo que sale—, y con el verde el tablero se veía de dos paletas. En claro son exactamente los de las dos tarjetas macizas: carbón y naranja. **En oscuro NO pueden ser los de la tarjeta**: la maciza de ahí es pizarra sobre un fondo casi negro, que como superficie grande funciona y como barra de 16 px no se ve; el oscuro usa el pewter y el naranja pleno. El par se lee igual en los dos temas —gris lo que entra, naranja lo que sale— y el ahorro sigue siendo su azul.
 - **El ahorro es AZUL, no verde** (`--color-sav`). Era el mismo verde del ingreso, así que en el gráfico de los seis meses las barras de ingreso y de ahorro salían iguales y sólo la leyenda las distinguía (F20-T16). Es el cuarto color del sistema y significa sólo eso: el ahorro, en esas barras y en la línea del gráfico diario.
 - Los `<linearGradient>` llevan **id único** por instancia: si dos gráficos coexisten en el DOM, uno toma el color del otro.
-- **Los tres gráficos de eje se desplazan: el diario y los dos de Historial** (F20-T07 y F20-T16). Llevan la clase `.chart-wrap--scroll`; la dona de la cartera no, porque no tiene eje que amontonar. Son 31 columnas: comprimidas en 390 px quedan 8 px por día y no se distingue nada. Llevan `min-width: 560px` en su `svg` y desde 720 px se ajustan al ancho.
+- **Los tres gráficos de eje se desplazan: el diario y los dos de Historial** (F20-T07 y F20-T16). Llevan la clase `.chart-wrap--scroll`; la dona de la cartera no, porque no tiene eje que amontonar. Comprimidos en 390 px no se distingue nada. El piso general es `min-width: 560px` en su `svg`, y desde 720 px se ajustan al ancho.
+- **El diario lleva ADEMAS `.chart-wrap--dias`, con piso de 900 px, y no se libera en ningún ancho** (F20-T22). Son 31 columnas contra las 6 de los seis meses: con el piso compartido cada día quedaba en 15 px, las barras se tocaban y el eje tenía que saltear días. A 900 px cada día tiene unos 24 y **el eje muestra los 31, siempre** (`todas: true` en `diario.js`). Las dos cosas están atadas: bajar el piso vuelve a amontonar los días. El selector lleva las **tres** clases, o empata en especificidad con el `min-width: 0` de la media query de 720.
 
-- **Ese piso es también el que decide de qué TAMAÑO se ve el dibujo.** El texto del gráfico se escala contra el ancho de referencia del sistema (520), así que lo que se ve en pantalla es `token × ancho_mostrado / 520`: con 620 px el eje salía a 12,5 px, un 19% más grande que el token, y el conjunto se veía inflado (F20-T13). Con 560 queda en 11,3. **Para achicar un gráfico que se desplaza, se baja su piso; no se toca el `viewBox`**, que no cambia nada del tamaño aparente. Los demás gráficos tienen pocas columnas, entran enteros y **no** llevan piso: ponérselo los hace desplazarse sin motivo, que es lo que se sacó en F20-T02.
+- **EL PISO NO DECIDE EL TAMAÑO DEL TEXTO, y acá decía lo contrario.** El texto del gráfico se escala contra el ancho de referencia del sistema (520), pero `ajustarEscala()` mide el dibujo ya renderizado y escribe `--escala-grafico` con `viewBox / ancho real` (F20-T13): con eso, **lo que se ve en pantalla es el valor del token y nada más**, en cualquier ancho. El `--escala-grafico` del atributo `style` quedó como estimación para el primer cuadro. Lo que el piso decide es cuánto se desplaza de costado. **Para cambiar el tamaño del texto se toca el token** (`--text-axis`, `--text-axis-sm`); no el piso y no el `viewBox`. Los demás gráficos tienen pocas columnas, entran enteros y **no** llevan piso: ponérselo los hace desplazarse sin motivo, que es lo que se sacó en F20-T02.
 - **El selector lleva las dos clases** (`.chart-wrap.chart-wrap--dias svg`). Más abajo en la hoja hay un `.chart-wrap svg { min-width: 0 }` con la misma especificidad, y entre iguales gana el último del archivo.
 - **`touch-action` en un contenedor con scroll propio lleva LOS DOS EJES** (`pan-x pan-y`), nunca `pan-x` solo. `.app` pide `pan-y` para los gestos (§7) y el navegador cruza los dos valores: con `pan-x` a secas, el dedo apoyado sobre un gráfico o una tabla los movía de costado pero ya no scrolleaba la página hacia abajo. Vale igual para `.tbl-wrap` y para `.view-switch`.
 - **El margen del bloque va en los cuatro lados, no sólo a los costados** (F20-T07). Desde que el bloque es una pieza levantada su sombra se sale de la caja: pegado arriba se come la leyenda de colores y pegado abajo se toca con el borde de la tarjeta. Son `12px 14px 14px`.

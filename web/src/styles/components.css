@@ -2658,6 +2658,32 @@
   }
 }
 
+/* ---- el diario tiene su propio piso, y es más alto (F20-T22) ----
+   Los seis meses son 6 columnas; el diario son 31. Con el piso de 560
+   compartido, cada día quedaba en 15 px: las barras se tocaban entre
+   sí y el eje tenía que saltear días para que los números no se
+   pisaran ("están todos los días muy encimados, uno al lado del otro",
+   Gustavo, 2026-11-29). A 900 px cada día tiene unos 24 y entran los
+   31 con su número.
+
+   EL PISO NO CAMBIA EL TAMAÑO DEL TEXTO. Esto contradice lo que decía
+   el comentario de arriba, y el que estaba desactualizado es ése:
+   desde que `ajustarEscala()` (F20-T13) mide el dibujo ya renderizado
+   y escribe `--escala-grafico` con `viewBox / ancho real`, el tamaño
+   en pantalla es el del token y nada más — el valor del atributo
+   `style` quedó como estimación para el primer cuadro. Lo que el piso
+   decide es cuánto se desplaza de costado, no de qué tamaño se ve la
+   letra.
+
+   Las TRES clases en el selector: con dos empataba en especificidad
+   con el `min-width: 0` de la media query de 720 y el orden del
+   archivo decidía. Y acá no se libera en ningún ancho: el piso es un
+   piso, así que en una tarjeta más ancha que 900 el dibujo crece solo
+   y no se desplaza. */
+.chart-wrap.chart-wrap--scroll.chart-wrap--dias svg {
+  min-width: 900px;
+}
+
 .chart-wrap svg {
   display: block;
   /* EL DIBUJO ENTRA EN LA PANTALLA. Hasta F20-T02 tenía un piso de

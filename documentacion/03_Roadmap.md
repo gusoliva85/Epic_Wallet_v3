@@ -622,6 +622,13 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
   *Estaba desde F18 y no se había notado porque `restaurar.sh` está pensado para restaurar en una base aparte y nunca se había restaurado sobre la real. Los permisos de hoy se repusieron a mano con lo que dan las migraciones `a1c4e7f20b83`, `b2d5f8a31c94`, `c3e6a94d2f15` y `d4f7ba05e3c6`; eso arregló esta vez, no el problema.*
   ***Por qué importa más que parece:*** *es el camino de recuperación ante un desastre. Si mañana hace falta restaurar en serio, el resultado es una base con todos los datos y una aplicación ciega, y nadie con la lista de permisos a mano.*
 
+- [~] **F20-T22 · El gráfico diario: todos los días, y el color de las tarjetas**
+  **Tipo:** interfaz
+  **Hacer:** dos cosas sobre el gráfico del tablero (Gustavo, 2026-11-29). (1) **El eje muestra los 31 días, siempre.** Saltaba de a dos o de a cuatro pasada la mitad del mes y los días quedaban encimados: el piso de ancho del diario sube de 560 a 900 px —clase propia `.chart-wrap--dias`, que no se libera en ningún ancho— y con eso cada día tiene unos 24 px y `todas: true` vuelve a caber. Las dos cosas quedan atadas y así está escrito en los dos lados. (2) **Las barras pasan a `--chart-inc` / `--chart-egr`**, que en claro son exactamente los colores de las dos tarjetas macizas de arriba —carbón lo que entra, naranja lo que sale— en lugar del verde y el rojo del importe de una fila. En oscuro **no** pueden ser los de la tarjeta: la pizarra de ahí no se ve como barra sobre el fondo casi negro, así que son el pewter y el naranja pleno, que es lo que ya se veía. La leyenda de la tarjeta usa los mismos tokens. La línea del ahorro sigue en su azul.
+  **De paso:** la skill y el Técnico decían que el piso del gráfico decide el tamaño del texto. Desde F20-T13 eso es falso —`ajustarEscala()` mide el dibujo renderizado y el token es el tamaño real en pantalla, en cualquier ancho—; quedó corregido en los dos.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en Inicio. En el eje de abajo están **todos** los días del mes, uno por número, y el gráfico se recorre de costado sin que los números se toquen. Las barras de ingreso son del mismo color que la tarjeta «Ingresos» y las de egreso del mismo que «Egresos», en los dos temas; en oscuro, gris lo que entra y naranja lo que sale. Los otros gráficos quedan como estaban.
+  **Respaldo:** no toca la base ni los datos — frontend y documentación.
+
 ---
 
 # Después del traslado

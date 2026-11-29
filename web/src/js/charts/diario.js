@@ -186,8 +186,8 @@ function barras(daily, iw, ih, modo) {
   };
 
   let salida = "<defs>";
-  if (mostrarIngreso) salida += degrade(idIngreso, "var(--color-inc)");
-  if (mostrarEgreso) salida += degrade(idEgreso, "var(--color-egr)");
+  if (mostrarIngreso) salida += degrade(idIngreso, "var(--chart-inc)");
+  if (mostrarEgreso) salida += degrade(idEgreso, "var(--chart-egr)");
   salida += "</defs>";
 
   for (let i = 0; i < n; i++) {
@@ -236,20 +236,23 @@ export function dibujar(daily, modo = "ambos") {
     grilla({ x: PL, y: PT, ancho: iw, alto: ih, maximo: cuerpo.maximo }) +
     cuerpo.svg +
     linea +
-    // `todas: true` (Gustavo, F06-T02): quiere ver cada día del mes
-    // en el eje, nunca uno de cada dos.
-    // `todas` hasta 16 días y salteado de ahí en adelante. Gustavo
-    // pidió en F06-T02 ver cada día, y mientras el dibujo se
-    // desplazaba de costado cabían los 31. Sin ese scroll (F20-T02)
-    // un mes entero son 7 px por día: los números se pisan unos con
-    // otros y no se lee ninguno. Hasta la mitad del mes siguen
-    // estando todos.
+    // TODOS LOS DIAS, SIEMPRE (Gustavo, F06-T02 y de vuelta en
+    // F20-T22: "quiero que aparezcan todos los días, no quiero que
+    // salte de 1 a 5 a 9").
+    //
+    // El salteado existía porque en F20-T02 el gráfico había perdido
+    // su scroll lateral y un mes entero daba 7 px por día: los
+    // números se pisaban. Con el scroll de vuelta (F20-T07) el que
+    // decide si los 31 caben es el PISO DE ANCHO del contenedor,
+    // `.chart-wrap--dias` en `components.css`, que se subió a 900 px
+    // justo para esto. Si alguien baja ese piso, los días vuelven a
+    // amontonarse acá — están atados.
     ejeDeCategorias(dias, {
       x: PL,
       ancho: iw,
       y: PT + ih + 18,
       centradoEnSlot: true,
-      todas: dias.length <= 16,
+      todas: true,
     }) +
     "</svg>"
   );

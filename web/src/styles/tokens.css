@@ -148,6 +148,31 @@
   --color-egr: #bf400d;
   --color-sav: #1f5fa8;
 
+  /* ---- las barras del gráfico diario (F20-T22) ----
+     EL GRAFICO DEL TABLERO USA EL COLOR DE LAS TARJETAS QUE TIENE
+     ARRIBA, no el verde y el rojo del importe de una fila. Son la
+     misma pantalla y el mismo dato: lo que entra y lo que sale. Con el
+     verde del ingreso, el gráfico metía un color que no está en
+     ninguna otra parte del tablero y la pantalla se veía de dos
+     paletas ("en el modo claro los colores los veo medio raro",
+     Gustavo, 2026-11-29).
+
+     En claro son exactamente los de las dos tarjetas macizas: carbón
+     lo que entra, naranja lo que sale.
+
+     EN OSCURO NO PUEDEN SER LOS DE LA TARJETA, y no es un olvido: la
+     maciza de ahí es pizarra `#39414a` sobre un fondo `#191c21`, que
+     como superficie grande funciona pero como barra de 16 px sobre el
+     mismo fondo no se ve. El oscuro usa el pewter y el naranja pleno
+     —que es lo que ya se veía ahí y lo que Gustavo describió— y así el
+     par sigue siendo "gris lo que entra, naranja lo que sale" en los
+     dos temas, que es lo que se pidió.
+
+     El ahorro no entra acá: es el azul de F20-T16 y es el cuarto
+     color del sistema. */
+  --chart-inc: var(--card-entra);
+  --chart-egr: var(--card-sale);
+
   /* ---- severidad de alertas ----
      Acá la paleta se dobla a propósito y vale la pena decirlo: con
      tres colores no se pueden representar cuatro severidades. `crit`
@@ -515,6 +540,11 @@ html[data-theme="dark"] {
 
   --color-inc: #a7aeb6;
   --color-egr: #ff6a1f;
+  /* Las barras del diario (F20-T22): el pewter y el naranja pleno, no
+     la pizarra de la tarjeta maciza — sobre el fondo del oscuro una
+     barra pizarra no se ve. Ver el comentario del bloque claro. */
+  --chart-inc: var(--color-inc);
+  --chart-egr: var(--color-egr);
   /* El azul del ahorro, en su versión clara para el oscuro
      (F20-T16). Antes era el naranja del egreso, que es todavía
      peor que el verde: el ahorro se confundía con lo que sale. */
@@ -655,6 +685,11 @@ html[data-theme="dark"] {
 
     --color-inc: #a7aeb6;
     --color-egr: #ff6a1f;
+    /* Las barras del diario (F20-T22): el pewter y el naranja pleno, no
+       la pizarra de la tarjeta maciza — sobre el fondo del oscuro una
+       barra pizarra no se ve. Ver el comentario del bloque claro. */
+    --chart-inc: var(--color-inc);
+    --chart-egr: var(--color-egr);
     /* El azul del ahorro, en su versión clara para el oscuro
        (F20-T16). Antes era el naranja del egreso, que es todavía
        peor que el verde: el ahorro se confundía con lo que sale. */
