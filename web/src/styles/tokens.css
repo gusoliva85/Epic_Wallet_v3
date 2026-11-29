@@ -306,6 +306,19 @@
   --sig-sh-lo: rgba(110, 35, 5, 0.45);
   --sig-sh-hi: rgba(255, 178, 140, 0.45);
 
+  /* ---- la acción principal de las pantallas de cuenta (F20-T18) ----
+     SEGUNDA excepción a la regla de la señal, después del botón
+     flotante: el acceso no tiene ningún otro color y su botón repetía
+     el azabache de la marca y de los títulos ("lo veo todo negro",
+     Gustavo, 2026-11-29). No es un color nuevo — es el naranja del
+     egreso. El par existe para que el tema oscuro pueda usar el
+     naranja HONDO de la héroe: sobre el pleno, un texto de 13,5 px en
+     blanco no llega a 4,5:1. Medido: 5,31:1 en claro, 4,63:1 en
+     oscuro. */
+  --btn-naranja: var(--color-egr);
+  --on-btn-naranja: #ffffff;
+  --ring-naranja: color-mix(in srgb, var(--color-egr) 34%, transparent);
+
   /* ---- líneas ----
      Un separador entre filas sigue haciendo falta; un BORDE alrededor de
      una pieza, no: con relieve, el borde es justo lo que arruina la
@@ -431,6 +444,15 @@
   --scrim: rgba(26, 28, 32, 0.34);
 
   --ease: cubic-bezier(0.32, 0.72, 0, 1);
+
+  /* ---- el giro de las pantallas de cuenta (F20-T18) ----
+     Una curva propia: arranca decidida y frena largo, como una pieza
+     con peso. La del sistema no servía porque el sistema no tenía
+     nada que diera media vuelta. `--giro-ms` lo lee también
+     `giro-acceso.js`, para que la duración viva en un solo lugar. */
+  --ease-giro: cubic-bezier(0.62, 0.02, 0.14, 1);
+  --giro-ms: 820ms;
+  --giro-alto-ms: 560ms;
 }
 
 /* ============================================================
@@ -521,6 +543,12 @@ html[data-theme="dark"] {
 
   --sig-sh-lo: rgba(0, 0, 0, 0.62);
   --sig-sh-hi: rgba(255, 176, 122, 0.42);
+
+  /* Acá el naranja hondo de la héroe, no el pleno: con el pleno el
+     blanco del texto queda al límite de lo legible. */
+  --btn-naranja: var(--hero);
+  --on-btn-naranja: #ffffff;
+  --ring-naranja: color-mix(in srgb, var(--color-egr) 40%, transparent);
 
   --line: rgba(231, 233, 236, 0.12);
   --line-2: rgba(231, 233, 236, 0.07);
@@ -655,6 +683,12 @@ html[data-theme="dark"] {
 
     --sig-sh-lo: rgba(0, 0, 0, 0.62);
     --sig-sh-hi: rgba(255, 176, 122, 0.42);
+
+    /* Acá el naranja hondo de la héroe, no el pleno: con el pleno el
+       blanco del texto queda al límite de lo legible. */
+    --btn-naranja: var(--hero);
+    --on-btn-naranja: #ffffff;
+    --ring-naranja: color-mix(in srgb, var(--color-egr) 40%, transparent);
 
     --line: rgba(231, 233, 236, 0.12);
     --line-2: rgba(231, 233, 236, 0.07);

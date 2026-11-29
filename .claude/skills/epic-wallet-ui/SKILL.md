@@ -369,6 +369,18 @@ Cuatro pantallas sin sesión, todas con la misma pieza levantada centrada (`.loc
 | `#/recuperar` | Olvidé mi contraseña | correo |
 | `#/nueva-clave` | Contraseña nueva | contraseña, repetir |
 
+**Las cuatro son caras de la misma pieza, y se pasa de una a otra girando** (F20-T18). Media vuelta sobre el eje Y: hacia adelante si se va a pedir algo nuevo, hacia atrás si se vuelve. El orden que decide el sentido es `login → registro → recuperar → nueva-clave`.
+
+Tres cosas de ese giro no son adorno y se rompen fácil:
+
+- **La cara de atrás es un CLON de la que se va, no la tarjeta que se va.** El enrutador sigue siendo el único que decide qué pantalla se ve, y su contrato —una sola tarjeta sin `hidden`, desde el primer cuadro— queda intacto. `giro-acceso.js` crea el clon al empezar y lo borra al terminar, con los `id` quitados y los valores de los campos copiados a mano (`cloneNode` copia el atributo, no lo que la persona tipeó).
+- **En reposo, dentro del mazo hay una sola cara dibujada.** No se depende de `backface-visibility`: Chrome deja de respetarla cada tanto cuando la pieza está dentro de un ancestro con una animación compuesta, y como las cuatro pantallas no miden lo mismo, asomaba por abajo el pedazo que sobra de la más alta, con el texto espejado. No pasaba siempre, que es lo peor que puede pasar.
+- **La rotación y el vuelo van en elementos distintos.** Una animación de `transform` pisa el `transform` en línea que lleva el ángulo, así que el escenario tiene tres capas: `.acceso-escena` (la perspectiva), `.acceso-vuelo` (la animación que aleja la pieza) y `.acceso-mazo` (el que rota).
+
+El alto se fija a mano **sólo mientras dura el giro**, para poder animarlo; en reposo el mazo vuelve a medir lo que mide su tarjeta. Si el módulo no cargara, las pantallas cambiarían de golpe y nada más.
+
+**La acción principal del acceso va en naranja** (`--btn-naranja`), con las sombras de la señal, el hundido teñido al apretarla y un halo que se apaga. Es la **segunda excepción** a la regla de la señal, después del botón flotante — ver §13.
+
 Reglas de los campos de contraseña:
 
 - **Botón de mostrar y ocultar siempre**, con `aria-label` que cambie entre "Mostrar contraseña" y "Ocultar contraseña". Escribir una contraseña a ciegas en un teléfono es la principal causa de errores de tipeo.
@@ -785,7 +797,8 @@ Y la pantalla **dice que son de muestra**: una cifra creíble sin aclaración se
 - **No hundir nada que no sea un campo, un surco o un botón apretado.** La gramática de §3 es lo que hace que la interfaz se entienda sin explicarla, y desde F20-T04 tiene una sola excepción: donde entra la mano.
 - **No teñir el lado claro de la sombra en una pieza chica de acento.** Queda un aura de color alrededor del botón: para eso están `--acc-sh-*`.
 - **No poner relieve a cada fila de una lista.** La lista es un bloque; las filas son hairlines. Lo que sí lleva relieve es la marca de icono de la fila, que es una pieza chica.
-- **No usar el color de la señal fuera de egreso, alerta, vencimiento y borrar.** La única excepción del sistema es el botón flotante, que es así en el mockup aprobado: es la acción que se toca cien veces por mes y la única pieza que flota.
+- **No usar el color de la señal fuera de egreso, alerta, vencimiento y borrar.** El sistema tiene **dos** excepciones y las dos están escritas: el **botón flotante** —la acción que se toca cien veces por mes y la única pieza que flota— y la **acción principal de las pantallas de cuenta** (F20-T18): ahí no hay ningún otro color y el botón en azabache repetía el de la marca y el de los títulos. Una tercera no se agrega sin decidirlo mirando la pantalla.
+- **No usar `--color-egr` pleno de fondo con texto blanco en el tema oscuro.** Da 4,2:1 y cualquier texto menor a 18,5 px queda por debajo del mínimo. Para eso el oscuro redefine `--btn-naranja` al naranja hondo de la héroe, que da 4,63:1. Es la misma razón por la que la tarjeta héroe del oscuro no usa el naranja pleno.
 - **No escribir un `[style*="--c"]` sin los dos puntos.** `--c-card` también lo cumple, y el selector termina pintando tarjetas que no eran (F20-T02).
 - No usar `innerHTML` con datos del servidor sin `esc()`.
 - No hacer aritmética con dinero en el frontend.

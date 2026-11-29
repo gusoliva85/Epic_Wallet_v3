@@ -1704,7 +1704,7 @@
            aparecer y desaparecer juntas. En el celular el envoltorio se
            ve igual que antes, una sola tarjeta centrada; desde 960 px
            se abre en dos columnas (skill §8, "Pantallas de cuenta"). -->
-      <div class="acceso-premium" data-cuenta="login">
+      <div class="acceso-premium" id="acceso-premium" data-pantalla="login">
         <!-- El panel de marca es puramente de presentación: ningún
              control vive acá, así que no hace falta que un lector lo
              anuncie como una región aparte, pero su texto sí se lee —
@@ -1772,7 +1772,21 @@
           </div>
         </aside>
 
-        <div class="acceso-card acceso-card--login shell" role="main">
+        <!-- El escenario del giro (F20-T18). La perspectiva, el vuelo
+             y la rotación son tres capas distintas a propósito: una
+             animación de `transform` pisa el `transform` en línea que
+             lleva el ángulo, así que el vuelo no puede vivir en el
+             mismo elemento que rota. Las cuatro tarjetas son las caras;
+             cuál se ve lo sigue decidiendo `router.js` con `hidden`, y
+             `giro-acceso.js` sólo se ocupa del movimiento. -->
+        <div class="acceso-escena" id="acceso-escena">
+          <div class="acceso-vuelo">
+            <div class="acceso-mazo" id="acceso-mazo">
+              <div
+                class="acceso-card acceso-card--login shell"
+                data-cuenta="login"
+                role="main"
+              >
           <div class="acceso-marca">
             <span class="acceso-sello" aria-hidden="true">
               <svg viewBox="0 0 24 24">
@@ -1873,8 +1887,7 @@
               Olvidé mi contraseña
             </button>
           </p>
-        </div>
-      </div>
+              </div>
 
       <!-- ===================== CREAR CUENTA · F02-T10 =====================
            Mismo fondo, mismo lugar que el login: es la continuación de
@@ -2267,6 +2280,11 @@
           </button>
         </form>
       </div>
+            </div>
+          </div>
+          <span class="acceso-piso" aria-hidden="true"></span>
+        </div>
+      </div>
     </div>
 
     <!-- La notificación breve. Va VACÍA en el HTML y se queda: un
@@ -2290,6 +2308,7 @@
     <script type="module" src="/src/js/gestos.js"></script>
     <script type="module" src="/src/js/components/switch.js"></script>
     <script type="module" src="/src/js/views/vistas.js"></script>
+    <script type="module" src="/src/js/giro-acceso.js"></script>
     <script type="module" src="/src/js/acceso.js"></script>
     <script type="module" src="/src/js/registro.js"></script>
     <script type="module" src="/src/js/recuperar.js"></script>

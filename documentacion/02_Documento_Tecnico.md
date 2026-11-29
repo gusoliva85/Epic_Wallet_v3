@@ -781,6 +781,14 @@ La verificación es **local**: no hay viaje de red, ni caché de claves, ni depe
 
 Hacia afuera, un token inválido dice siempre «la sesión no es válida». **No se cuenta por qué**: «firma incorrecta» o «audiencia equivocada» le dicen a quien está probando exactamente qué le falta ajustar. El detalle va al registro.
 
+### 8.8.1 El giro entre las pantallas de cuenta (F20-T18)
+
+Las cuatro pantallas sin sesión son caras de una misma pieza que gira media vuelta sobre el eje Y. Lo implementa `web/src/js/giro-acceso.js`, y lo que importa de su diseño es **lo que no hace**: no decide qué pantalla se ve —eso sigue siendo de `router.js`, que pone `hidden` como siempre— ni toca un solo formulario. Escucha `epic:ruta` y anima lo que ya pasó.
+
+La cara de atrás es un **clon** de la que se va, que vive sólo mientras dura el giro. Con eso el contrato del enrutador queda intacto (una sola tarjeta visible desde el primer cuadro) y en reposo no hay ninguna cara detrás que pueda asomar — `backface-visibility: hidden` no se respeta siempre en Chrome cuando hay una animación compuesta en un ancestro, y lo que asomaba era el pedazo que sobra de la pantalla más alta, espejado.
+
+La duración sale del token `--giro-ms` y el módulo la lee de ahí: el CSS y el JavaScript tienen que terminar juntos o el mazo vuelve a cero con el giro a mitad de camino. Con `prefers-reduced-motion: reduce` no se arma el clon y el cambio es el instantáneo de siempre.
+
 ### 8.9 Reglas de contraseña
 
 El servidor valida el mínimo; la interfaz lo refuerza para dar una respuesta inmediata:

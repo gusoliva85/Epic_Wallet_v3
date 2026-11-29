@@ -4170,6 +4170,287 @@
 }
 
 /* ============================================================
+   EL GIRO DE LAS PANTALLAS DE CUENTA · F20-T18
+
+   Las cuatro pantallas sin sesión dejan de reemplazarse y pasan a ser
+   caras de la misma pieza: se gira sobre el eje Y y la que se pidió
+   aparece. Elegido por Gustavo entre tres movimientos
+   (`documentacion/mockups/10_Mockup_Login_Giro.html`).
+
+   CÓMO FUNCIONA, QUE ES LO QUE NO SE VE LEYENDO EL CSS
+
+   En reposo, dentro del mazo hay UNA sola cara dibujada: la tarjeta de
+   la ruta activa. Las otras tres siguen con `hidden`, como siempre —el
+   enrutador es el único que decide cuál— así que no existen para el
+   tabulador, para el lector de pantalla ni para el pintado.
+
+   La cara de atrás del giro no es ninguna de ellas: es un CLON de la
+   que se está yendo, que `giro-acceso.js` crea al empezar y borra al
+   terminar. Con eso se ganan dos cosas: el contrato del enrutador
+   queda intacto —una sola tarjeta visible, desde el primer cuadro— y
+   en reposo no hay ninguna cara detrás que pueda asomar.
+
+   Y asomaba: `backface-visibility: hidden` deja de respetarse cada
+   tanto en Chrome cuando la pieza está dentro de un ancestro con una
+   animación compuesta, y como las cuatro pantallas no miden lo mismo,
+   lo que se veía era el pedazo de la más alta que sobra por abajo, con
+   el texto espejado. No pasaba siempre, que es lo peor que puede
+   pasar. La propiedad se conserva, pero no se depende de ella.
+   ============================================================ */
+
+.acceso-escena {
+  position: relative;
+  width: 100%;
+  max-width: 372px;
+  /* La perspectiva vive en el escenario y no en la pieza: puesta en la
+     pieza, el punto de fuga viaja con ella y el giro se ve plano. */
+  perspective: 1400px;
+  perspective-origin: 50% 42%;
+}
+
+/* Dos envoltorios y no uno, y es la parte que más fácil se hace mal:
+   una animación de `transform` PISA el `transform` en línea que lleva
+   el ángulo. El vuelo vive acá; la rotación, una capa adentro. */
+.acceso-vuelo {
+  transform-style: preserve-3d;
+}
+
+.acceso-mazo {
+  position: relative;
+  transform-style: preserve-3d;
+}
+
+/* La transición existe sólo mientras dura el giro. Al terminar, el
+   módulo saca esta clase ANTES de devolver el mazo a cero: sin eso, la
+   vuelta al estado de reposo se animaría también y se vería girar otra
+   vez, al revés. */
+.acceso-mazo.girando {
+  transition:
+    transform var(--giro-ms) var(--ease-giro),
+    height var(--giro-alto-ms) var(--ease);
+  will-change: transform;
+}
+
+/* La tarjeta activa sigue en el flujo: así el mazo mide lo que mide
+   ella sin que nadie calcule nada, y si el JavaScript no cargara, la
+   pantalla se vería exactamente como antes del giro. El alto se fija a
+   mano sólo durante el giro, para poder animarlo, y se suelta al
+   terminar. */
+.acceso [data-cuenta] {
+  transform: rotateY(var(--cara, 0deg));
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* El clon: la cara que se está yendo. Va encima y no mide, porque el
+   alto ya lo lleva el mazo. */
+.acceso-fantasma {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+}
+
+/* El vuelo: la pieza se aleja y se achica en el medio del giro y
+   vuelve. Es lo que la saca de la pantalla y la pone en el aire — sin
+   esto, una tarjeta que gira parece un cartel pegado al fondo. */
+.acceso-escena.girando .acceso-vuelo {
+  animation: accesoVuelo var(--giro-ms) var(--ease-giro);
+}
+
+@keyframes accesoVuelo {
+  0% {
+    transform: translateZ(0) scale(1);
+  }
+  48% {
+    transform: translateZ(-130px) scale(0.955);
+  }
+  100% {
+    transform: translateZ(0) scale(1);
+  }
+}
+
+/* El lustre: una banda de luz que cruza la cara justo cuando pasa de
+   canto, que es el instante en que un objeto real atrapa la luz. Lo
+   pone `giro-acceso.js` dentro de cada tarjeta; el clon lo hereda. */
+.acceso-lustre {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    104deg,
+    transparent 38%,
+    color-mix(in srgb, var(--sh-hi) 85%, transparent) 50%,
+    transparent 62%
+  );
+  opacity: 0;
+  pointer-events: none;
+}
+
+.acceso-escena.girando .acceso-lustre {
+  animation: accesoLustre var(--giro-ms) var(--ease);
+}
+
+@keyframes accesoLustre {
+  0%,
+  22% {
+    opacity: 0;
+    transform: translateX(-26%);
+  }
+  50% {
+    opacity: 0.45;
+    transform: translateX(0);
+  }
+  78%,
+  100% {
+    opacity: 0;
+    transform: translateX(26%);
+  }
+}
+
+/* La sombra en el piso, que se abre mientras la pieza está de canto.
+   No es un token nuevo: es la misma sombra baja del sistema, puesta
+   abajo y en elipse. */
+.acceso-piso {
+  position: absolute;
+  left: 9%;
+  right: 9%;
+  top: calc(100% + 6px);
+  height: 26px;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    color-mix(in srgb, var(--sh-lo) 70%, transparent),
+    transparent
+  );
+  opacity: 0.5;
+  transition:
+    opacity var(--giro-ms) var(--ease-giro),
+    transform var(--giro-ms) var(--ease-giro);
+  pointer-events: none;
+}
+
+.acceso-escena.girando .acceso-piso {
+  opacity: 0.9;
+  transform: scaleX(1.14);
+}
+
+/* ---- el botón principal del acceso, en naranja ----
+   El sistema reserva la señal para el egreso, la alerta, el
+   vencimiento y borrar, con UNA excepción escrita: el botón flotante
+   de alta. Ésta es la segunda, y está decidida mirando la pantalla: el
+   acceso no tiene ningún otro color y el azabache del botón repetía el
+   de la marca y el de los títulos.
+
+   El color sale entero de la paleta —`--btn-naranja` es el naranja del
+   egreso, y el hondo de la héroe en oscuro— y las dos sombras son las
+   de la señal, las mismas del botón de borrar. */
+.acceso .btn--principal {
+  background: var(--btn-naranja);
+  color: var(--on-btn-naranja);
+  box-shadow:
+    var(--card-maciza-in),
+    4px 4px 10px var(--sig-sh-lo),
+    -3px -3px 8px var(--sig-sh-hi);
+}
+
+.acceso .btn--principal:hover:not(:disabled),
+.acceso-card--login .btn--principal:hover:not(:disabled) {
+  box-shadow:
+    var(--card-maciza-in),
+    var(--sh-md),
+    0 0 0 3px var(--ring-naranja);
+}
+
+/* Apretado: el mismo hundido del sistema pero TEÑIDO. Con el hundido
+   gris de siempre, un botón naranja se hunde en sombras grises y
+   parece de otro material. */
+.acceso .btn--principal:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 4px 4px 9px var(--sig-sh-lo),
+    inset -3px -3px 7px var(--sig-sh-hi);
+}
+
+.acceso .btn--principal:focus-visible {
+  box-shadow:
+    0 0 0 4px var(--ring-naranja),
+    var(--card-maciza-in),
+    4px 4px 10px var(--sig-sh-lo),
+    -3px -3px 8px var(--sig-sh-hi);
+}
+
+/* El girador del estado de carga hereda el color del texto del botón,
+   que ahora es blanco sobre naranja. */
+.acceso .btn--principal .btn-girador {
+  border-color: color-mix(in srgb, var(--on-btn-naranja) 35%, transparent);
+  border-top-color: var(--on-btn-naranja);
+}
+
+/* El pulso: un halo del mismo naranja que sale del botón y se apaga al
+   apretarlo. Va en una capa propia y no en la sombra del botón, porque
+   ésa es la que da el relieve y mientras está apretado la necesita
+   entera para hundirse. */
+.pulso-capa {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.acceso .btn--principal.pulso .pulso-capa {
+  animation: accesoPulso 620ms var(--ease);
+}
+
+@keyframes accesoPulso {
+  from {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--btn-naranja) 52%, transparent);
+  }
+  to {
+    box-shadow: 0 0 0 17px transparent;
+  }
+}
+
+/* ---- el panel de marca, ahora fuera de la pieza que gira ----
+   Es un realce del login y de ninguna otra pantalla, así que aparece y
+   desaparece con la ruta. Vive al lado del escenario —no adentro— para
+   que el giro sea el de la tarjeta y no el de media pantalla. */
+#acceso-premium:not([data-pantalla="login"]) .acceso-brand {
+  display: none;
+}
+
+@media (min-width: 960px) {
+  /* Dos columnas SÓLO en el login: en las otras tres la pieza queda
+     centrada, como estaba antes de que existiera el panel. */
+  .acceso-premium:not([data-pantalla="login"]) {
+    max-width: 372px;
+    grid-template-columns: 1fr;
+  }
+
+  .acceso-premium[data-pantalla="login"] .acceso-escena {
+    justify-self: center;
+    align-self: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Sin movimiento, el cambio instantáneo de siempre. El módulo ni
+     siquiera arma el clon; estas reglas quedan por si alguien cambia
+     el ajuste con la pantalla abierta. */
+  .acceso-mazo.girando {
+    transition: none;
+  }
+
+  .acceso-escena.girando .acceso-vuelo,
+  .acceso-escena.girando .acceso-lustre,
+  .acceso .btn--principal.pulso .pulso-capa {
+    animation: none;
+  }
+}
+
+/* ============================================================
    COMPARACIÓN POR ÍTEM · F13-T02
    La tarjeta plegable de Movimientos. Mismo ritmo horizontal de 14 px
    que `.card-head`, `.rows` y `.chart-wrap`.
