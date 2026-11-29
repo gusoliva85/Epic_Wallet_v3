@@ -18,6 +18,7 @@ La 3.0 es la misma aplicación, **corriendo en un servidor propio**. Se mueve pa
 
 | Archivo | Qué contiene |
 |---|---|
+| `documentacion/05_Version_3.1_Resumen.md` | **Por dónde empezar.** Qué es la 3.1, dónde corre, cómo está hecha, qué datos tiene y qué sigue abierto. Se lee primero, antes de los demás |
 | `documentacion/01_Documento_General.md` | **Qué** hace la aplicación. El modelo financiero |
 | `documentacion/02_Documento_Tecnico.md` | **Cómo**. Stack, modelo de datos, API, estilo |
 | `documentacion/03_Roadmap.md` | **Qué sigue.** Única fuente de tareas. Ninguna tarea se ejecuta fuera de acá |
