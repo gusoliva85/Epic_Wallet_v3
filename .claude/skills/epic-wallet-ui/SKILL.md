@@ -436,10 +436,14 @@ Las pestañas **se generan desde `SECCIONES` de `web/src/js/nav.js`**, nunca a m
 | Archivo | De dónde sale | Por qué |
 |---|---|---|
 | `icon-192`, `icon-512`, `apple-touch-icon` | `Icono_Desktop.svg` | el icono de instalar, con «EPIC WALLET» escrito: se ve grande y el texto se lee |
-| `maskable-512` | `Icono_Inicio.svg` | Android recorta un círculo del 80%: el texto de abajo y el filete del borde se perderían. Va el dibujo solo, al 0,9 y centrado en su caja |
+| `maskable-512` | `Icono_Desktop.svg` | **es el que termina en el escritorio**: cuando el manifiesto declara un maskable, el lanzador de Android usa ése y no el cuadrado. Mismo dibujo con texto, a sangre y encogido hasta que su caja entra en el círculo del 80%. Se pierde el filete naranja, que vive donde el sistema recorta |
 | `favicon.svg`, `favicon-32` | `Icono_Inicio.svg` | a 16 px el texto del otro es una mancha gris; la billetera sola todavía se reconoce |
 
 El manifiesto necesita **PNG**: con un SVG, Chrome en Android cae en el icono de respaldo del navegador y en el escritorio aparece una hoja en blanco.
+
+**El maskable NO es «el icono de respaldo para launchers raros»: es el que se ve.** Declarado uno, Android lo prefiere sobre el de `purpose: any` en cualquier forma, círculo o cuadrado redondo. Se comprobó mirando el teléfono (2026-12-02): lo que había en el escritorio era el maskable anterior, no el cuadrado. **Entonces el maskable tiene que ser el dibujo que se quiere ver**, no una versión reducida de otro.
+
+**Y su encuadre se mide, no se elige.** `encuadrarEnZonaSegura()` lee la caja del dibujo ya renderizado —después de que carguen las fuentes, porque el ancho del texto es parte de la caja— y calcula cuánto encogerlo para que su **diagonal** quede en el 76% del lado. La diagonal y no el ancho: lo que tiene que entrar en el círculo son las esquinas de la caja. Si el dibujo cambia, el número sale solo.
 
 ### Navegación del teléfono
 

@@ -20,10 +20,14 @@
  *                           instalada, con "EPIC WALLET" escrito. Es el
  *                           que se ve grande, donde el texto se lee.
  *   apple-touch-icon        Icono_Desktop  — lo mismo en iOS.
- *   maskable-512            Icono_Inicio   — Android le recorta un
- *                           circulo: el texto de abajo y el filete del
- *                           borde se perderian. Va el dibujo solo,
- *                           centrado y adentro de la zona segura.
+ *   maskable-512            Icono_Desktop  — el que termina en el
+ *                           escritorio: el lanzador de Android usa el
+ *                           maskable y no el cuadrado cuando hay uno.
+ *                           Es el mismo dibujo con texto, a sangre y
+ *                           encogido hasta entrar entero en el circulo
+ *                           de zona segura. Lo que se pierde es el
+ *                           filete naranja del borde, que vive justo
+ *                           donde el sistema recorta.
  *   favicon-32 / favicon.svg
  *                           Icono_Inicio   — a 16 px el texto es una
  *                           mancha. La billetera sola si se reconoce.
@@ -72,24 +76,49 @@ const FONDO = `
     </radialGradient>
   </defs>`;
 
-/* El maskable.
+/* El maskable: el icono que de verdad se ve en el escritorio.
  *
- * Android recorta el icono con la forma que elija el fabricante, y lo
- * unico que garantiza es el circulo del 80% del lado: todo lo que
- * importa tiene que entrar ahi. Por eso el fondo va a sangre —sin
- * esquinas redondas, que el sistema las pone— y el dibujo va centrado
- * y al 0,9.
+ * Cuando el manifiesto declara un `maskable`, el lanzador de Android usa
+ * ESE y no el cuadrado: por eso lleva el dibujo con el texto, el mismo
+ * que el icono de instalar. Se comprobo mirando el telefono de Gustavo
+ * (2026-12-02): lo que tenia en el escritorio era el maskable anterior.
  *
- * El 0,9 esta medido, no elegido: la caja del dibujo mide 52,6 x 51,7
- * en el espacio de 88, o sea una diagonal de 73,8 = el 83,9% del lado,
- * que se sale del circulo. Al 0,9 queda en el 75,5% y entra con aire.
- * Su centro cae en (44,5 · 42,9) y no en el medio: de ahi la traslacion.
+ * Android recorta con la forma que elija el fabricante y lo unico que
+ * garantiza es el circulo del 80% del lado. Entonces:
+ *
+ *   - el fondo va A SANGRE, sin esquinas redondas: las pone el sistema;
+ *   - el filete naranja del borde NO va, porque vive justo donde se
+ *     recorta y saldria a pedazos;
+ *   - el dibujo entero —billetera y texto— se encoge hasta que su caja
+ *     entra en el circulo, y se centra en el.
+ *
+ * El factor no se elige a ojo: `encuadrarEnZonaSegura()` mide la caja
+ * del dibujo ya renderizado y calcula cuanto hay que encogerlo para que
+ * su DIAGONAL quede en el 76% del lado. La diagonal y no el ancho,
+ * porque lo que tiene que entrar en el circulo son las esquinas de la
+ * caja. Si el dibujo cambia, el numero se recalcula solo.
  */
-const MASKABLE = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">
-  ${FONDO}
-  <rect width="88" height="88" fill="url(#f)"/>
-  <g transform="translate(44 44) scale(0.9) translate(-44.5 -42.9)">${BILLETERA}</g>
+const ZONA_SEGURA = 0.76;
+
+/* El contenido del icono de escritorio sin su fondo ni su filete: lo que
+   se encuadra. Sale del propio `Icono_Desktop.svg` para no tener el
+   dibujo escrito dos veces — se le quitan los dos `<rect>` del fondo y
+   los `<line>` del filete no, que esos son parte del texto. */
+function contenidoDesktop(svg) {
+  const cuerpo = svg.slice(svg.indexOf("</defs>") + 7, svg.lastIndexOf("</svg>"));
+  return cuerpo
+    .replace(/<rect width="88"[^>]*\/>/, "")           // el fondo
+    .replace(/<rect x="2\.5"[^>]*\/>/, "")             // el filete del borde
+    .trim();
+}
+
+function maskableDesktop(svg) {
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">
+  ${svg.slice(svg.indexOf("<defs>"), svg.indexOf("</defs>") + 7)}
+  <rect width="88" height="88" fill="url(#bgGradV2)"/>
+  <g id="contenido">${contenidoDesktop(svg)}</g>
 </svg>`;
+}
 
 const FAVICON = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">
   ${FONDO}
@@ -105,7 +134,7 @@ async function main() {
     { archivo: "icon-192.png", svg: desktop, px: 192 },
     { archivo: "icon-512.png", svg: desktop, px: 512 },
     { archivo: "apple-touch-icon.png", svg: desktop, px: 180 },
-    { archivo: "maskable-512.png", svg: MASKABLE, px: 512 },
+    { archivo: "maskable-512.png", svg: maskableDesktop(desktop), px: 512, encuadrar: true },
     { archivo: "favicon-32.png", svg: FAVICON, px: 32 },
   ];
 
@@ -119,7 +148,7 @@ async function main() {
 
   const navegador = await chromium.launch();
   try {
-    for (const { archivo, svg, px } of salidas) {
+    for (const { archivo, svg, px, encuadrar } of salidas) {
       const pagina = await navegador.newPage({
         viewport: { width: px, height: px },
         deviceScaleFactor: 1,
@@ -138,6 +167,31 @@ async function main() {
         { waitUntil: "load" },
       );
       await pagina.evaluate(() => document.fonts.ready);
+
+      // El encuadre de la zona segura, medido sobre el dibujo ya
+      // renderizado: nunca un numero escrito a mano. Va despues de las
+      // fuentes a proposito — el ancho del texto es parte de la caja, y
+      // medido antes de que la tipografia cargue da otro resultado.
+      if (encuadrar) {
+        const medida = await pagina.evaluate((zona) => {
+          const g = document.getElementById("contenido");
+          const b = g.getBBox();
+          const diagonal = Math.hypot(b.width, b.height);
+          const escala = (88 * zona) / diagonal;
+          const cx = b.x + b.width / 2;
+          const cy = b.y + b.height / 2;
+          g.setAttribute(
+            "transform",
+            `translate(44 44) scale(${escala.toFixed(4)}) translate(${-cx.toFixed(2)} ${-cy.toFixed(2)})`,
+          );
+          return { diagonal, escala, cx, cy };
+        }, ZONA_SEGURA);
+        console.log(
+          `  zona segura: caja de diagonal ${medida.diagonal.toFixed(1)} ` +
+            `centrada en (${medida.cx.toFixed(1)} · ${medida.cy.toFixed(1)}), ` +
+            `encogida al ${(medida.escala * 100).toFixed(1)}%`,
+        );
+      }
 
       const buffer = await pagina.screenshot({
         type: "png",
