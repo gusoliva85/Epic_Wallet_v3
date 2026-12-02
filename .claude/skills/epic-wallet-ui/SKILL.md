@@ -431,19 +431,23 @@ Las pestañas **se generan desde `SECCIONES` de `web/src/js/nav.js`**, nunca a m
 - **Sus colores están en `tokens.css` (`--marca-*`) y son los únicos que NO se redefinen en oscuro.** El color de una marca no depende del tema: es la misma pieza en las dos pantallas y es la misma que está en el escritorio del teléfono. Que estén en los tokens y no sueltos en el SVG es la regla 1: si la marca cambia, cambia en un solo lugar.
 - **Es una superficie MACIZA oscura y sigue la gramática de la héroe:** canto `--card-maciza-in` en lugar de `--glass-in` —blanco al 75% sobre grafito deja una línea dura arriba— y sin el brillo diagonal. La sombra sigue siendo la de una pieza chica, `--acc-sh-*`.
 
-**Los iconos de la aplicación instalada y del tab no son el mismo dibujo, a propósito.** Los genera `scripts/generar-iconos.mjs` (se corre a mano, no está en el build):
+**El icono del escritorio es el mismo que el de la barra superior: la billetera sola.** Decisión de Gustavo el 2026-12-02, después de ver las dos versiones en el teléfono. Hay un segundo archivo suyo con «EPIC WALLET» escrito (`Icono_Desktop.svg`) que quedó sin usar: estuvo un rato en el escritorio y lo sacó. Lo que manda es que la aplicación se reconozca por la misma pieza en todos lados —barra superior, acceso, tab y escritorio— y no por su nombre escrito dos veces.
 
-| Archivo | De dónde sale | Por qué |
+Los PNG los genera `scripts/generar-iconos.mjs`, que rasteriza el SVG con Playwright. Se corre a mano; no está en el build.
+
+| Archivo | Qué es | Forma |
 |---|---|---|
-| `icon-192`, `icon-512`, `apple-touch-icon` | `Icono_Desktop.svg` | el icono de instalar, con «EPIC WALLET» escrito: se ve grande y el texto se lee |
-| `maskable-512` | `Icono_Desktop.svg` | **es el que termina en el escritorio**: cuando el manifiesto declara un maskable, el lanzador de Android usa ése y no el cuadrado. Mismo dibujo con texto, a sangre y encogido hasta que su caja entra en el círculo del 80%. Se pierde el filete naranja, que vive donde el sistema recorta |
-| `favicon.svg`, `favicon-32` | `Icono_Inicio.svg` | a 16 px el texto del otro es una mancha gris; la billetera sola todavía se reconoce |
+| `icon-192`, `icon-512`, `apple-touch-icon`, `favicon-32`, `favicon.svg` | `purpose: any` y el tab | el logotipo tal cual, con su esquina redonda: nadie lo enmascara |
+| `maskable-512` | **el que se ve en el escritorio** | el dibujo sobre el fondo **a sangre**, sin esquina propia: la forma la pone el sistema |
 
-El manifiesto necesita **PNG**: con un SVG, Chrome en Android cae en el icono de respaldo del navegador y en el escritorio aparece una hoja en blanco.
+Tres cosas que se aprendieron haciendo esto y son fáciles de repetir mal:
 
-**El maskable NO es «el icono de respaldo para launchers raros»: es el que se ve.** Declarado uno, Android lo prefiere sobre el de `purpose: any` en cualquier forma, círculo o cuadrado redondo. Se comprobó mirando el teléfono (2026-12-02): lo que había en el escritorio era el maskable anterior, no el cuadrado. **Entonces el maskable tiene que ser el dibujo que se quiere ver**, no una versión reducida de otro.
+- **El manifiesto necesita PNG.** Con un SVG, Chrome en Android cae en el icono de respaldo del navegador y en el escritorio aparece una hoja en blanco.
+- **El maskable NO es «el de respaldo para lanzadores raros»: es el que se ve.** Declarado uno, Android lo prefiere sobre el de `purpose: any` en cualquier forma, círculo o cuadrado redondo. Se comprobó mirando el teléfono (2026-12-02): lo que había en el escritorio era el maskable anterior, no el cuadrado. **Entonces el maskable tiene que ser el dibujo que se quiere ver**, y las dos salidas no pueden discrepar.
+- **Su encuadre se mide, no se elige.** El script lee la caja del dibujo ya renderizado y calcula cuánto encogerlo para que su **diagonal** quede en el 76% del lado —la diagonal y no el ancho: lo que tiene que entrar en el círculo son las esquinas de la caja—. Hoy da 90,7%. Si el dibujo cambia, el número sale solo.
 
-**Y su encuadre se mide, no se elige.** `encuadrarEnZonaSegura()` lee la caja del dibujo ya renderizado —después de que carguen las fuentes, porque el ancho del texto es parte de la caja— y calcula cuánto encogerlo para que su **diagonal** quede en el 76% del lado. La diagonal y no el ancho: lo que tiene que entrar en el círculo son las esquinas de la caja. Si el dibujo cambia, el número sale solo.
+**Y el cambio no se ve hasta reinstalar.** Android guarda una copia del icono al instalar la aplicación y no la cambia sola: publicar el PNG nuevo no alcanza, hay que desinstalar y volver a instalar. El favicon del tab tiene su propia caché, igual de terca.
+
 
 ### Navegación del teléfono
 

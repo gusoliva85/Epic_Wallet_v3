@@ -1,24 +1,23 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 88 88">
-  
+<svg width="512" height="512" viewBox="0 0 88 88" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
-    <radialGradient id="f" cx="22%" cy="18%" r="90%">
-      <stop offset="0%" stop-color="#2F3542"/><stop offset="100%" stop-color="#14171D"/>
+    <radialGradient id="bgGrad" cx="22%" cy="18%" r="90%">
+      <stop offset="0%" stop-color="#2F3542"/>
+      <stop offset="100%" stop-color="#14171D"/>
     </radialGradient>
-  </defs>
-  <rect width="88" height="88" rx="24" fill="url(#f)"/>
-  
-  <defs>
-    <linearGradient id="t" x1="12" y1="8" x2="52" y2="34" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#F07846"/><stop offset="100%" stop-color="#C24718"/>
+    <linearGradient id="fanTerra" x1="12" y1="8" x2="52" y2="34" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#F07846"/>
+      <stop offset="100%" stop-color="#C24718"/>
     </linearGradient>
-    <linearGradient id="c" x1="8" y1="22" x2="54" y2="56" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#FFFFFF"/><stop offset="100%" stop-color="#EAE5DC"/>
+    <linearGradient id="fanBody" x1="8" y1="22" x2="54" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#EAE5DC"/>
     </linearGradient>
   </defs>
+  <rect width="88" height="88" rx="24" fill="url(#bgGrad)"/>
   <g transform="translate(11, 11) scale(1.03125)">
     <rect x="18" y="8" width="35" height="24" rx="5.5" transform="rotate(7 36 20)" fill="#9BA1AE" fill-opacity="0.55"/>
-    <rect x="12" y="10" width="38" height="25" rx="6" transform="rotate(-10 31 22)" fill="url(#t)"/>
-    <path d="M7 29C7 24.5817 10.5817 21 15 21H21.5C23.5 21 25 22.3 26.4 23.8C27.8 25.3 29.7 26.2 32 26.2C34.3 26.2 36.2 25.3 37.6 23.8C39 22.3 40.5 21 42.5 21H48C52.4183 21 56 24.5817 56 29V48C56 52.4183 52.4183 56 48 56H15C10.5817 56 7 52.4183 7 48V29Z" fill="url(#c)"/>
+    <rect x="12" y="10" width="38" height="25" rx="6" transform="rotate(-10 31 22)" fill="url(#fanTerra)"/>
+    <path d="M7 29C7 24.5817 10.5817 21 15 21H21.5C23.5 21 25 22.3 26.4 23.8C27.8 25.3 29.7 26.2 32 26.2C34.3 26.2 36.2 25.3 37.6 23.8C39 22.3 40.5 21 42.5 21H48C52.4183 21 56 24.5817 56 29V48C56 52.4183 52.4183 56 48 56H15C10.5817 56 7 52.4183 7 48V29Z" fill="url(#fanBody)"/>
     <rect x="37" y="32.5" width="21" height="13" rx="5.5" fill="#161920"/>
     <circle cx="44.5" cy="39" r="3.4" fill="#F07846"/>
   </g>
