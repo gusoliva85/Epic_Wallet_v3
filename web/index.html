@@ -47,19 +47,28 @@
 
     <!-- PWA: instalable en Android desde el navegador -->
     <link rel="manifest" href="/manifest.json" />
+
+    <!-- El icono del tab NO es el de la aplicación instalada, y es a
+         propósito (F20-T23). El de instalar lleva "EPIC WALLET"
+         escrito y se ve grande; a 16 píxeles ese texto es una mancha
+         gris. En el tab va el dibujo solo, que a ese tamaño todavía se
+         reconoce. Son dos usos distintos del mismo logotipo.
+
+         El vectorial primero: el navegador que lo soporta lo usa en
+         cualquier tamaño sin interpolar, y el de 32 queda de respaldo
+         para el que no. -->
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link
       rel="icon"
-      href="/icons/icon-192.png"
-      sizes="192x192"
+      href="/icons/favicon-32.png"
+      sizes="32x32"
       type="image/png"
     />
-    <link
-      rel="icon"
-      href="/icons/icon-512.png"
-      sizes="512x512"
-      type="image/png"
-    />
-    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+
+    <!-- iOS no lee el manifiesto para el icono del escritorio: usa
+         éste. Va el de la aplicación instalada, el que tiene el
+         texto. -->
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Epic Wallet" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -87,27 +96,89 @@
     <script src="/src/js/tema.js"></script>
   </head>
   <body>
+    <!-- ================== EL SELLO DE LA MARCA · F20-T23 ==================
+         El logotipo de Gustavo (`documentacion/ejemplos/Icono_Inicio.svg`),
+         una sola vez y referenciado cinco veces con `<use>`: la barra
+         superior y las cuatro pantallas de acceso.
+
+         Por qué un `<symbol>` y no el SVG repetido en cada lugar: los dos
+         degradados necesitan un `id`, y cinco copias del mismo dibujo
+         dejarían cinco `id` repetidos en la misma página. Entonces todas
+         las instancias toman el degradado de la primera (gana el primero
+         del documento) y el día que una tenga que verse distinta, no se
+         puede. Es la misma regla que §9 pide para los gráficos.
+
+         El fondo redondeado NO está acá: lo pinta `.marca-sello` con
+         `--marca-fondo`. Si viniera dentro del SVG, su esquina y la del
+         contenedor se verrían como una doble curva en 38 px. -->
+    <svg class="sprite-svg" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient
+          id="marca-terra"
+          x1="12"
+          y1="8"
+          x2="52"
+          y2="34"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stop-color="var(--marca-terra-1)" />
+          <stop offset="100%" stop-color="var(--marca-terra-2)" />
+        </linearGradient>
+        <linearGradient
+          id="marca-cuerpo"
+          x1="8"
+          y1="22"
+          x2="54"
+          y2="56"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop offset="0%" stop-color="var(--marca-cuerpo-1)" />
+          <stop offset="100%" stop-color="var(--marca-cuerpo-2)" />
+        </linearGradient>
+      </defs>
+
+      <symbol id="marca-billetera" viewBox="0 0 88 88">
+        <g transform="translate(11, 11) scale(1.03125)">
+          <rect
+            x="18"
+            y="8"
+            width="35"
+            height="24"
+            rx="5.5"
+            transform="rotate(7 36 20)"
+            fill="var(--marca-tarjeta)"
+          />
+          <rect
+            x="12"
+            y="10"
+            width="38"
+            height="25"
+            rx="6"
+            transform="rotate(-10 31 22)"
+            fill="url(#marca-terra)"
+          />
+          <path
+            d="M7 29C7 24.5817 10.5817 21 15 21H21.5C23.5 21 25 22.3 26.4 23.8C27.8 25.3 29.7 26.2 32 26.2C34.3 26.2 36.2 25.3 37.6 23.8C39 22.3 40.5 21 42.5 21H48C52.4183 21 56 24.5817 56 29V48C56 52.4183 52.4183 56 48 56H15C10.5817 56 7 52.4183 7 48V29Z"
+            fill="url(#marca-cuerpo)"
+          />
+          <rect
+            x="37"
+            y="32.5"
+            width="21"
+            height="13"
+            rx="5.5"
+            fill="var(--marca-ranura)"
+          />
+          <circle cx="44.5" cy="39" r="3.4" fill="var(--marca-terra-1)" />
+        </g>
+      </symbol>
+    </svg>
     <div class="app">
       <!-- ======================= BARRA SUPERIOR · F01-T05 ======================= -->
       <header class="topbar shell">
         <div class="marca-app">
           <span class="marca-sello" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-            >
-              <path
-                d="M3 8.5A2.5 2.5 0 015.5 6H19a2 2 0 012 2v9a2 2 0 01-2 2H5.5A2.5 2.5 0 013 16.5v-8z"
-              />
-              <path
-                d="M3 9.5h13.5a1.5 1.5 0 011.5 1.5v3a1.5 1.5 0 01-1.5 1.5H3"
-              />
-              <circle cx="7" cy="12.5" r="1.1" />
-            </svg>
+            <svg viewBox="0 0 88 88"><use href="#marca-billetera" /></svg>
           </span>
           <!-- Sin la bajada "Mes en curso": se abre siempre en el mes
                en curso, así que decirlo ahí era aclarar lo obvio. La
@@ -1792,11 +1863,7 @@
               >
           <div class="acceso-marca">
             <span class="acceso-sello" aria-hidden="true">
-              <svg viewBox="0 0 24 24">
-                <rect x="3.5" y="5" width="17" height="14" rx="3" />
-                <circle cx="12" cy="12" r="3.2" />
-                <path d="M12 6.2v1.6M12 16.2v1.6" />
-              </svg>
+              <svg viewBox="0 0 88 88"><use href="#marca-billetera" /></svg>
             </span>
             <span class="acceso-nombre">Epic Wallet</span>
           </div>
@@ -1906,11 +1973,7 @@
       <div class="acceso-card shell" data-cuenta="registro" hidden role="main">
         <div class="acceso-marca">
           <span class="acceso-sello" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <rect x="3.5" y="5" width="17" height="14" rx="3" />
-              <circle cx="12" cy="12" r="3.2" />
-              <path d="M12 6.2v1.6M12 16.2v1.6" />
-            </svg>
+            <svg viewBox="0 0 88 88"><use href="#marca-billetera" /></svg>
           </span>
           <span class="acceso-nombre">Epic Wallet</span>
         </div>
@@ -2060,11 +2123,7 @@
       <div class="acceso-card shell" data-cuenta="recuperar" hidden role="main">
         <div class="acceso-marca">
           <span class="acceso-sello" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <rect x="3.5" y="5" width="17" height="14" rx="3" />
-              <circle cx="12" cy="12" r="3.2" />
-              <path d="M12 6.2v1.6M12 16.2v1.6" />
-            </svg>
+            <svg viewBox="0 0 88 88"><use href="#marca-billetera" /></svg>
           </span>
           <span class="acceso-nombre">Epic Wallet</span>
         </div>
@@ -2172,11 +2231,7 @@
       >
         <div class="acceso-marca">
           <span class="acceso-sello" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <rect x="3.5" y="5" width="17" height="14" rx="3" />
-              <circle cx="12" cy="12" r="3.2" />
-              <path d="M12 6.2v1.6M12 16.2v1.6" />
-            </svg>
+            <svg viewBox="0 0 88 88"><use href="#marca-billetera" /></svg>
           </span>
           <span class="acceso-nombre">Epic Wallet</span>
         </div>

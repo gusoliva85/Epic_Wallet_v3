@@ -121,7 +121,7 @@ html[data-theme="dark"]{
 
 **El tema oscuro redefine las mismas variables**, en `html[data-theme="dark"]` y en `@media (prefers-color-scheme: dark)`. Ningún componente conoce el tema; sólo usa tokens.
 
-**Dos pares de sombras de color, no uno.** `--hero-sh-*` tiñe los dos lados y es sólo para la tarjeta héroe. `--acc-sh-*` tiñe el oscuro y deja el claro en la luz del material, y es para toda pieza chica de acento: el sello de la marca, el botón principal, la píldora sólida. En una pieza de 46 px el halo de color se ve como un aura verde —naranja en oscuro— alrededor del botón.
+**Dos pares de sombras de color, no uno.** `--hero-sh-*` tiñe los dos lados y es sólo para la tarjeta héroe. `--acc-sh-*` tiñe el oscuro y deja el claro en la luz del material, y es para toda pieza chica de acento: el botón principal, la píldora sólida — y el sello de la marca, que desde F20-T23 ya no es de acento pero conserva esta sombra, porque lo que la define es el TAMAÑO de la pieza. En una pieza de 46 px el halo de color se ve como un aura verde —naranja en oscuro— alrededor del botón.
 
 **La severidad dobla la paleta a propósito.** Con tres colores no se pueden representar cuatro severidades: `crit` es el naranja de la señal y `ok` el verde del ingreso; `warn` y `pend` son un ámbar y una terracota, en la misma temperatura. Sigue valiendo la regla que importa: el color nunca es el único portador (§8).
 
@@ -421,6 +421,25 @@ El recuadro de `.boton-icono` y `.avatar` mide 37 px para no desarmar la proporc
 El contador de alertas va `aria-hidden`: la cuenta ya está en el `aria-label` del botón ("Alertas: 4 sin leer"), y si no se oculta el lector la dice dos veces. Con cero alertas el globo se esconde con `[hidden]` — un cero rojo alarma sin motivo.
 
 Las pestañas **se generan desde `SECCIONES` de `web/src/js/nav.js`**, nunca a mano en el HTML: la barra superior, la inferior y el enrutador leen de la misma lista y así no pueden discrepar. Son navegación, no un `tablist`: ver §7.0.
+
+### El sello de la marca (F20-T23)
+
+**El sello ya no es una pieza de acento: es el logotipo.** La billetera naranja sobre grafito que dibujó Gustavo (`documentacion/ejemplos/Icono_Inicio.svg`), en la barra superior y en las cuatro pantallas de acceso. Cuatro cosas suyas no son adorno:
+
+- **El dibujo va UNA vez, como `<symbol>` al principio del `body`, y se referencia con `<use>`.** Lleva dos degradados con `id`, y cinco copias del SVG dejarían cinco `id` repetidos en la misma página: gana el primero del documento y todas las instancias terminan pintadas con el degradado de la barra superior. Es la misma regla que §9 pide para los gráficos.
+- **El fondo redondeado lo pinta el CSS (`--marca-fondo`), no el SVG.** Con el fondo adentro del dibujo, su esquina y la del contenedor se ven como una doble curva en una pieza de 38 px.
+- **Sus colores están en `tokens.css` (`--marca-*`) y son los únicos que NO se redefinen en oscuro.** El color de una marca no depende del tema: es la misma pieza en las dos pantallas y es la misma que está en el escritorio del teléfono. Que estén en los tokens y no sueltos en el SVG es la regla 1: si la marca cambia, cambia en un solo lugar.
+- **Es una superficie MACIZA oscura y sigue la gramática de la héroe:** canto `--card-maciza-in` en lugar de `--glass-in` —blanco al 75% sobre grafito deja una línea dura arriba— y sin el brillo diagonal. La sombra sigue siendo la de una pieza chica, `--acc-sh-*`.
+
+**Los iconos de la aplicación instalada y del tab no son el mismo dibujo, a propósito.** Los genera `scripts/generar-iconos.mjs` (se corre a mano, no está en el build):
+
+| Archivo | De dónde sale | Por qué |
+|---|---|---|
+| `icon-192`, `icon-512`, `apple-touch-icon` | `Icono_Desktop.svg` | el icono de instalar, con «EPIC WALLET» escrito: se ve grande y el texto se lee |
+| `maskable-512` | `Icono_Inicio.svg` | Android recorta un círculo del 80%: el texto de abajo y el filete del borde se perderían. Va el dibujo solo, al 0,9 y centrado en su caja |
+| `favicon.svg`, `favicon-32` | `Icono_Inicio.svg` | a 16 px el texto del otro es una mancha gris; la billetera sola todavía se reconoce |
+
+El manifiesto necesita **PNG**: con un SVG, Chrome en Android cae en el icono de respaldo del navegador y en el escritorio aparece una hoja en blanco.
 
 ### Navegación del teléfono
 

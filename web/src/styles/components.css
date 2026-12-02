@@ -150,6 +150,31 @@
   min-width: 0; /* para que el nombre pueda recortarse y no desborde */
 }
 
+/* El `<svg>` con el `<symbol>` de la marca, al principio del body: está
+   para que lo referencien los `<use>`, no para verse. No va con
+   `display: none` —los degradados de adentro se referencian igual, pero
+   es un comportamiento que cada tanto algún navegador discute— sino
+   sacado del flujo con tamaño cero, que es la forma de siempre. */
+.sprite-svg {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+/* El sello de la marca · F20-T23.
+
+   Era un cuadrado de acento con una billetera de línea en
+   `currentColor`; ahora es el logotipo, que trae su propio color. El
+   fondo grafito lo pinta acá y no el SVG: con el fondo adentro del
+   dibujo, su esquina redonda y la del contenedor se verían como una
+   doble curva en una pieza de 38 px.
+
+   Es una superficie MACIZA oscura, así que sigue la gramática de la
+   héroe y de las dos tarjetas macizas (skill §8): canto
+   `--card-maciza-in` en lugar de `--glass-in` —blanco al 75% sobre
+   grafito deja una línea dura arriba— y sin el brillo diagonal. La
+   sombra no cambia: es la de una pieza chica (`--acc-sh-*`). */
 .marca-sello {
   position: relative;
   overflow: hidden;
@@ -159,29 +184,24 @@
   width: 38px;
   height: 38px;
   border-radius: var(--radius-btn);
-  color: var(--color-on-accent);
-  background: linear-gradient(
-    155deg,
-    var(--color-accent),
-    var(--color-accent-2)
-  );
+  background: var(--marca-fondo);
   box-shadow:
-    var(--glass-in),
+    var(--card-maciza-in),
     4px 4px 10px var(--acc-sh-lo),
     -3px -3px 8px var(--acc-sh-hi);
 }
 
 .marca-sello::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--solid-sheen);
+  content: none;
 }
 
+/* El dibujo llena la pieza: su `viewBox` ya trae el aire alrededor
+   (la billetera ocupa el 58% central de los 88), así que recortarlo a
+   19 px lo dejaría del tamaño de un sello dentro del sello. */
 .marca-sello svg {
   position: relative;
-  width: 19px;
-  height: 19px;
+  width: 100%;
+  height: 100%;
 }
 
 .marca-texto {
@@ -3514,28 +3534,23 @@
   margin-bottom: 18px;
 }
 
+/* La misma marca de la barra superior, más chica (F20-T23). Acá no
+   lleva relieve —nunca lo tuvo: está apoyada sobre la tarjeta del
+   acceso, no sobre el material— pero sí `overflow: hidden`, porque
+   ahora el fondo es el que redondea. */
 .acceso-sello {
+  overflow: hidden;
   display: grid;
   place-items: center;
   width: 33px;
   height: 33px;
   border-radius: var(--radius-btn);
-  background: linear-gradient(
-    155deg,
-    var(--color-accent),
-    var(--color-accent-2)
-  );
-  color: var(--color-on-accent);
+  background: var(--marca-fondo);
 }
 
 .acceso-sello svg {
-  width: 19px;
-  height: 19px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.7;
-  stroke-linecap: round;
-  stroke-linejoin: round;
+  width: 100%;
+  height: 100%;
 }
 
 .acceso-nombre {
@@ -3979,6 +3994,11 @@
   margin-bottom: 20px;
 }
 
+/* El canto pasó a `--card-maciza-in` en F20-T23: el sello es una
+   superficie oscura y el blanco al 75% de `--glass-in` le dejaba una
+   línea dura en el borde de arriba. Y el dibujo ya no se recorta a
+   22 px —la regla base lo estira a toda la pieza, porque su `viewBox`
+   trae el aire adentro—. */
 .acceso-card--login .acceso-sello {
   position: relative;
   width: 40px;
@@ -3989,14 +4009,9 @@
      vidrio— y en tema oscuro quedaba como una segunda mancha al lado
      de la que se acaba de sacar (F20-T19). */
   box-shadow:
-    var(--glass-in),
+    var(--card-maciza-in),
     4px 4px 10px var(--acc-sh-lo),
     -3px -3px 8px var(--acc-sh-hi);
-}
-
-.acceso-card--login .acceso-sello svg {
-  width: 22px;
-  height: 22px;
 }
 
 /* Acá vivía un halo: un óvalo de `--accent-ring` detrás del sello, de

@@ -1364,7 +1364,7 @@ html[data-theme="dark"]{
 }
 ```
 
-**Dos pares de sombras de color, no uno.** `--hero-sh-*` tiñe los dos lados y es sólo para la tarjeta héroe; `--acc-sh-*` tiñe el lado oscuro y deja el claro en la luz del material, y es para toda pieza chica de acento (el sello, el botón principal, la píldora sólida). En una pieza de 46 px el halo de color se lee como un aura verde —naranja en oscuro— alrededor del botón. Se vio en la primera captura de F20-T01.
+**Dos pares de sombras de color, no uno.** `--hero-sh-*` tiñe los dos lados y es sólo para la tarjeta héroe; `--acc-sh-*` tiñe el lado oscuro y deja el claro en la luz del material, y es para toda pieza chica de acento (el botón principal, la píldora sólida) y para el sello de la marca, que desde F20-T23 es el logotipo y ya no es de acento: lo que decide esta sombra es el tamaño de la pieza, no su color. En una pieza de 46 px el halo de color se lee como un aura verde —naranja en oscuro— alrededor del botón. Se vio en la primera captura de F20-T01.
 
 ### 13.3 Las dos capas del material
 

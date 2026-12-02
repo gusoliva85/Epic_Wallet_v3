@@ -327,6 +327,31 @@
   --acc-sh-lo: rgba(0, 0, 0, 0.42);
   --acc-sh-hi: var(--sh-hi);
 
+  /* ---- el sello de la marca (F20-T23) ----
+     Los nueve colores del logotipo que dibujó Gustavo
+     (`documentacion/ejemplos/Icono_Inicio.svg`). Son los únicos
+     colores del proyecto que NO se redefinen en oscuro, y es a
+     propósito: el color de una marca no depende del tema: la billetera
+     naranja sobre grafito es la misma pieza en las dos pantallas, igual
+     que el icono del escritorio del teléfono.
+
+     Están acá y no sueltos en el SVG por la regla 1 de la skill: si
+     alguna vez la marca cambia de color, cambia en un solo lugar.
+     Los consume el `<symbol>` del sello, con `var()` dentro del SVG. */
+  --marca-fondo-1: #2f3542;
+  --marca-fondo-2: #14171d;
+  --marca-fondo: radial-gradient(
+    90% 90% at 22% 18%,
+    var(--marca-fondo-1),
+    var(--marca-fondo-2)
+  );
+  --marca-terra-1: #f07846;
+  --marca-terra-2: #c24718;
+  --marca-cuerpo-1: #ffffff;
+  --marca-cuerpo-2: #eae5dc;
+  --marca-tarjeta: rgba(155, 161, 174, 0.55);
+  --marca-ranura: #161920;
+
   /* Sombra de una pieza de color señal (el botón flotante, borrar). */
   --sig-sh-lo: rgba(110, 35, 5, 0.45);
   --sig-sh-hi: rgba(255, 178, 140, 0.45);

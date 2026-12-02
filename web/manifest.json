@@ -9,8 +9,8 @@
   "id": "/",
   "display": "standalone",
   "orientation": "portrait-primary",
-  "background_color": "#eff2f5",
-  "theme_color": "#eff2f5",
+  "background_color": "#edebe7",
+  "theme_color": "#edebe7",
   "categories": [
     "finance",
     "productivity"
