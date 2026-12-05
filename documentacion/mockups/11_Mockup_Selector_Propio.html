@@ -1,0 +1,2089 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <title>Epic Wallet · el selector propio (F21-T03)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+  />
+  <style>
+    /* ========================================================================
+       F21-T03 · El selector propio · tres versiones contra el estado de hoy
+
+       QUÉ SE QUIERE RESOLVER. La aplicación delega al sistema operativo los
+       controles que más se tocan: nueve lugares con `<select>`, `type="date"`
+       y `confirm()`. Y `.inp` no tiene `appearance: none`, así que un
+       `select` se ve del sistema INCLUSO CERRADO — su flecha, su tipografía,
+       sus métricas, dentro de una pieza con relieve.
+
+       TODO lo demás de esta página es EXACTAMENTE el sistema publicado:
+       los tokens salen de `web/src/styles/tokens.css` sin tocar un valor,
+       la paleta clara es Gallery Stone 60 / Jet Black 30 / Rocket Orange 10,
+       y el relieve va siempre hacia afuera salvo donde entra la mano
+       (F20-T04). Ninguna versión inventa un color.
+
+       CÓMO LEERLO. Cada pieza se muestra cuatro veces —Ahora, V1, V2, V3— y
+       la página entera está dos veces, en claro y en oscuro. El tema oscuro
+       no es un filtro: son los valores reales del bloque
+       `html[data-theme="dark"]`, puestos en `.tema.oscuro`.
+       ====================================================================== */
+
+    /* ---------------- el sistema, tal cual está publicado ---------------- */
+    .tema {
+      --bg-1: #edebe7;
+      --bg-2: #e9e7e2;
+      --surf: #f4f3f0;
+      --surf-2: #e9e7e2;
+      --sh-lo: rgba(148, 144, 136, 0.5);
+      --sh-hi: #ffffff;
+      --ink: #23262b;
+      --ink-2: #4c5058;
+      --ink-3: #656970;
+      --ink-4: #878b93;
+      --acc: #1f2227;
+      --acc-2: #0d0f12;
+      --on-acc: #f7f6f4;
+      --inc: #0e7c5a;
+      --egr: #bf400d;
+      --sig: #d9480f;
+      --line: rgba(88, 92, 100, 0.18);
+      --line-2: rgba(88, 92, 100, 0.11);
+      --glass-in: inset 1px 1px 0 rgba(255, 253, 248, 0.75);
+      --switch-bg: #e5e3de;
+      --switch-in: inset 0 0 0 1px rgba(88, 92, 100, 0.09);
+      --accent-ring: rgba(31, 34, 39, 0.26);
+      --hero: #1f2227;
+      --on-hero: #fbfaf8;
+      --card-maciza-in: inset 1px 1px 0 rgba(255, 255, 255, 0.18);
+      --acc-sh-lo: rgba(12, 58, 46, 0.42);
+      --acc-sh-hi: var(--sh-hi);
+      /* La ficha elegida de la V2 es una pieza GRANDE, no un chip de 33 px:
+         sigue la regla de las tarjetas macizas (F20-T06), no la del acento.
+         En claro, azabache; en oscuro, PIZARRA —el mismo `--card-entra`—,
+         porque el pewter del acento, en una pieza de medio ancho, queda
+         como la superficie más brillante de la pantalla. */
+      --elegida: #1f2227;
+      --on-elegida: #ffffff;
+      --sig-sh-lo: rgba(110, 35, 5, 0.45);
+      --sig-sh-hi: rgba(255, 178, 140, 0.45);
+    }
+    .tema.oscuro {
+      --bg-1: #13151a;
+      --bg-2: #15181c;
+      --surf: #191c21;
+      --surf-2: #14171b;
+      --sh-lo: rgba(0, 0, 0, 0.7);
+      --sh-hi: rgba(86, 94, 104, 0.3);
+      --ink: #e7e9ec;
+      --ink-2: #b9bfc6;
+      --ink-3: #9aa1a9;
+      --ink-4: #767d85;
+      --acc: #8d949d;
+      --acc-2: #a7aeb6;
+      --on-acc: #14171b;
+      --inc: #a7aeb6;
+      --egr: #ff6a1f;
+      --sig: #ff6a1f;
+      --line: rgba(231, 233, 236, 0.12);
+      --line-2: rgba(231, 233, 236, 0.07);
+      --glass-in: inset 1px 1px 0 rgba(203, 209, 215, 0.14);
+      --switch-bg: #101317;
+      --switch-in: inset 0 0 0 1px rgba(231, 233, 236, 0.06);
+      --accent-ring: rgba(141, 148, 157, 0.36);
+      --hero: #c4511a;
+      --on-hero: #fffaf6;
+      --acc-sh-lo: rgba(0, 0, 0, 0.6);
+      --acc-sh-hi: rgba(203, 209, 215, 0.22);
+      --elegida: #39414a;
+      --on-elegida: #ffffff;
+    }
+
+    /* las sombras, derivadas: ningún componente conoce el tema */
+    .tema {
+      --sh-sm: 4px 4px 9px var(--sh-lo), -4px -4px 9px var(--sh-hi);
+      --sh-md: 6px 6px 14px var(--sh-lo), -6px -6px 14px var(--sh-hi);
+      --sh-lg: 9px 9px 20px var(--sh-lo), -8px -8px 18px var(--sh-hi);
+      --hundido: inset 5px 5px 11px var(--sh-lo), inset -5px -5px 11px var(--sh-hi);
+      --hundido-sm: inset 3px 3px 7px var(--sh-lo), inset -3px -3px 7px var(--sh-hi);
+      --r-card: 19px;
+      --r-sheet: 27px;
+      --r-sm: 14px;
+      --r-row: 14px;
+      --r-btn: 12px;
+      --r-chip: 11px;
+      --r-pill: 9px;
+      --font-d: "Outfit", system-ui, sans-serif;
+      --font-b: "Inter", system-ui, sans-serif;
+      --ease: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      margin: 0;
+      background: #e9e7e2;
+      color: #23262b;
+      font-family: "Inter", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    /* ------------------------- la página del mockup ------------------------ */
+    .doc {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 26px 16px 90px;
+    }
+    .doc h1 {
+      font-family: "Outfit", sans-serif;
+      font-size: 25px;
+      font-weight: 800;
+      margin: 0 0 6px;
+      letter-spacing: -0.01em;
+    }
+    .doc .bajada {
+      color: #4c5058;
+      margin: 0 0 4px;
+      max-width: 74ch;
+    }
+    .doc h2 {
+      font-family: "Outfit", sans-serif;
+      font-size: 19px;
+      font-weight: 700;
+      margin: 46px 0 4px;
+      padding-top: 20px;
+      border-top: 1px solid rgba(88, 92, 100, 0.2);
+    }
+    .doc h2 small {
+      display: block;
+      font-family: "Inter", sans-serif;
+      font-size: 13px;
+      font-weight: 400;
+      color: #656970;
+      margin-top: 3px;
+    }
+    .doc p {
+      max-width: 74ch;
+    }
+    .doc code {
+      font-family: ui-monospace, monospace;
+      font-size: 0.88em;
+      background: rgba(88, 92, 100, 0.1);
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+    .nota {
+      background: #f4f3f0;
+      border-left: 3px solid #d9480f;
+      padding: 11px 14px;
+      border-radius: 0 10px 10px 0;
+      margin: 14px 0 0;
+      max-width: 74ch;
+      font-size: 14px;
+    }
+    .nota b {
+      color: #bf400d;
+    }
+
+    /* la rejilla de versiones: en el teléfono, una abajo de la otra */
+    .versiones {
+      display: grid;
+      gap: 22px;
+      margin-top: 18px;
+    }
+    @media (min-width: 900px) {
+      .versiones {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .versiones.cuatro {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+    .version > h3 {
+      font-family: "Outfit", sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0 0 2px;
+    }
+    .version > h3 .num {
+      display: inline-grid;
+      place-items: center;
+      width: 20px;
+      height: 20px;
+      border-radius: 6px;
+      background: #1f2227;
+      color: #f7f6f4;
+      font-size: 11px;
+      margin-right: 7px;
+      vertical-align: 2px;
+    }
+    .version > h3.es-ahora .num {
+      background: #bf400d;
+    }
+    .version .desc {
+      font-size: 13.2px;
+      color: #4c5058;
+      margin: 0 0 10px;
+      min-height: 3.2em;
+    }
+    .balance {
+      list-style: none;
+      padding: 0;
+      margin: 10px 0 0;
+      font-size: 12.6px;
+    }
+    .balance li {
+      padding-left: 17px;
+      position: relative;
+      color: #4c5058;
+      margin-bottom: 2px;
+    }
+    .balance li::before {
+      position: absolute;
+      left: 0;
+      font-weight: 700;
+    }
+    .balance li.mas::before {
+      content: "+";
+      color: #0e7c5a;
+    }
+    .balance li.menos::before {
+      content: "−";
+      color: #bf400d;
+    }
+    .toques {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #656970;
+      background: rgba(88, 92, 100, 0.09);
+      border-radius: 99px;
+      padding: 3px 10px;
+      margin-bottom: 9px;
+    }
+
+    /* ------------------------- el marco del teléfono ----------------------- */
+    .par {
+      display: grid;
+      gap: 12px;
+      grid-template-columns: 1fr 1fr;
+    }
+    @media (min-width: 900px) {
+      .versiones.cuatro .par {
+        grid-template-columns: 1fr;
+      }
+    }
+    .tema {
+      position: relative;
+      background: linear-gradient(170deg, var(--bg-1), var(--bg-2) 72%);
+      border-radius: 18px;
+      padding: 13px 11px 15px;
+      color: var(--ink);
+      font-family: var(--font-b);
+      overflow: hidden;
+    }
+    .tema::after {
+      content: "CLARO";
+      position: absolute;
+      top: 7px;
+      right: 10px;
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: var(--ink-4);
+    }
+    .tema.oscuro::after {
+      content: "OSCURO";
+    }
+
+    /* =====================  PIEZAS DEL SISTEMA  ========================== */
+    .shell {
+      background: var(--surf);
+      border-radius: var(--r-card);
+      box-shadow: var(--glass-in), var(--sh-md);
+    }
+    .campo {
+      margin-bottom: 11px;
+    }
+    .campo > label,
+    .et {
+      display: block;
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: var(--ink-3);
+      margin-bottom: 5px;
+    }
+    .inp {
+      width: 100%;
+      padding: 10px 11px;
+      border: 1px solid transparent;
+      border-radius: var(--r-sm);
+      background: var(--surf-2);
+      box-shadow: var(--hundido-sm);
+      color: var(--ink);
+      font-family: var(--font-b);
+      font-size: 13.5px;
+    }
+    .inp::placeholder {
+      color: var(--ink-4);
+    }
+
+    /* el botón principal */
+    .btn {
+      width: 100%;
+      border: 0;
+      border-radius: var(--r-sm);
+      padding: 11px;
+      font-family: var(--font-b);
+      font-size: 13.5px;
+      font-weight: 700;
+      background: var(--acc);
+      color: var(--on-acc);
+      box-shadow: var(--glass-in), var(--sh-sm);
+    }
+
+    /* la hoja inferior */
+    .hoja {
+      background: var(--surf);
+      border-radius: var(--r-sheet) var(--r-sheet) 14px 14px;
+      box-shadow: var(--glass-in), var(--sh-lg);
+      overflow: hidden;
+    }
+    .hoja-asa {
+      width: 38px;
+      height: 4px;
+      border-radius: 99px;
+      background: var(--line);
+      margin: 8px auto 0;
+    }
+    .hoja-cabeza {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 14px 8px;
+    }
+    .hoja-cabeza h4 {
+      font-family: var(--font-d);
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+    .hoja-cabeza p {
+      margin: 1px 0 0;
+      font-size: 11px;
+      color: var(--ink-3);
+      max-width: none;
+    }
+    .cerrar {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: var(--r-btn);
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink-2);
+    }
+    .cerrar svg {
+      width: 13px;
+      height: 13px;
+    }
+    .hoja-cuerpo {
+      padding: 2px 14px 14px;
+    }
+
+    /* filas de lista: la fila NO es una pieza (F20-T02) */
+    .rows {
+      display: block;
+    }
+    .row {
+      display: grid;
+      grid-template-columns: 30px 1fr auto;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      border: 0;
+      background: none;
+      padding: 8px 2px;
+      text-align: left;
+      color: inherit;
+      font-family: inherit;
+    }
+    .row + .row {
+      border-top: 1px solid var(--line-2);
+    }
+    .row-ico {
+      width: 30px;
+      height: 30px;
+      display: grid;
+      place-items: center;
+      border-radius: 10px;
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink-2);
+    }
+    .row-ico svg {
+      width: 15px;
+      height: 15px;
+    }
+    .row-main b {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .row-main > span {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .tilde {
+      color: var(--sig);
+      font-weight: 800;
+      font-size: 15px;
+    }
+    .row.elegida .row-ico {
+      background: var(--acc);
+      color: var(--on-acc);
+      box-shadow: var(--card-maciza-in), 3px 3px 7px var(--acc-sh-lo),
+        -3px -3px 7px var(--acc-sh-hi);
+    }
+    .row.nueva .row-ico {
+      color: var(--sig);
+    }
+    .row.nueva .row-main b {
+      color: var(--sig);
+    }
+
+    /* todos los svg del mockup heredan el trazo del sistema */
+    .tema svg {
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.7;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    /* píldora de acción */
+    .chip {
+      border: 0;
+      border-radius: var(--r-chip);
+      padding: 7px 11px;
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink-2);
+      font-family: var(--font-b);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .chip.solid {
+      background: var(--acc);
+      color: var(--on-acc);
+      box-shadow: var(--card-maciza-in), 3px 3px 7px var(--acc-sh-lo),
+        -3px -3px 7px var(--acc-sh-hi);
+    }
+
+    /* el conmutador de modos, campo gris PLANO (F20-T07) */
+    .vs {
+      display: inline-flex;
+      gap: 3px;
+      padding: 4px;
+      border-radius: var(--r-sm);
+      background: var(--switch-bg);
+      box-shadow: var(--switch-in);
+    }
+    .vs button {
+      border: 0;
+      background: none;
+      border-radius: 10px;
+      padding: 6px 11px;
+      color: var(--ink-3);
+      font-family: var(--font-b);
+      font-size: 11.5px;
+      font-weight: 600;
+    }
+    .vs button.activa {
+      background: var(--surf);
+      color: var(--ink);
+      box-shadow: var(--glass-in), var(--sh-sm);
+    }
+
+    /* ====================  V1 · el campo cerrado propio  ================== */
+    .combo {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid transparent;
+      border-radius: var(--r-sm);
+      background: var(--surf-2);
+      box-shadow: var(--hundido-sm);
+      color: var(--ink);
+      font-family: var(--font-b);
+      font-size: 13.5px;
+      text-align: left;
+    }
+    .combo .marca {
+      flex: none;
+      width: 26px;
+      height: 26px;
+      display: grid;
+      place-items: center;
+      border-radius: 9px;
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink-2);
+    }
+    .combo .marca svg {
+      width: 14px;
+      height: 14px;
+    }
+    .combo .txt {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 600;
+    }
+    .combo .flecha {
+      flex: none;
+      width: 15px;
+      height: 15px;
+      color: var(--ink-3);
+    }
+    .buscador {
+      position: relative;
+      margin: 4px 0 8px;
+    }
+    .buscador svg {
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 14px;
+      height: 14px;
+      color: var(--ink-4);
+    }
+    .buscador .inp {
+      padding-left: 33px;
+    }
+    .cuenta {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-4);
+      margin: 2px 2px 4px;
+    }
+
+    /* ====================  V2 · fichas a la vista  ======================= */
+    .fichas {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .ficha {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      border: 0;
+      border-radius: var(--r-row);
+      padding: 9px 10px;
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink);
+      font-family: var(--font-b);
+      font-size: 12.5px;
+      font-weight: 600;
+      text-align: left;
+    }
+    .ficha svg {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      color: var(--ink-2);
+    }
+    .ficha span {
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .ficha.elegida {
+      background: var(--elegida);
+      color: var(--on-elegida);
+      box-shadow: var(--card-maciza-in), 4px 4px 9px var(--acc-sh-lo),
+        -4px -4px 9px var(--acc-sh-hi);
+    }
+    .ficha.elegida svg {
+      color: var(--on-elegida);
+    }
+    .ficha.todas {
+      color: var(--ink-3);
+      font-weight: 600;
+      justify-content: center;
+    }
+    .ficha.todas svg {
+      color: var(--ink-3);
+    }
+
+    /* ====================  V3 · panel a pantalla completa  =============== */
+    .panel {
+      background: var(--surf);
+      border-radius: var(--r-card);
+      box-shadow: var(--glass-in), var(--sh-lg);
+      overflow: hidden;
+    }
+    .panel-cabeza {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 12px 9px;
+    }
+    .panel-cabeza .volver {
+      flex: none;
+      width: 28px;
+      height: 28px;
+      display: grid;
+      place-items: center;
+      border: 0;
+      border-radius: var(--r-btn);
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink-2);
+    }
+    .panel-cabeza .volver svg {
+      width: 14px;
+      height: 14px;
+    }
+    .panel-cabeza .buscador {
+      flex: 1;
+      margin: 0;
+    }
+    .panel-cabeza .inp {
+      box-shadow: var(--hundido-sm), 0 0 0 3px var(--accent-ring);
+    }
+    .caret {
+      display: inline-block;
+      width: 1.5px;
+      height: 13px;
+      background: var(--sig);
+      vertical-align: -2px;
+      margin-left: 1px;
+    }
+    .row-grande {
+      grid-template-columns: 34px 1fr auto;
+      padding: 10px 2px;
+    }
+    .row-grande .row-ico {
+      width: 34px;
+      height: 34px;
+      border-radius: 11px;
+    }
+    .row-grande .row-ico svg {
+      width: 16px;
+      height: 16px;
+    }
+    .row-grande .row-main b {
+      font-size: 14px;
+    }
+    .resaltado {
+      /* `inline` explícito: en la aplicación `.row-main span` es el texto
+         secundario de la fila y va en bloque. El resaltado de la búsqueda
+         vive adentro del nombre, así que tiene que decir que es inline o
+         se come el renglón entero. */
+      display: inline;
+      background: color-mix(in srgb, var(--sig) 20%, transparent);
+      border-radius: 3px;
+      padding: 0 1px;
+    }
+    .teclado {
+      margin-top: 9px;
+      border-radius: 12px 12px 0 0;
+      background: var(--switch-bg);
+      box-shadow: var(--switch-in);
+      padding: 8px 6px 9px;
+      display: grid;
+      gap: 5px;
+    }
+    .teclado .fila {
+      display: grid;
+      grid-template-columns: repeat(10, 1fr);
+      gap: 4px;
+    }
+    .teclado i {
+      height: 22px;
+      border-radius: 5px;
+      background: var(--surf);
+      box-shadow: 0 1px 0 var(--sh-lo);
+      display: grid;
+      place-items: center;
+      font-style: normal;
+      font-size: 9.5px;
+      font-weight: 600;
+      color: var(--ink-3);
+    }
+
+    /* ====================  la rejilla de días 1–31  ====================== */
+    .dias {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+    }
+    .dias button {
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 10px;
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink-2);
+      font-family: var(--font-d);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .dias button.elegido {
+      background: var(--acc);
+      color: var(--on-acc);
+      box-shadow: var(--card-maciza-in), 3px 3px 7px var(--acc-sh-lo),
+        -3px -3px 7px var(--acc-sh-hi);
+    }
+    .dias.chica button {
+      border-radius: 8px;
+      font-size: 11px;
+    }
+    .dias.surco {
+      background: var(--switch-bg);
+      box-shadow: var(--switch-in);
+      border-radius: var(--r-sm);
+      padding: 7px;
+      gap: 4px;
+    }
+    .dias.surco button {
+      background: none;
+      box-shadow: none;
+      color: var(--ink-3);
+      font-weight: 600;
+    }
+    .dias.surco button.elegido {
+      background: var(--surf);
+      color: var(--ink);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      font-weight: 700;
+    }
+
+    /* la tira horizontal de V3 */
+    .tira {
+      display: flex;
+      gap: 5px;
+      overflow: hidden;
+      padding: 2px 0;
+    }
+    .tira button {
+      flex: none;
+      width: 34px;
+      height: 34px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink-2);
+      font-family: var(--font-d);
+      font-size: 12px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+    .tira button.elegido {
+      background: var(--acc);
+      color: var(--on-acc);
+      box-shadow: var(--card-maciza-in), 3px 3px 7px var(--acc-sh-lo),
+        -3px -3px 7px var(--acc-sh-hi);
+    }
+
+    /* ====================  deshacer y confirmar  ========================= */
+    .toast {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--surf);
+      border-radius: var(--r-sm);
+      box-shadow: var(--glass-in), var(--sh-lg);
+      padding: 10px 12px;
+      font-size: 12.5px;
+    }
+    .toast b {
+      font-weight: 600;
+    }
+    .toast .accion {
+      flex: none;
+      border: 0;
+      background: none;
+      color: var(--sig);
+      font-family: var(--font-b);
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .reloj {
+      height: 3px;
+      border-radius: 99px;
+      background: var(--line);
+      margin-top: 8px;
+      overflow: hidden;
+    }
+    .reloj i {
+      display: block;
+      width: 62%;
+      height: 100%;
+      background: var(--sig);
+      border-radius: 99px;
+    }
+    .btn.peligro {
+      background: var(--sig);
+      color: #fff;
+      box-shadow: var(--card-maciza-in), 4px 4px 9px var(--sig-sh-lo),
+        -4px -4px 9px var(--sig-sh-hi);
+    }
+    .btn.fantasma {
+      background: var(--surf);
+      color: var(--ink-2);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      margin-top: 7px;
+    }
+    .kv {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      font-size: 12px;
+      margin-bottom: 7px;
+    }
+    .kv b {
+      font-family: var(--font-d);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* el diálogo del sistema, dibujado como es: ni nuestro radio ni
+       nuestra tipografía ni nuestro relieve. Es el punto. */
+    .nativo {
+      background: #f2f2f6;
+      color: #000;
+      border-radius: 13px;
+      padding: 15px 14px 0;
+      text-align: center;
+      font-family: -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+      overflow: hidden;
+    }
+    .tema.oscuro .nativo {
+      background: #2c2c2e;
+      color: #fff;
+    }
+    .nativo .t {
+      font-size: 13.5px;
+      font-weight: 600;
+    }
+    .nativo .m {
+      font-size: 12px;
+      opacity: 0.75;
+      margin: 3px 0 13px;
+    }
+    .nativo .acciones {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border-top: 1px solid rgba(0, 0, 0, 0.18);
+      margin: 0 -14px;
+    }
+    .tema.oscuro .nativo .acciones {
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .nativo .acciones span {
+      padding: 10px;
+      font-size: 13.5px;
+      color: #007aff;
+    }
+    .nativo .acciones span:first-child {
+      border-right: 1px solid rgba(0, 0, 0, 0.18);
+    }
+    .tema.oscuro .nativo .acciones span:first-child {
+      border-color: rgba(255, 255, 255, 0.18);
+    }
+    .tema.oscuro .nativo .acciones span {
+      color: #0a84ff;
+    }
+    .nativo .acciones span.fuerte {
+      font-weight: 600;
+    }
+
+    /* la rueda del sistema, dibujada como se ve en un teléfono */
+    .rueda {
+      background: #f2f2f6;
+      border-radius: 13px 13px 0 0;
+      padding: 8px 0 12px;
+      font-family: -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+      box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.22);
+      overflow: hidden;
+    }
+    .tema.oscuro .rueda {
+      background: #2c2c2e;
+    }
+    .rueda .barra {
+      display: flex;
+      justify-content: space-between;
+      padding: 0 13px 7px;
+      font-size: 13px;
+      color: #007aff;
+      border-bottom: 1px solid rgba(0, 0, 0, 0.14);
+    }
+    .tema.oscuro .rueda .barra {
+      color: #0a84ff;
+      border-color: rgba(255, 255, 255, 0.14);
+    }
+    .rueda ul {
+      list-style: none;
+      margin: 0;
+      padding: 6px 0 0;
+      text-align: center;
+      color: #000;
+    }
+    .tema.oscuro .rueda ul {
+      color: #fff;
+    }
+    .rueda li {
+      font-size: 15px;
+      padding: 3px 0;
+      opacity: 0.32;
+    }
+    .rueda li.c {
+      opacity: 1;
+      font-weight: 500;
+      background: rgba(120, 120, 128, 0.16);
+      border-radius: 7px;
+      margin: 2px 12px;
+    }
+
+    .pie-nota {
+      font-size: 11.5px;
+      color: var(--ink-3);
+      margin: 9px 2px 0;
+    }
+    .sep {
+      height: 9px;
+    }
+    .mini-t {
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+      color: var(--ink-4);
+      margin: 12px 2px 5px;
+    }
+  </style>
+
+  <body>
+    <!-- Los iconos van UNA vez como <symbol> y se referencian con <use>:
+       cinco copias del mismo dibujo dejan cinco id repetidos en la página
+       (skill §8, el sello de la marca). Son los trazos reales de
+       `web/src/js/iconos.js`. -->
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="i-alquiler" viewBox="0 0 24 24">
+        <path d="M3.4 10.6L12 4l8.6 6.6" />
+        <path d="M5.8 9.8v9.8a1 1 0 001 1h10.4a1 1 0 001-1V9.8" />
+        <path d="M10.2 20.6v-5.2h3.6v5.2" />
+      </symbol>
+      <symbol id="i-supermercado" viewBox="0 0 24 24">
+        <path d="M6 7.4h12l-1 12.2H7L6 7.4z" />
+        <path d="M9.4 7.4V5.8a2.6 2.6 0 015.2 0v1.6" />
+      </symbol>
+      <symbol id="i-luz" viewBox="0 0 24 24">
+        <path d="M12 3.4a5.8 5.8 0 00-3.4 10.5v1.7h6.8v-1.7A5.8 5.8 0 0012 3.4z" />
+        <path d="M9.6 18.2h4.8M10.6 20.8h2.8" />
+      </symbol>
+      <symbol id="i-transporte" viewBox="0 0 24 24">
+        <path d="M4.4 16.6h15.2" />
+        <circle cx="8.2" cy="16.6" r="1.9" />
+        <circle cx="15.8" cy="16.6" r="1.9" />
+        <path d="M4.8 16.6v-2.9l1.8-6.1h10.8l1.8 6.1v2.9" />
+        <path d="M5.4 13.7h13.2" />
+      </symbol>
+      <symbol id="i-salud" viewBox="0 0 24 24">
+        <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="4" />
+        <path d="M12 8.4v7.2M8.4 12h7.2" />
+      </symbol>
+      <symbol id="i-restaurante" viewBox="0 0 24 24">
+        <path d="M7 3.2v7.6M5 3.2v3.8a2 2 0 004 0V3.2M7 10.8v10" />
+        <path
+          d="M16.6 3.2c-1.3 2-1.9 3.9-1.9 6.4h3.8c0-2.5-.6-4.4-1.9-6.4zM16.6 9.6v11.2"
+        />
+      </symbol>
+      <symbol id="i-nafta" viewBox="0 0 24 24">
+        <path d="M4.4 20.4V5.8a2 2 0 012-2h4.8a2 2 0 012 2v14.6" />
+        <path d="M3.6 20.4h10.4M5.6 9.4h8" />
+        <path d="M15.6 8.2l2.8 2.8v6.6a1.6 1.6 0 11-3.2 0V6.6" />
+      </symbol>
+      <symbol id="i-telefono" viewBox="0 0 24 24">
+        <rect x="6.8" y="2.8" width="10.4" height="18.4" rx="2.6" />
+        <path d="M10.4 18.2h3.2" />
+      </symbol>
+      <symbol id="i-ropa" viewBox="0 0 24 24">
+        <path
+          d="M9.2 3.8L4.4 6.3l1.9 3.4 2-1v11.5h7.4V8.7l2 1 1.9-3.4-4.8-2.5"
+        />
+        <path d="M9.2 3.8a2.8 2.8 0 005.6 0" />
+      </symbol>
+      <symbol id="i-familia" viewBox="0 0 24 24">
+        <path
+          d="M12 20.2s-7.2-4.4-7.2-9.3A4.1 4.1 0 0112 8.2a4.1 4.1 0 017.2 2.7c0 4.9-7.2 9.3-7.2 9.3z"
+        />
+      </symbol>
+      <symbol id="i-verduleria" viewBox="0 0 24 24">
+        <path d="M12 20.4c0-6 3-10.2 8.2-11.2-1 6.2-4.1 9.4-8.2 11.2z" />
+        <path d="M12 20.4c0-4.1-2.1-7.1-6.1-8.1 1 4.1 3.1 6.6 6.1 8.1z" />
+        <path d="M12 20.4V13" />
+      </symbol>
+      <symbol id="i-impuesto" viewBox="0 0 24 24">
+        <path d="M6.4 3.6h7.2l4 4v12.8H6.4z" />
+        <path d="M13.6 3.6v4h4" />
+        <path d="M8.8 12.8h6.4M8.8 16.2h4.2" />
+      </symbol>
+      <symbol id="i-mas" viewBox="0 0 24 24">
+        <path d="M12 5.5v13M5.5 12h13" />
+      </symbol>
+      <symbol id="i-lupa" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="6.4" />
+        <path d="M15.8 15.8L20.5 20.5" />
+      </symbol>
+      <symbol id="i-cerrar" viewBox="0 0 24 24">
+        <path d="M6 6l12 12M18 6L6 18" />
+      </symbol>
+      <symbol id="i-volver" viewBox="0 0 24 24">
+        <path d="M15 6l-6 6 6 6" />
+      </symbol>
+      <symbol id="i-abajo" viewBox="0 0 24 24">
+        <path d="M6 9.5l6 6 6-6" />
+      </symbol>
+      <symbol id="i-grilla" viewBox="0 0 24 24">
+        <rect x="3.5" y="3.5" width="7" height="7" rx="2" />
+        <rect x="13.5" y="3.5" width="7" height="7" rx="2" />
+        <rect x="3.5" y="13.5" width="7" height="7" rx="2" />
+        <rect x="13.5" y="13.5" width="7" height="7" rx="2" />
+      </symbol>
+      <symbol id="i-calendario" viewBox="0 0 24 24">
+        <rect x="3.5" y="5" width="17" height="15" rx="3" />
+        <path d="M8 3.5v3M16 3.5v3M3.5 10h17" />
+      </symbol>
+    </svg>
+
+    <div class="doc">
+      <h1>El selector propio · tres versiones</h1>
+      <p class="bajada">
+        <b>F21-T03.</b> La aplicación delega al sistema operativo justo los
+        controles que más se tocan: <b>nueve lugares</b> con
+        <code>&lt;select&gt;</code>, <code>type="date"</code> y
+        <code>confirm()</code>. Y <code>.inp</code> no lleva
+        <code>appearance: none</code>, así que un <code>select</code> se ve del
+        sistema <b>incluso cerrado</b>. Eso es lo que se siente como «algunas
+        veces se pierde la interfaz gráfica».
+      </p>
+      <p class="bajada">
+        Abajo, cada pieza cuatro veces —<b>Ahora</b>, y tres versiones— y todo
+        en los <b>dos temas</b>. Los tokens son los de
+        <code>tokens.css</code> sin tocar un valor; ninguna versión inventa un
+        color. <b>Elegís una por sección</b>, y pueden ser de versiones
+        distintas: lo que importa es que la gramática no se contradiga.
+      </p>
+      <div class="nota">
+        <b>Lo primero que hay que mirar es el «Ahora».</b> En la computadora
+        los <code>select</code> no se ven tan mal. Abrí esto
+        <b>en el teléfono</b> y tocá el de «Ahora»: lo que sube es la rueda de
+        Android o iOS, con su tipografía y sus colores, encima de la
+        aplicación. Es lo que estamos sacando.
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>
+        1 · El selector de categoría
+        <small
+          >Es el que se repite en 7 de los 9 lugares. Lo que se elija acá manda
+          en los demás.</small
+        >
+      </h2>
+
+      <div class="versiones cuatro">
+        <!-- ------------------------------- AHORA -->
+        <div class="version">
+          <h3 class="es-ahora"><span class="num">0</span>Ahora</h3>
+          <p class="desc">
+            Un <code>&lt;select&gt;</code> nativo. Cerrado ya muestra la flecha
+            y la tipografía del sistema; abierto, la pantalla pasa a ser del
+            teléfono.
+          </p>
+          <span class="toques">2 toques</span>
+          <div class="par">
+            <div class="tema">
+              <div class="campo">
+                <label>Categoría</label>
+                <select class="inp">
+                  <option>Supermercado</option>
+                  <option>Alquiler</option>
+                </select>
+              </div>
+              <p class="pie-nota">Tocalo en el teléfono ↑</p>
+              <div class="sep"></div>
+              <div class="rueda">
+                <div class="barra"><span>Cancelar</span><span>Listo</span></div>
+                <ul>
+                  <li>Nafta</li>
+                  <li>Restaurante</li>
+                  <li class="c">Supermercado</li>
+                  <li>Transporte</li>
+                  <li>Verdulería</li>
+                </ul>
+              </div>
+            </div>
+            <div class="tema oscuro">
+              <div class="campo">
+                <label>Categoría</label>
+                <select class="inp">
+                  <option>Supermercado</option>
+                  <option>Alquiler</option>
+                </select>
+              </div>
+              <p class="pie-nota">Tocalo en el teléfono ↑</p>
+              <div class="sep"></div>
+              <div class="rueda">
+                <div class="barra"><span>Cancelar</span><span>Listo</span></div>
+                <ul>
+                  <li>Nafta</li>
+                  <li>Restaurante</li>
+                  <li class="c">Supermercado</li>
+                  <li>Transporte</li>
+                  <li>Verdulería</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="menos">No es la aplicación, es el teléfono</li>
+            <li class="menos">No se puede crear una categoría ahí</li>
+            <li class="menos">Sin icono: 21 nombres en una lista</li>
+            <li class="mas">Cero código</li>
+          </ul>
+        </div>
+
+        <!-- ------------------------------- V1 -->
+        <div class="version">
+          <h3><span class="num">1</span>La hoja de siempre</h3>
+          <p class="desc">
+            El campo abre la <b>hoja inferior que ya existe</b>, con las
+            opciones como <b>filas</b>, su icono y su tilde. Buscador cuando hay
+            más de diez. La apuesta segura: no entra ni una pieza nueva.
+          </p>
+          <span class="toques">2 toques</span>
+          <div class="par">
+            <div class="tema">
+              <div class="campo">
+                <label>Categoría</label>
+                <button class="combo">
+                  <span class="marca"
+                    ><svg><use href="#i-supermercado" /></svg
+                  ></span>
+                  <span class="txt">Supermercado</span>
+                  <svg class="flecha"><use href="#i-abajo" /></svg>
+                </button>
+              </div>
+              <div class="sep"></div>
+              <div class="hoja">
+                <div class="hoja-asa"></div>
+                <div class="hoja-cabeza">
+                  <div>
+                    <h4>Categoría</h4>
+                    <p>Tocá la que corresponde.</p>
+                  </div>
+                  <button class="cerrar">
+                    <svg><use href="#i-cerrar" /></svg>
+                  </button>
+                </div>
+                <div class="hoja-cuerpo">
+                  <div class="buscador">
+                    <svg><use href="#i-lupa" /></svg>
+                    <input class="inp" placeholder="Buscar…" />
+                  </div>
+                  <div class="cuenta">21 categorías de egreso</div>
+                  <div class="rows">
+                    <button class="row elegida">
+                      <span class="row-ico"
+                        ><svg><use href="#i-supermercado" /></svg
+                      ></span>
+                      <span class="row-main"><b>Supermercado</b></span>
+                      <span class="tilde">✓</span>
+                    </button>
+                    <button class="row">
+                      <span class="row-ico"
+                        ><svg><use href="#i-alquiler" /></svg
+                      ></span>
+                      <span class="row-main"><b>Alquiler</b></span>
+                    </button>
+                    <button class="row">
+                      <span class="row-ico"
+                        ><svg><use href="#i-luz" /></svg
+                      ></span>
+                      <span class="row-main"><b>Luz</b></span>
+                    </button>
+                    <button class="row">
+                      <span class="row-ico"
+                        ><svg><use href="#i-transporte" /></svg
+                      ></span>
+                      <span class="row-main"><b>Transporte</b></span>
+                    </button>
+                    <button class="row nueva">
+                      <span class="row-ico"
+                        ><svg><use href="#i-mas" /></svg
+                      ></span>
+                      <span class="row-main"><b>Nueva categoría</b></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tema oscuro">
+              <div class="campo">
+                <label>Categoría</label>
+                <button class="combo">
+                  <span class="marca"
+                    ><svg><use href="#i-supermercado" /></svg
+                  ></span>
+                  <span class="txt">Supermercado</span>
+                  <svg class="flecha"><use href="#i-abajo" /></svg>
+                </button>
+              </div>
+              <div class="sep"></div>
+              <div class="hoja">
+                <div class="hoja-asa"></div>
+                <div class="hoja-cabeza">
+                  <div>
+                    <h4>Categoría</h4>
+                    <p>Tocá la que corresponde.</p>
+                  </div>
+                  <button class="cerrar">
+                    <svg><use href="#i-cerrar" /></svg>
+                  </button>
+                </div>
+                <div class="hoja-cuerpo">
+                  <div class="buscador">
+                    <svg><use href="#i-lupa" /></svg>
+                    <input class="inp" placeholder="Buscar…" />
+                  </div>
+                  <div class="cuenta">21 categorías de egreso</div>
+                  <div class="rows">
+                    <button class="row elegida">
+                      <span class="row-ico"
+                        ><svg><use href="#i-supermercado" /></svg
+                      ></span>
+                      <span class="row-main"><b>Supermercado</b></span>
+                      <span class="tilde">✓</span>
+                    </button>
+                    <button class="row">
+                      <span class="row-ico"
+                        ><svg><use href="#i-alquiler" /></svg
+                      ></span>
+                      <span class="row-main"><b>Alquiler</b></span>
+                    </button>
+                    <button class="row">
+                      <span class="row-ico"
+                        ><svg><use href="#i-luz" /></svg
+                      ></span>
+                      <span class="row-main"><b>Luz</b></span>
+                    </button>
+                    <button class="row">
+                      <span class="row-ico"
+                        ><svg><use href="#i-transporte" /></svg
+                      ></span>
+                      <span class="row-main"><b>Transporte</b></span>
+                    </button>
+                    <button class="row nueva">
+                      <span class="row-ico"
+                        ><svg><use href="#i-mas" /></svg
+                      ></span>
+                      <span class="row-main"><b>Nueva categoría</b></span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="mas">Cero gramática nueva: la hoja, las filas y el icono ya existen</li>
+            <li class="mas">«Nueva categoría» sin salir del alta (resuelve T04)</li>
+            <li class="mas">Sirve igual para los 7 lugares</li>
+            <li class="menos">Sigue costando 2 toques, como hoy</li>
+          </ul>
+        </div>
+
+        <!-- ------------------------------- V2 -->
+        <div class="version">
+          <h3><span class="num">2</span>Sin contenedor</h3>
+          <p class="desc">
+            <b>No hay campo.</b> Las que usás siempre están a la vista como
+            fichas, y se toca la que va: <b>un toque, sin abrir nada</b>. «Todas
+            (21)» abre la hoja de la versión 1 para el resto.
+          </p>
+          <span class="toques">1 toque</span>
+          <div class="par">
+            <div class="tema">
+              <div class="campo">
+                <label>Categoría · las que más usás</label>
+                <div class="fichas">
+                  <button class="ficha elegida">
+                    <svg><use href="#i-supermercado" /></svg
+                    ><span>Supermercado</span>
+                  </button>
+                  <button class="ficha">
+                    <svg><use href="#i-nafta" /></svg><span>Nafta</span>
+                  </button>
+                  <button class="ficha">
+                    <svg><use href="#i-restaurante" /></svg
+                    ><span>Restaurante</span>
+                  </button>
+                  <button class="ficha">
+                    <svg><use href="#i-verduleria" /></svg
+                    ><span>Verdulería</span>
+                  </button>
+                  <button class="ficha">
+                    <svg><use href="#i-transporte" /></svg
+                    ><span>Transporte</span>
+                  </button>
+                  <button class="ficha">
+                    <svg><use href="#i-salud" /></svg><span>Salud</span>
+                  </button>
+                  <button class="ficha todas">
+                    <svg><use href="#i-grilla" /></svg><span>Todas (21)</span>
+                  </button>
+                  <button class="ficha todas">
+                    <svg><use href="#i-mas" /></svg><span>Nueva</span>
+                  </button>
+                </div>
+              </div>
+              <p class="pie-nota">
+                El orden sale de lo que más cargaste este mes.
+              </p>
+            </div>
+            <div class="tema oscuro">
+              <div class="campo">
+                <label>Categoría · las que más usás</label>
+                <div class="fichas">
+                  <button class="ficha elegida">
+                    <svg><use href="#i-supermercado" /></svg
+                    ><span>Supermercado</span>
+                  </button>
+                  <button class="ficha">
+                    <svg><use href="#i-nafta" /></svg><span>Nafta</span>
+                  </button>
+                  <button class="ficha">
+                    <svg><use href="#i-restaurante" /></svg
+                    ><span>Restaurante</span>
+                  </button>
+                  <button class="ficha">
+                    <svg><use href="#i-verduleria" /></svg
+                    ><span>Verdulería</span>
+                  </button>
+                  <button class="ficha">
+                    <svg><use href="#i-transporte" /></svg
+                    ><span>Transporte</span>
+                  </button>
+                  <button class="ficha">
+                    <svg><use href="#i-salud" /></svg><span>Salud</span>
+                  </button>
+                  <button class="ficha todas">
+                    <svg><use href="#i-grilla" /></svg><span>Todas (21)</span>
+                  </button>
+                  <button class="ficha todas">
+                    <svg><use href="#i-mas" /></svg><span>Nueva</span>
+                  </button>
+                </div>
+              </div>
+              <p class="pie-nota">
+                El orden sale de lo que más cargaste este mes.
+              </p>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="mas">El toque más barato: cargar un gasto baja a 3 toques</li>
+            <li class="mas">Se ve qué hay sin abrir nada: enseña la aplicación sola</li>
+            <li class="menos">Ocupa alto: empuja «Guardar» más abajo</li>
+            <li class="menos">Necesita la hoja de V1 igual, para las otras 15</li>
+            <li class="menos">Si el orden cambia solo, la ficha se mueve de lugar</li>
+          </ul>
+        </div>
+
+        <!-- ------------------------------- V3 -->
+        <div class="version">
+          <h3><span class="num">3</span>Buscar primero</h3>
+          <p class="desc">
+            El campo abre un <b>panel a pantalla completa con el teclado ya
+            arriba</b>. Dos letras y está. Es el que mejor aguanta si algún día
+            hay cincuenta categorías.
+          </p>
+          <span class="toques">2 toques + 2 letras</span>
+          <div class="par">
+            <div class="tema">
+              <div class="panel">
+                <div class="panel-cabeza">
+                  <button class="volver">
+                    <svg><use href="#i-volver" /></svg>
+                  </button>
+                  <div class="buscador">
+                    <svg><use href="#i-lupa" /></svg>
+                    <input class="inp" value="su" />
+                  </div>
+                </div>
+                <div class="hoja-cuerpo">
+                  <div class="cuenta">2 de 21</div>
+                  <div class="rows">
+                    <button class="row row-grande">
+                      <span class="row-ico"
+                        ><svg><use href="#i-supermercado" /></svg
+                      ></span>
+                      <span class="row-main"
+                        ><b><span class="resaltado">Su</span>permercado</b
+                        ><span>Egreso · 14 este mes</span></span
+                      >
+                    </button>
+                    <button class="row row-grande">
+                      <span class="row-ico"
+                        ><svg><use href="#i-impuesto" /></svg
+                      ></span>
+                      <span class="row-main"
+                        ><b><span class="resaltado">Su</span>scripciones</b
+                        ><span>Egreso · 3 este mes</span></span
+                      >
+                    </button>
+                    <button class="row row-grande nueva">
+                      <span class="row-ico"
+                        ><svg><use href="#i-mas" /></svg
+                      ></span>
+                      <span class="row-main"
+                        ><b>Crear «su»</b><span>Como categoría nueva</span></span
+                      >
+                    </button>
+                  </div>
+                </div>
+                <div class="teclado" aria-hidden="true">
+                  <div class="fila">
+                    <i>q</i><i>w</i><i>e</i><i>r</i><i>t</i><i>y</i><i>u</i
+                    ><i>i</i><i>o</i><i>p</i>
+                  </div>
+                  <div class="fila">
+                    <i></i><i>a</i><i>s</i><i>d</i><i>f</i><i>g</i><i>h</i
+                    ><i>j</i><i>k</i><i>l</i>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="tema oscuro">
+              <div class="panel">
+                <div class="panel-cabeza">
+                  <button class="volver">
+                    <svg><use href="#i-volver" /></svg>
+                  </button>
+                  <div class="buscador">
+                    <svg><use href="#i-lupa" /></svg>
+                    <input class="inp" value="su" />
+                  </div>
+                </div>
+                <div class="hoja-cuerpo">
+                  <div class="cuenta">2 de 21</div>
+                  <div class="rows">
+                    <button class="row row-grande">
+                      <span class="row-ico"
+                        ><svg><use href="#i-supermercado" /></svg
+                      ></span>
+                      <span class="row-main"
+                        ><b><span class="resaltado">Su</span>permercado</b
+                        ><span>Egreso · 14 este mes</span></span
+                      >
+                    </button>
+                    <button class="row row-grande">
+                      <span class="row-ico"
+                        ><svg><use href="#i-impuesto" /></svg
+                      ></span>
+                      <span class="row-main"
+                        ><b><span class="resaltado">Su</span>scripciones</b
+                        ><span>Egreso · 3 este mes</span></span
+                      >
+                    </button>
+                    <button class="row row-grande nueva">
+                      <span class="row-ico"
+                        ><svg><use href="#i-mas" /></svg
+                      ></span>
+                      <span class="row-main"
+                        ><b>Crear «su»</b><span>Como categoría nueva</span></span
+                      >
+                    </button>
+                  </div>
+                </div>
+                <div class="teclado" aria-hidden="true">
+                  <div class="fila">
+                    <i>q</i><i>w</i><i>e</i><i>r</i><i>t</i><i>y</i><i>u</i
+                    ><i>i</i><i>o</i><i>p</i>
+                  </div>
+                  <div class="fila">
+                    <i></i><i>a</i><i>s</i><i>d</i><i>f</i><i>g</i><i>h</i
+                    ><i>j</i><i>k</i><i>l</i>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="mas">Aguanta cualquier cantidad de categorías</li>
+            <li class="mas">Crear una es escribir el nombre y tocar «Crear»</li>
+            <li class="mas">Muestra cuántas veces usaste cada una</li>
+            <li class="menos">Hay que escribir: con 21 opciones puede sentirse de más</li>
+            <li class="menos">Es la pieza más nueva del sistema: una pantalla que no existe</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>
+        2 · El día del vencimiento, de 1 a 31
+        <small
+          >Hoy es un <code>&lt;select&gt;</code> de 31 opciones. Es una rueda del
+          sistema para elegir un número que se lee de un golpe.</small
+        >
+      </h2>
+
+      <div class="versiones cuatro">
+        <div class="version">
+          <h3 class="es-ahora"><span class="num">0</span>Ahora</h3>
+          <p class="desc">
+            31 opciones en una rueda. Para llegar al 28 hay que girarla.
+          </p>
+          <div class="par">
+            <div class="tema">
+              <span class="et">Día de vencimiento</span>
+              <select class="inp">
+                <option>1</option>
+                <option>2</option>
+                <option selected>10</option>
+                <option>31</option>
+              </select>
+              <div class="sep"></div>
+              <div class="rueda">
+                <div class="barra"><span>Cancelar</span><span>Listo</span></div>
+                <ul>
+                  <li>8</li>
+                  <li>9</li>
+                  <li class="c">10</li>
+                  <li>11</li>
+                  <li>12</li>
+                </ul>
+              </div>
+            </div>
+            <div class="tema oscuro">
+              <span class="et">Día de vencimiento</span>
+              <select class="inp">
+                <option>1</option>
+                <option>2</option>
+                <option selected>10</option>
+                <option>31</option>
+              </select>
+              <div class="sep"></div>
+              <div class="rueda">
+                <div class="barra"><span>Cancelar</span><span>Listo</span></div>
+                <ul>
+                  <li>8</li>
+                  <li>9</li>
+                  <li class="c">10</li>
+                  <li>11</li>
+                  <li>12</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="version">
+          <h3><span class="num">1</span>Rejilla levantada</h3>
+          <p class="desc">
+            31 píldoras levantadas, siete por fila. Se lee entero y se toca de
+            un toque. El elegido es la pieza maciza del sistema.
+          </p>
+          <div class="par">
+            <div class="tema">
+              <span class="et">Día de vencimiento</span>
+              <div class="dias">
+                <button>1</button><button>2</button><button>3</button>
+                <button>4</button><button>5</button><button>6</button>
+                <button>7</button><button>8</button><button>9</button>
+                <button class="elegido">10</button><button>11</button>
+                <button>12</button><button>13</button><button>14</button>
+                <button>15</button><button>16</button><button>17</button>
+                <button>18</button><button>19</button><button>20</button>
+                <button>21</button>
+              </div>
+              <p class="pie-nota">…y así hasta 31.</p>
+            </div>
+            <div class="tema oscuro">
+              <span class="et">Día de vencimiento</span>
+              <div class="dias">
+                <button>1</button><button>2</button><button>3</button>
+                <button>4</button><button>5</button><button>6</button>
+                <button>7</button><button>8</button><button>9</button>
+                <button class="elegido">10</button><button>11</button>
+                <button>12</button><button>13</button><button>14</button>
+                <button>15</button><button>16</button><button>17</button>
+                <button>18</button><button>19</button><button>20</button>
+                <button>21</button>
+              </div>
+              <p class="pie-nota">…y así hasta 31.</p>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="mas">El mes entero de un golpe</li>
+            <li class="menos">31 relieves juntos es mucha sombra en poco alto</li>
+          </ul>
+        </div>
+
+        <div class="version">
+          <h3><span class="num">2</span>Rejilla en el surco</h3>
+          <p class="desc">
+            La misma rejilla, pero sobre el <b>campo gris plano</b> del
+            conmutador: todo el relieve es del elegido. Es la gramática que
+            Gustavo ya eligió para el conmutador en F20-T07.
+          </p>
+          <div class="par">
+            <div class="tema">
+              <span class="et">Día de vencimiento</span>
+              <div class="dias surco chica">
+                <button>1</button><button>2</button><button>3</button>
+                <button>4</button><button>5</button><button>6</button>
+                <button>7</button><button>8</button><button>9</button>
+                <button class="elegido">10</button><button>11</button>
+                <button>12</button><button>13</button><button>14</button>
+                <button>15</button><button>16</button><button>17</button>
+                <button>18</button><button>19</button><button>20</button>
+                <button>21</button>
+              </div>
+              <p class="pie-nota">…y así hasta 31.</p>
+            </div>
+            <div class="tema oscuro">
+              <span class="et">Día de vencimiento</span>
+              <div class="dias surco chica">
+                <button>1</button><button>2</button><button>3</button>
+                <button>4</button><button>5</button><button>6</button>
+                <button>7</button><button>8</button><button>9</button>
+                <button class="elegido">10</button><button>11</button>
+                <button>12</button><button>13</button><button>14</button>
+                <button>15</button><button>16</button><button>17</button>
+                <button>18</button><button>19</button><button>20</button>
+                <button>21</button>
+              </div>
+              <p class="pie-nota">…y así hasta 31.</p>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="mas">Una sola sombra en pantalla: la del elegido</li>
+            <li class="mas">Es la misma idea que el conmutador de modos</li>
+            <li class="menos">Los no elegidos se leen menos tocables</li>
+          </ul>
+        </div>
+
+        <div class="version">
+          <h3><span class="num">3</span>Tira y escrito</h3>
+          <p class="desc">
+            Una tira que se corre de costado, con el elegido grande, y un campo
+            para tipear el número directo. Ocupa un renglón.
+          </p>
+          <div class="par">
+            <div class="tema">
+              <span class="et">Día de vencimiento</span>
+              <div class="tira">
+                <button>7</button><button>8</button><button>9</button>
+                <button class="elegido">10</button><button>11</button>
+                <button>12</button><button>13</button>
+              </div>
+              <div style="height: 7px"></div>
+              <input class="inp" value="10" style="text-align: center" />
+              <p class="pie-nota">Se corre de costado, o se escribe.</p>
+            </div>
+            <div class="tema oscuro">
+              <span class="et">Día de vencimiento</span>
+              <div class="tira">
+                <button>7</button><button>8</button><button>9</button>
+                <button class="elegido">10</button><button>11</button>
+                <button>12</button><button>13</button>
+              </div>
+              <div style="height: 7px"></div>
+              <input class="inp" value="10" style="text-align: center" />
+              <p class="pie-nota">Se corre de costado, o se escribe.</p>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="mas">Ocupa un renglón, no seis</li>
+            <li class="menos">
+              Esconde opciones detrás de un gesto — es el mismo error que el
+              gráfico del inicio
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>
+        3 · La fecha del movimiento
+        <small
+          >Hoy es <code>type="date"</code>: el calendario del sistema. Pero el
+          95% de las cargas es hoy o ayer.</small
+        >
+      </h2>
+
+      <div class="versiones cuatro">
+        <div class="version">
+          <h3 class="es-ahora"><span class="num">0</span>Ahora</h3>
+          <p class="desc">
+            Calendario nativo para elegir, casi siempre, el día de hoy — que ya
+            viene puesto.
+          </p>
+          <div class="par">
+            <div class="tema">
+              <span class="et">Fecha</span>
+              <input class="inp" type="date" value="2026-12-05" />
+              <p class="pie-nota">Tocalo en el teléfono ↑</p>
+            </div>
+            <div class="tema oscuro">
+              <span class="et">Fecha</span>
+              <input class="inp" type="date" value="2026-12-05" />
+              <p class="pie-nota">Tocalo en el teléfono ↑</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="version">
+          <h3><span class="num">1</span>Hoy, ayer, otro día</h3>
+          <p class="desc">
+            Tres píldoras. «Otro día» abre la rejilla del mes en la hoja. Para
+            el caso normal, <b>cero toques</b>: ya está en Hoy.
+          </p>
+          <div class="par">
+            <div class="tema">
+              <span class="et">Fecha</span>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                <button class="chip solid">Hoy</button>
+                <button class="chip">Ayer</button>
+                <button class="chip">
+                  Otro día
+                </button>
+              </div>
+              <p class="pie-nota">viernes 5 de diciembre</p>
+            </div>
+            <div class="tema oscuro">
+              <span class="et">Fecha</span>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                <button class="chip solid">Hoy</button>
+                <button class="chip">Ayer</button>
+                <button class="chip">Otro día</button>
+              </div>
+              <p class="pie-nota">viernes 5 de diciembre</p>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="mas">Resuelve el 95% sin abrir nada</li>
+            <li class="menos">Para una fecha vieja son 2 toques más</li>
+          </ul>
+        </div>
+
+        <div class="version">
+          <h3><span class="num">2</span>El mes a la vista</h3>
+          <p class="desc">
+            La rejilla del mes en curso, directo en el formulario, con hoy
+            marcado y los días futuros apagados (no hay meses futuros).
+          </p>
+          <div class="par">
+            <div class="tema">
+              <span class="et">Fecha · diciembre</span>
+              <div class="dias surco chica">
+                <button>1</button><button>2</button><button>3</button>
+                <button>4</button><button class="elegido">5</button>
+                <button style="opacity: 0.3">6</button>
+                <button style="opacity: 0.3">7</button>
+                <button style="opacity: 0.3">8</button>
+                <button style="opacity: 0.3">9</button>
+                <button style="opacity: 0.3">10</button>
+                <button style="opacity: 0.3">11</button>
+                <button style="opacity: 0.3">12</button>
+                <button style="opacity: 0.3">13</button>
+                <button style="opacity: 0.3">14</button>
+              </div>
+              <p class="pie-nota">
+                ‹ noviembre · los días que todavía no pasaron van apagados.
+              </p>
+            </div>
+            <div class="tema oscuro">
+              <span class="et">Fecha · diciembre</span>
+              <div class="dias surco chica">
+                <button>1</button><button>2</button><button>3</button>
+                <button>4</button><button class="elegido">5</button>
+                <button style="opacity: 0.3">6</button>
+                <button style="opacity: 0.3">7</button>
+                <button style="opacity: 0.3">8</button>
+                <button style="opacity: 0.3">9</button>
+                <button style="opacity: 0.3">10</button>
+                <button style="opacity: 0.3">11</button>
+                <button style="opacity: 0.3">12</button>
+                <button style="opacity: 0.3">13</button>
+                <button style="opacity: 0.3">14</button>
+              </div>
+              <p class="pie-nota">
+                ‹ noviembre · los días que todavía no pasaron van apagados.
+              </p>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="mas">Un toque para cualquier día del mes</li>
+            <li class="mas">La regla «no hay meses futuros» se VE</li>
+            <li class="menos">Seis renglones para algo que casi nunca se cambia</li>
+          </ul>
+        </div>
+
+        <div class="version">
+          <h3><span class="num">3</span>Las dos juntas</h3>
+          <p class="desc">
+            Las píldoras arriba y, sólo si tocás «Otro día», la rejilla se abre
+            debajo. Empieza chico y crece si hace falta.
+          </p>
+          <div class="par">
+            <div class="tema">
+              <span class="et">Fecha</span>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                <button class="chip">Hoy</button>
+                <button class="chip">Ayer</button>
+                <button class="chip solid">Otro día</button>
+              </div>
+              <div style="height: 8px"></div>
+              <div class="dias surco chica">
+                <button>1</button><button>2</button>
+                <button class="elegido">3</button><button>4</button>
+                <button>5</button>
+                <button style="opacity: 0.3">6</button>
+                <button style="opacity: 0.3">7</button>
+              </div>
+              <p class="pie-nota">miércoles 3 de diciembre</p>
+            </div>
+            <div class="tema oscuro">
+              <span class="et">Fecha</span>
+              <div style="display: flex; gap: 6px; flex-wrap: wrap">
+                <button class="chip">Hoy</button>
+                <button class="chip">Ayer</button>
+                <button class="chip solid">Otro día</button>
+              </div>
+              <div style="height: 8px"></div>
+              <div class="dias surco chica">
+                <button>1</button><button>2</button>
+                <button class="elegido">3</button><button>4</button>
+                <button>5</button>
+                <button style="opacity: 0.3">6</button>
+                <button style="opacity: 0.3">7</button>
+              </div>
+              <p class="pie-nota">miércoles 3 de diciembre</p>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="mas">Chico por defecto, completo cuando se pide</li>
+            <li class="menos">El formulario cambia de alto al tocarlo</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>
+        4 · Los tres <code>confirm()</code>
+        <small
+          >Borrar un movimiento, vender una inversión y reemplazar un mes
+          histórico. Acá no son tres versiones del mismo dibujo: son dos ideas
+          distintas, y cada caso pide una.</small
+        >
+      </h2>
+
+      <div class="versiones">
+        <div class="version">
+          <h3 class="es-ahora"><span class="num">0</span>Ahora · el diálogo del sistema</h3>
+          <p class="desc">
+            Un <code>confirm()</code>. Interrumpe cien veces para evitar un
+            error que pasa una, y se aprende a tocar «Aceptar» sin leer. Y no es
+            nuestro: ni el radio, ni la tipografía, ni el color.
+          </p>
+          <div class="par">
+            <div class="tema">
+              <div class="nativo">
+                <div class="t">13-140-36-93.sslip.io</div>
+                <div class="m">
+                  ¿Eliminar este movimiento? Se recalcularán los totales del
+                  mes.
+                </div>
+                <div class="acciones">
+                  <span>Cancelar</span><span class="fuerte">Aceptar</span>
+                </div>
+              </div>
+            </div>
+            <div class="tema oscuro">
+              <div class="nativo">
+                <div class="t">13-140-36-93.sslip.io</div>
+                <div class="m">
+                  ¿Eliminar este movimiento? Se recalcularán los totales del
+                  mes.
+                </div>
+                <div class="acciones">
+                  <span>Cancelar</span><span class="fuerte">Aceptar</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="menos">Dice la URL del servidor, que no le importa a nadie</li>
+            <li class="menos">No se puede deshacer: o cancelás, o se fue</li>
+          </ul>
+        </div>
+
+        <div class="version">
+          <h3><span class="num">1</span>Deshacer · para lo reversible</h3>
+          <p class="desc">
+            <b>Borra y avisa</b>, con 6 segundos para volver atrás. Es lo que
+            corresponde a borrar un movimiento y a vender una inversión: son dos
+            cosas que la aplicación puede reponer.
+          </p>
+          <div class="par">
+            <div class="tema">
+              <div class="toast">
+                <b>Movimiento borrado</b>
+                <button class="accion">Deshacer</button>
+              </div>
+              <div class="reloj"><i></i></div>
+              <p class="pie-nota">
+                Sin preguntar nada. El reloj muestra cuánto queda.
+              </p>
+            </div>
+            <div class="tema oscuro">
+              <div class="toast">
+                <b>Movimiento borrado</b>
+                <button class="accion">Deshacer</button>
+              </div>
+              <div class="reloj"><i></i></div>
+              <p class="pie-nota">
+                Sin preguntar nada. El reloj muestra cuánto queda.
+              </p>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="mas">Cero interrupciones en el caso normal</li>
+            <li class="mas">El error se arregla, no se previene con una pregunta</li>
+            <li class="menos">Si se cierra la aplicación en esos 6 segundos, ya está</li>
+          </ul>
+        </div>
+
+        <div class="version">
+          <h3><span class="num">2</span>Hoja propia · para lo que no se deshace</h3>
+          <p class="desc">
+            Reemplazar un mes consolidado <b>sí</b> se confirma, porque no hay
+            vuelta. Y entonces la pregunta dice <b>qué se pierde, con
+            números</b> — nunca «¿estás seguro?».
+          </p>
+          <div class="par">
+            <div class="tema">
+              <div class="hoja">
+                <div class="hoja-asa"></div>
+                <div class="hoja-cabeza">
+                  <div>
+                    <h4>Reemplazar mayo 2026</h4>
+                    <p>Esto no se puede deshacer.</p>
+                  </div>
+                </div>
+                <div class="hoja-cuerpo">
+                  <div class="kv"><span>Se reemplazan</span><b>63 movimientos</b></div>
+                  <div class="kv"><span>Ingresos guardados</span><b>$1.980.000</b></div>
+                  <div class="kv"><span>Pasan a ser</span><b>$2.140.000</b></div>
+                  <button class="btn peligro">Reemplazar los totales</button>
+                  <button class="btn fantasma">Dejarlo como está</button>
+                </div>
+              </div>
+            </div>
+            <div class="tema oscuro">
+              <div class="hoja">
+                <div class="hoja-asa"></div>
+                <div class="hoja-cabeza">
+                  <div>
+                    <h4>Reemplazar mayo 2026</h4>
+                    <p>Esto no se puede deshacer.</p>
+                  </div>
+                </div>
+                <div class="hoja-cuerpo">
+                  <div class="kv"><span>Se reemplazan</span><b>63 movimientos</b></div>
+                  <div class="kv"><span>Ingresos guardados</span><b>$1.980.000</b></div>
+                  <div class="kv"><span>Pasan a ser</span><b>$2.140.000</b></div>
+                  <button class="btn peligro">Reemplazar los totales</button>
+                  <button class="btn fantasma">Dejarlo como está</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <ul class="balance">
+            <li class="mas">La pregunta trae los datos para contestarla</li>
+            <li class="mas">El botón dice qué hace, no «Aceptar»</li>
+            <li class="menos">Hay que calcular y mostrar esos números</li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- ================================================================ -->
+      <h2>5 · Lo que yo elegiría, si me lo preguntás</h2>
+      <p>
+        <b>Sección 1: la versión 2, con la hoja de la versión 1 adentro.</b> No
+        son excluyentes: las fichas a la vista resuelven el gasto de todos los
+        días en un toque, y «Todas (21)» abre la hoja de la 1, que es la que hay
+        que escribir igual para los otros seis lugares. Así T03 y T04 se
+        resuelven con la misma pieza. Si te parece que ocupa demasiado alto, la
+        1 sola ya es una mejora grande y es la mitad del trabajo.
+      </p>
+      <p>
+        <b>Sección 2: la versión 2</b>, la rejilla en el surco. Es la gramática
+        que ya elegiste para el conmutador, y 31 relieves juntos son mucha
+        sombra.
+      </p>
+      <p>
+        <b>Sección 3: la versión 1.</b> Hoy / Ayer / Otro día. La fecha es el
+        campo que menos se cambia: no merece seis renglones del formulario.
+      </p>
+      <p>
+        <b>Sección 4: las dos</b>, cada una donde corresponde — deshacer para
+        borrar y vender, hoja propia para reemplazar un mes.
+      </p>
+      <div class="nota">
+        <b>Nada de esto está implementado.</b> Es un mockup: los botones no
+        hacen nada, salvo los tres controles nativos del «Ahora», que son
+        nativos de verdad a propósito, para que veas en el teléfono lo que
+        estamos sacando.
+      </div>
+    </div>
+  </body>
+</html>
