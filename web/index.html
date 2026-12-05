@@ -381,7 +381,10 @@
               </span>
             </div>
             <div
-              class="chart-wrap chart-wrap--scroll chart-wrap--dias"
+              <!-- Sin `chart-wrap--scroll`: desde F21-T05 el que se
+                   desplaza es `.chart-plot`, que está adentro, al lado de
+                   la columna fija del eje. -->
+              class="chart-wrap chart-wrap--dias"
               id="grafico-diario"
             ></div>
           </article>

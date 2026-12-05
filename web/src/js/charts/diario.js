@@ -12,9 +12,9 @@
    el eje izquierdo ya cambia de escala para mostrar sólo esa serie, y
    el derecho se quedaba mostrando el ahorro de siempre, sin
    actualizarse — los dos lados dejaban de hablar de lo mismo. Más
-   simple sacarla que tratar de explicarla ahí. Sin ese eje, el margen
-   derecho también se achica (`PR_SIN_LINEA`): no tiene sentido
-   reservarle espacio a un eje que no está. (Hubo un cuarto modo,
+   simple sacarla que tratar de explicarla ahí. (El eje derecho del
+   ahorro se fue del todo en F21-T05: lo reemplazan una guía punteada al
+   nivel de hoy y una sola cifra en la columna fija.) (Hubo un cuarto modo,
    "acumulado", que reemplazaba las barras por áreas acumuladas;
    Gustavo pidió sacarlo — F06-T02, corrección anterior.)
 
@@ -61,65 +61,104 @@ import {
   idUnico,
 } from "./svg.js";
 
-const ANCHO = 760;
-const ALTO = 300;
-/* LOS MARGENES SON LO QUE EL EJE NECESITA Y NI UN PUNTO MAS (F20-T13).
-   Eran 96 de cada lado, y a 560 px de ancho en pantalla eso son 71 px
-   de aire a la izquierda antes de que empiece el dibujo: "el margen
-   izquierdo del gráfico tiene mucho margen" (Gustavo, 2026-11-28).
+/* LA GEOMETRIA ES 1:1 CON LOS PIXELES DE LA PANTALLA (F21-T05).
 
-   El piso es el ancho del texto del eje. La etiqueta más larga es
-   `$0,00M` —seis caracteres— y el texto del eje mide, en unidades del
-   `viewBox`, `--text-axis` por la escala del gráfico: 10,5 × 760/520 ≈
-   15,3, o sea unos 8 de ancho por carácter. Seis caracteres son 48, y
-   con el respiro contra las barras quedan 66. Si algún día las cifras
-   pasan de los miles de millones y la etiqueta crece, esto hay que
-   volver a medirlo: el texto se superpondría con la primera barra. */
-const PL = 66; // margen izquierdo: el eje de valores diarios
-const PR_CON_LINEA = 70; // margen derecho: el eje del ahorro acumulado
-const PR_SIN_LINEA = 24; // sin ese eje, alcanza con un respiro chico
-const PT = 20;
-const PB = 34;
+   Hasta acá el dibujo era un `viewBox` de 760 × 300 estirado a un piso
+   de 900 px de ancho, así que en un teléfono medía 355 px de alto y cada
+   día ocupaba 24. Ahora el `viewBox` del dibujo mide lo que mide en
+   pantalla —`PASO` por día de ancho, `ALTO` de alto—, y el piso de CSS
+   es ese mismo número. Las cuentas de este archivo son, por fin,
+   píxeles.
+
+   LOS CINCO PEDIDOS DE GUSTAVO (2026-12-05), y dónde vive cada uno:
+
+     "lo veo muy alto"              ALTO, de 300 (→355 en pantalla) a 250
+     "los días muy separados"       PASO, de ~24 a 18
+     "que enfoque los últimos días" `enfocarUltimo()`, abajo
+     "el eje pegado al margen
+      y que esté fijo"              `dibujarEje()`: es OTRO `<svg>`, fuera
+                                    del contenedor que se desplaza. Un
+                                    `position: sticky` dentro de un `svg`
+                                    no existe, así que la única forma es
+                                    sacar el eje del dibujo.
+     "el de la derecha no tiene
+      sentido"                      se fue. Lo que lo reemplaza está en
+                                    `lineaDeAhorro()`: la guía punteada al
+                                    nivel de hoy y UNA cifra en la columna
+                                    fija (mockup 16, versión B).
+
+   PASO = 18 NO SE BAJA SIN AGRANDAR ALGO MAS. A 18 px, el «31» del eje
+   ocupa unos 12 y entra con 6 de aire. Si alguna vez falta ancho, se
+   agranda el paso y se desplaza más: **nunca se saltea un día**. Un día
+   sin su número es una barra sin referencia, y eso ya se probó y se
+   rechazó dos veces (F06-T02, F20-T22 y de nuevo en el mockup de esta
+   tarea: "no podés omitir días, cada día tiene que tener su barra
+   arriba"). */
+const PASO = 18;
+const ALTO = 250;
+/** El ancho de la columna del eje, que es un `<svg>` aparte. Es lo que
+ * mide la etiqueta más larga —`$0,00M`, seis caracteres de ~6 px— más el
+ * respiro contra el dibujo. */
+const EJE = 46;
+const PT = 16;
+const PB = 30;
+
+/** El ancho del dibujo para `n` días. No depende del modo: ya no hay eje
+ * derecho que reservar. */
+function anchoDe(n) {
+  return n * PASO;
+}
 
 export const MODOS = Object.freeze(["ambos", "egresos", "ingresos"]);
 
-/** La línea de ahorro acumulado, su área de relleno y su eje derecho.
- * Sólo se llama en modo "ambos" (F06-T02, corrección): en "ingresos"
- * o "egresos" el eje izquierdo cambia de escala para esa serie sola,
- * y el derecho se quedaba mostrando el ahorro sin relación con lo que
- * se estaba mirando. */
+/* LA LINEA DE AHORRO, SIN EJE PROPIO (F21-T05, mockup 16 versión B).
+
+   Tenía su propio eje de cinco cifras pegado al borde derecho. Se fue:
+   "los detalles que están en la derecha ya casi carecerían de sentido"
+   (Gustavo, 2026-12-05). Lo que lo reemplaza son tres cosas:
+
+     · una guía punteada al nivel del ahorro de HOY, que cruza el dibujo;
+     · UNA cifra —la de hoy— en la columna fija del eje, a esa misma
+       altura y en el color del ahorro;
+     · el punto del último día, con su pulso.
+
+   Alcanza porque la pregunta que se le hace a esta línea es "¿cómo
+   viene el mes?", no "¿cuánto había el día 12?" — para eso está la
+   lectura táctil, que da el valor exacto de cualquier día.
+
+   Sólo se llama en modo "ambos" (F06-T02): en "ingresos" o "egresos" el
+   eje de las barras cambia de escala para esa serie sola, y la línea
+   quedaría mostrando el ahorro sin relación con lo que se mira. */
 function lineaDeAhorro(serie, iw, ih) {
   const n = serie.length;
   const eje = ejeConCero(serie, { y: PT, alto: ih });
   const y = eje.yDe;
-  const x = (i) => PL + (iw * (i + 0.5)) / n;
+  const x = (i) => (iw * (i + 0.5)) / n;
 
   const trazo = serie.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
   const base = (PT + ih).toFixed(1);
   const area = `${trazo} L${x(n - 1).toFixed(1)} ${base} L${x(0).toFixed(1)} ${base} Z`;
   const ultimo = serie[n - 1];
+  const yUltimo = y(ultimo);
 
   // Línea de cero punteada sólo si el ahorro llegó a ser negativo
   // (Técnico §14.1): con el piso en cero, dibujarla sería repetir el
   // borde inferior del gráfico sin decir nada nuevo.
   const lineaCero =
     eje.ymin < 0
-      ? `<line x1="${PL}" y1="${y(0).toFixed(1)}" x2="${(PL + iw).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--color-ink-4)" stroke-width="1" stroke-dasharray="3 4" opacity=".6"/>`
+      ? `<line x1="0" y1="${y(0).toFixed(1)}" x2="${iw.toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--color-ink-4)" stroke-width="1" stroke-dasharray="3 4" opacity=".6"/>`
       : "";
 
-  let ejeDerecho = "";
-  for (let i = 0; i <= 4; i++) {
-    const v = eje.ymin + (eje.rango * i) / 4;
-    ejeDerecho += `<text class="axis-v" x="${(PL + iw + 9).toFixed(1)}" y="${(y(v) + 3.4).toFixed(1)}" fill="var(--color-sav)" opacity=".8">${fmtK(v)}</text>`;
-  }
-  // Sin rótulo "AHORRO" arriba del eje derecho: la leyenda de la
-  // tarjeta ya nombra la serie con su trazo al lado, y acá, con el
-  // dibujo entrando entero en la pantalla, la palabra no tiene dónde
-  // caer — salía cortada contra el borde (F20-T02).
+  /* La guía al nivel de hoy. Va DEBAJO de la línea y de las barras en
+     el orden de dibujo, así que no le tapa nada a nadie. */
+  const guia =
+    `<line class="guia-ahorro" x1="0" y1="${yUltimo.toFixed(1)}" ` +
+    `x2="${iw.toFixed(1)}" y2="${yUltimo.toFixed(1)}" stroke="var(--color-sav)" ` +
+    'stroke-width="1" stroke-dasharray="3 4" opacity=".45"/>';
 
   const idArea = idUnico("da");
 
-  return (
+  const svg =
     "<defs>" +
     `<linearGradient id="${idArea}" x1="0" y1="0" x2="0" y2="1">` +
     `<stop offset="0" stop-color="var(--color-sav)" stop-opacity=".32"/>` +
@@ -127,15 +166,27 @@ function lineaDeAhorro(serie, iw, ih) {
     "</linearGradient>" +
     "</defs>" +
     lineaCero +
+    guia +
     `<path class="areafill" d="${area}" fill="url(#${idArea})"/>` +
     `<path class="lineseries" d="${trazo}" stroke="var(--color-sav)" stroke-width="2.7"/>` +
-    // El punto y la etiqueta quedan en el último día de la serie: hoy,
-    // cuando se mira el mes actual. Es lo que distingue el día de hoy
-    // en el gráfico (criterio de aceptación de la tarea).
-    `<circle class="areafill punto-brillante" cx="${x(n - 1).toFixed(1)}" cy="${y(ultimo).toFixed(1)}" r="4.6" fill="var(--color-sav)" stroke="var(--color-bg-1)" stroke-width="2"/>` +
-    `<text class="axis-v" x="${(x(n - 1) - 7).toFixed(1)}" y="${(y(ultimo) - 13).toFixed(1)}" text-anchor="end" font-weight="700" fill="var(--color-sav)">${fmtK(ultimo)}</text>` +
-    ejeDerecho
-  );
+    /* EL PULSO DEL PUNTO (Gustavo, 2026-12-05: "como si fuese un pulso
+       o una especie de radar, muy suave y muy leve y muy poquito... como
+       para que se entienda que el punto está ahí"). Es un círculo que
+       crece de 4,6 a 11 px y se apaga, nada más: ni un anillo que queda
+       ni varias ondas. La animación vive en `components.css` y
+       `prefers-reduced-motion` la anula con todas las demás (regla 6 de
+       la skill), así que el punto se queda quieto para quien lo pida.
+
+       Va ANTES del punto en el orden de dibujo: el pulso sale de abajo
+       del punto, no encima. */
+    `<circle class="pulso-ahorro" cx="${x(n - 1).toFixed(1)}" cy="${yUltimo.toFixed(1)}" r="4.6" fill="var(--color-sav)"/>` +
+    // El punto queda en el último día de la serie: hoy, cuando se mira
+    // el mes actual. Es lo que distingue el día de hoy en el gráfico.
+    `<circle class="areafill punto-brillante" cx="${x(n - 1).toFixed(1)}" cy="${yUltimo.toFixed(1)}" r="4.6" fill="var(--color-sav)" stroke="var(--color-bg-1)" stroke-width="2"/>`;
+
+  // La cifra NO va acá: va en la columna fija, que es otro `<svg>`. Por
+  // eso se devuelve su altura junto con el dibujo.
+  return { svg, y: yUltimo, valor: ultimo };
 }
 
 /** Barras de ingresos y/o egresos, según el modo — con un degradé
@@ -191,7 +242,7 @@ function barras(daily, iw, ih, modo) {
   salida += "</defs>";
 
   for (let i = 0; i < n; i++) {
-    const cx = PL + slot * i + slot / 2;
+    const cx = slot * i + slot / 2;
     const hayIngreso = mostrarIngreso && ingresos[i] > 0;
     const hayEgreso = mostrarEgreso && egresos[i] > 0;
 
@@ -207,54 +258,84 @@ function barras(daily, iw, ih, modo) {
   return { svg: salida, maximo };
 }
 
-/** El ancho dibujable según el modo: con línea de ahorro ("ambos")
- * reserva su eje derecho, sin ella alcanza con un respiro chico.
- * Una sola función para que `dibujar()` y `geometriaDeDias()` —la
- * lectura táctil, F06-T09— nunca puedan desalinearse entre sí. */
-function anchoDibujable(modo) {
-  return ANCHO - PL - (modo === "ambos" ? PR_CON_LINEA : PR_SIN_LINEA);
-}
-
 /**
- * El gráfico diario completo: barras más, sólo en "ambos", la línea
- * de ahorro con su eje; y el eje de días abajo.
+ * El gráfico diario: la columna fija del eje y, al lado, el dibujo que
+ * se desplaza. Devuelve los DOS, porque son dos `<svg>` hermanos: el
+ * eje tiene que quedar afuera del contenedor con scroll para no irse de
+ * la pantalla, y eso no se puede hacer desde adentro de un `svg`.
  *
  * @param {object} daily el campo `daily` de `GET /api/dashboard`
  * @param {"ambos"|"egresos"|"ingresos"} modo
  */
 export function dibujar(daily, modo = "ambos") {
-  const mostrarLinea = modo === "ambos";
-  const iw = anchoDibujable(modo);
+  const n = daily.income.length;
+  const iw = anchoDe(n);
   const ih = ALTO - PT - PB;
   const dias = daily.income.map((_, i) => String(i + 1));
 
   const cuerpo = barras(daily, iw, ih, modo);
-  const linea = mostrarLinea ? lineaDeAhorro(daily.saving_cumulative.map(toNum), iw, ih) : "";
+  const ahorro =
+    modo === "ambos" ? lineaDeAhorro(daily.saving_cumulative.map(toNum), iw, ih) : null;
 
-  return (
-    etiquetaSvg(ANCHO, ALTO) +
-    grilla({ x: PL, y: PT, ancho: iw, alto: ih, maximo: cuerpo.maximo }) +
+  /* LA COLUMNA FIJA. Dibuja la MISMA escala que la grilla del dibujo de
+     al lado —`cuerpo.maximo`, el mismo número— pero sin la grilla: las
+     líneas van en el dibujo, que es por donde tienen que correr.
+     `grilla()` pone la etiqueta a 7 px a la izquierda de su `x`, así que
+     la `x` es el ancho de la columna menos el respiro. */
+  const eje =
+    `<svg class="eje-grafico" viewBox="0 0 ${EJE} ${ALTO}" width="${EJE}" height="${ALTO}" ` +
+    `style="--escala-grafico:1" aria-hidden="true">` +
+    grilla({ x: EJE - 5, y: PT, ancho: 0, alto: ih, maximo: cuerpo.maximo }) +
+    (ahorro
+      ? `<text class="axis-v" x="${EJE - 12}" y="${(ahorro.y + 3.2).toFixed(1)}" ` +
+        `text-anchor="end" font-weight="700" fill="var(--color-sav)">${fmtK(ahorro.valor)}</text>`
+      : "") +
+    "</svg>";
+
+  const dibujo =
+    etiquetaSvg(iw, ALTO) +
+    grilla({ x: 0, y: PT, ancho: iw, alto: ih, maximo: cuerpo.maximo, formatear: () => "" }) +
+    (ahorro?.svg ?? "") +
     cuerpo.svg +
-    linea +
-    // TODOS LOS DIAS, SIEMPRE (Gustavo, F06-T02 y de vuelta en
-    // F20-T22: "quiero que aparezcan todos los días, no quiero que
-    // salte de 1 a 5 a 9").
-    //
-    // El salteado existía porque en F20-T02 el gráfico había perdido
-    // su scroll lateral y un mes entero daba 7 px por día: los
-    // números se pisaban. Con el scroll de vuelta (F20-T07) el que
-    // decide si los 31 caben es el PISO DE ANCHO del contenedor,
-    // `.chart-wrap--dias` en `components.css`, que se subió a 900 px
-    // justo para esto. Si alguien baja ese piso, los días vuelven a
-    // amontonarse acá — están atados.
+    // TODOS LOS DIAS, SIEMPRE (Gustavo, F06-T02, F20-T22 y otra vez en
+    // F21-T05: "no podés omitir días"). Lo que decide si los 31 caben es
+    // `PASO`, no este salto: con 18 px entran los dos dígitos.
     ejeDeCategorias(dias, {
-      x: PL,
+      x: 0,
       ancho: iw,
       y: PT + ih + 18,
       centradoEnSlot: true,
       todas: true,
     }) +
-    "</svg>"
+    "</svg>";
+
+  /* `--ancho-dibujo` es el piso de ancho del dibujo, y tiene que salir
+     de acá: es `PASO` por día, la misma cuenta que usan las barras y el
+     eje. En el CSS sería un número suelto que habría que acordarse de
+     cambiar dos veces. Por debajo de eso el contenedor se desplaza; por
+     encima, el dibujo crece y `ajustarEscala()` le arregla el texto. */
+  return eje + `<div class="chart-plot" style="--ancho-dibujo:${iw}px">${dibujo}</div>`;
+}
+
+/* ARRANCA MOSTRANDO EL FINAL (Gustavo, 2026-12-05: "que siempre esté
+   enfocando los últimos días... lo último que está cargado").
+
+   Se llama después de escribir el HTML. No pisa la posición si la
+   persona ya movió el gráfico a mano: un repintado por cambiar de modo
+   no tiene por qué devolverla al borde. */
+export function enfocarUltimo(caja) {
+  const plot = caja?.querySelector?.(".chart-plot");
+  if (!plot) return;
+  if (plot.dataset.movido === "si") return;
+  plot.scrollLeft = plot.scrollWidth;
+  plot.addEventListener(
+    "scroll",
+    () => {
+      // Al borde derecho no cuenta como "movido": es donde lo dejamos.
+      const alFinal = plot.scrollLeft + plot.clientWidth >= plot.scrollWidth - 2;
+      if (!alFinal) plot.dataset.movido = "si";
+    },
+    { passive: true },
   );
 }
 
@@ -301,21 +382,26 @@ const UMBRAL_MOVIMIENTO = 10; // px de tolerancia antes de esos 350ms
  * conversión inversa, de una X del `<svg>` al día más cercano.
  *
  * Separada de `dibujar()` a propósito: la una dibuja, la otra ubica,
- * y las dos comparten `anchoDibujable()` para no poder desalinearse.
+ * y las dos comparten `anchoDe()` para no poder desalinearse.
+ *
+ * `PL` quedó en 0 desde F21-T05: el eje de valores es otro `<svg>`, así
+ * que el dibujo arranca en su propio borde y no hay margen que
+ * descontar. Se sigue devolviendo porque la lectura táctil lo usa para
+ * ubicar su etiqueta.
  *
  * @param {number} n cantidad de días (`daily.income.length`)
- * @param {"ambos"|"egresos"|"ingresos"} modo
+ * @param {"ambos"|"egresos"|"ingresos"} _modo
  */
-export function geometriaDeDias(n, modo = "ambos") {
-  const iw = anchoDibujable(modo);
+export function geometriaDeDias(n, _modo = "ambos") {
+  const iw = anchoDe(n);
   const slot = iw / n;
   return {
-    PL,
+    PL: 0,
     PT,
     alto: ALTO - PT - PB,
-    ancho: ANCHO,
-    x: (i) => PL + slot * i + slot / 2,
-    indiceDesdeX: (xSvg) => Math.min(n - 1, Math.max(0, Math.floor((xSvg - PL) / slot))),
+    ancho: iw,
+    x: (i) => slot * i + slot / 2,
+    indiceDesdeX: (xSvg) => Math.min(n - 1, Math.max(0, Math.floor(xSvg / slot))),
   };
 }
 

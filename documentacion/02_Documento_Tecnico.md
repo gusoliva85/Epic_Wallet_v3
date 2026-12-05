@@ -1507,7 +1507,9 @@ Cinco gráficos, todos en SVG generado por JavaScript, con `viewBox` para escala
 
 ### 14.1 Gráfico diario — barras con línea de ahorro
 
-El principal del dashboard y el único con **doble eje**. Implementa la sección 13 del general más el cambio pedido sobre el mockup.
+> **DESDE F21-T05 ESTO YA NO ES ASÍ.** El eje derecho del ahorro se fue y la geometría pasó a ser **1:1 con los píxeles** de la pantalla: `PASO = 18` px por día y `ALTO = 250`, en lugar de un `viewBox` de 760 × 300 estirado a un piso de 900 px —que en un teléfono daba 355 px de alto—. El eje de valores es **otro `<svg>` de 46 px** que vive al lado del contenedor con scroll (`.chart-plot`), porque `position: sticky` no existe dentro de un `svg`: así las cifras **no se van de la pantalla** al arrastrar el mes. El nivel del ahorro lo dicen una guía punteada a la altura de hoy y **una sola** cifra en esa columna fija, y el punto del último día late (`.pulso-ahorro`). El ancho tampoco depende del modo, así que al cambiar de modo las barras no se corren. Lo de abajo queda como registro de por qué existió el doble eje.
+
+El principal del dashboard. Tuvo **doble eje** hasta F21-T05. Implementa la sección 13 del general más el cambio pedido sobre el mockup.
 
 ```text
 Eje X        días del mes (1…día actual)

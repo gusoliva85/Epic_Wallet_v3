@@ -3216,8 +3216,92 @@ select.inp {
    archivo decidía. Y acá no se libera en ningún ancho: el piso es un
    piso, así que en una tarjeta más ancha que 900 el dibujo crece solo
    y no se desplaza. */
-.chart-wrap.chart-wrap--scroll.chart-wrap--dias svg {
-  min-width: 900px;
+/* EL DIARIO YA NO SE DESPLAZA DESDE EL CONTENEDOR (F21-T05). Su eje de
+   valores es un `<svg>` aparte que tiene que quedarse QUIETO, y eso no
+   se puede desde adentro de un contenedor con scroll: lo que se desplaza
+   es `.chart-plot`, que vive al lado de la columna del eje.
+
+   El piso de 900 px se fue con el `viewBox` de 760 × 300: ahora el
+   dibujo mide lo que mide en pantalla —18 px por día— y el piso es ese
+   mismo número, que lo pone el `width` del `<svg>` desde el JavaScript.
+   Si alguien vuelve a poner acá un `min-width`, el eje se desalinea del
+   dibujo, porque los dos usan la misma escala pero no el mismo ancho. */
+.chart-wrap--dias {
+  display: flex;
+  align-items: flex-start;
+  overflow-x: hidden;
+}
+
+/* La columna fija: pegada al margen izquierdo del bloque y afuera del
+   área que se desplaza. `position: sticky` no existe dentro de un `svg`,
+   así que la única forma de que las cifras no se vayan de la pantalla es
+   que estén en otro `svg`. */
+.eje-grafico {
+  display: block;
+  flex: none;
+  /* EL ANCHO VA ACA Y NO SOLO EN EL ATRIBUTO: más abajo hay un
+     `.chart-wrap svg { width: 100% }` que le gana a cualquier atributo
+     `width`, y con 100% la columna del eje se comía el gráfico entero.
+     Son los mismos 46 px que `EJE` en `charts/diario.js`: si uno cambia,
+     cambian los dos, porque el eje y el dibujo comparten escala pero no
+     ancho. */
+  width: 46px;
+  height: auto;
+}
+
+.chart-plot {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  /* El vertical nunca: el dibujo entra justo de alto y el eje de días
+     queda a 2 px del borde, así que `auto` dejaba desplazarlo en vertical
+     y sacar el eje de su lugar. */
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  /* Los dos ejes: con el `pan-y` que `.app` pide para los gestos, el
+     gráfico no se podía arrastrar de costado en el teléfono. */
+  touch-action: pan-x pan-y;
+}
+
+.chart-plot > svg {
+  display: block;
+  /* El piso lo pone `--ancho-dibujo`, que escribe `charts/diario.js`:
+     `PASO` por día. Sin él, el `width: 100%` de abajo encoge el dibujo al
+     ancho de la tarjeta y los 31 días se amontonan — que es justo lo que
+     el scroll viene a evitar. En una tarjeta más ancha que eso, crece. */
+  min-width: var(--ancho-dibujo, 0);
+}
+
+/* EL PULSO DEL PUNTO DE HOY · F21-T05
+   «Como si fuese un pulso o una especie de radar, muy suave y muy leve y
+   muy poquito... como para que se entienda que el punto está ahí»
+   (Gustavo, 2026-12-05). Un círculo que crece de 4,6 a 11 px y se apaga:
+   ni un anillo que queda, ni varias ondas a la vez. La opacidad arranca
+   en 0,35 y no en 1 — es una señal, no un destello.
+
+   `transform-box: fill-box` + `transform-origin: center` son
+   obligatorios en SVG: sin eso el `scale` se calcula desde el origen del
+   `viewBox` y el círculo se va caminando hacia la derecha mientras
+   crece. */
+.pulso-ahorro {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulsoAhorro 2.6s var(--ease) infinite;
+}
+
+@keyframes pulsoAhorro {
+  0% {
+    transform: scale(1);
+    opacity: 0.35;
+  }
+  70% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
 }
 
 .chart-wrap svg {

@@ -59,6 +59,7 @@ import {
   dibujar as dibujarGraficoDiario,
   MODOS as MODOS_DIARIO,
   conectarLectura,
+  enfocarUltimo as enfocarUltimoDia,
 } from "./charts/diario.js";
 
 const $ = (id) => document.getElementById(id);
@@ -173,11 +174,17 @@ function pintarGrafico() {
   }
 
   caja.innerHTML = dibujarGraficoDiario(dashboard.daily, modoDiario);
+  // Desde F21-T05 el gráfico son DOS `<svg>`: la columna fija del eje y
+  // el dibujo que se desplaza. La lectura táctil va en el segundo —
+  // `querySelector("svg")` a secas devolvía el eje.
+  const dibujo = caja.querySelector(".chart-plot svg");
   // La lectura táctil (F06-T09) se conecta de nuevo en cada pintada:
-  // el `<svg>` de arriba es nuevo cada vez (cambió el modo, el mes, o
-  // se reintentó), así que no hay un `<svg>` viejo del que desprender
+  // el `<svg>` es nuevo cada vez (cambió el modo, el mes, o se
+  // reintentó), así que no hay un `<svg>` viejo del que desprender
   // oyentes.
-  conectarLectura(caja.querySelector("svg"), dashboard.daily, modoDiario);
+  conectarLectura(dibujo, dashboard.daily, modoDiario);
+  // Y arranca mostrando el último día cargado, no el 1.
+  enfocarUltimoDia(caja);
 }
 
 function conectarModoDiario() {

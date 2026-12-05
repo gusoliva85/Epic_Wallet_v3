@@ -721,11 +721,17 @@ Nueve lugares usaban controles del sistema operativo. Ya no. Lo que entra en su 
 
 ## 9 · Gráficos
 
+> **Un eje que se desplaza con el dibujo no es un eje.** Si un gráfico hace scroll de costado —el diario, los dos de Historial—, su eje de valores va en un **`<svg>` aparte**, al lado del contenedor que se desplaza, nunca adentro: `position: sticky` no existe dentro de un `svg`, así que es la única forma. Los dos comparten la escala y el alto, y no el ancho. Y si un gráfico se desplaza, **arranca mostrando el final** —lo último cargado—, no el principio. Las dos cosas salieron de F21-T05.
+>
+> **Y nunca se saltea una categoría del eje.** Si no entran todas, lo que falta es ancho: se agranda el paso y se desplaza más. Un día sin su número es una barra sin referencia, y eso ya se rechazó tres veces (F06-T02, F20-T22, F21-T05).
+
 SVG generado por JavaScript, `viewBox` para escalar, colores por **variable CSS** (`fill="var(--inc)"`) para heredar el tema sin redibujar. Ningún gráfico tiene sentido sin su pie de cifras.
 
 ### El gráfico diario — el más importante
 
-Barras de ingresos y egresos por día **más la línea del ahorro acumulado del mes**, con **doble eje**:
+> **DESDE F21-T05 ESTO YA NO ES ASÍ.** El eje derecho del ahorro se fue y la geometría pasó a ser **1:1 con los píxeles** de la pantalla: `PASO = 18` px por día y `ALTO = 250`, en lugar de un `viewBox` de 760 × 300 estirado a un piso de 900 px —que en un teléfono daba 355 px de alto—. El eje de valores es **otro `<svg>` de 46 px** que vive al lado del contenedor con scroll (`.chart-plot`), porque `position: sticky` no existe dentro de un `svg`: así las cifras **no se van de la pantalla** al arrastrar el mes. El nivel del ahorro lo dicen una guía punteada a la altura de hoy y **una sola** cifra en esa columna fija, y el punto del último día late (`.pulso-ahorro`). El ancho tampoco depende del modo, así que al cambiar de modo las barras no se corren. Lo de abajo queda como registro de por qué existió el doble eje.
+
+Barras de ingresos y egresos por día **más la línea del ahorro acumulado del mes**. Tuvo **doble eje** hasta F21-T05:
 
 ```text
 Eje X        días del mes (1…día actual)
