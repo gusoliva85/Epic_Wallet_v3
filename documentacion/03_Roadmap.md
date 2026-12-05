@@ -730,7 +730,10 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   - **V1 · un eje fijo y el ahorro sin eje.** Exactamente lo pedido; la línea se ve subir pero no cuánto.
   - **V2 · dos dibujos apilados, cada uno con su eje fijo.** Lo que ya decía el (1) de esta tarea. Nada se repite y nada pierde su escala; cuesta unos 4 px de alto.
   - **V3 · dos ejes fijos, uno de cada lado.** El dibujo de hoy, con los dos ejes afuera del scroll: ninguno se va nunca, así que ninguno se repite. Cuesta 48 px de ancho visible.
-  **Esperando que elija**; nada se implementa antes.
+  **Eligió la V1** —un eje fijo y el ahorro sin eje— con dos cosas a corregir, el 2026-12-05:
+  - **El mockup salteaba días.** El eje iba 1, 3, 5… 27, 29, 31. Las 31 barras estaban dibujadas, pero la mitad no tenía su número debajo. «No podés omitir días, cada día tiene que tener su barra arriba, no puede estar en cualquier lugar.» **Regla:** si alguna vez falta ancho, se agranda el paso y se desplaza más — **nunca se saltea un día**, porque un día sin su número es una barra sin referencia. A 18 px, «31» ocupa unos 12 y entra con 6 px de aire.
+  - **No quedó claro qué significa «sin eje».** La línea del ahorro, en la V1, no tiene ningún número en ninguna parte: no es que el eje se corra con el scroll, es que no está. Lo que falta decidir es **dónde va ese número**, y eso es lo único que separa a las tres versiones de la segunda vuelta (`16_Mockup_Grafico_Del_Inicio_v2.html`): **A** pegado al punto del último día, adentro del dibujo; **B** igual que A más una guía punteada al nivel de hoy, con la cifra en la columna fija de la izquierda; **C** el número en la leyenda, arriba del dibujo, y la línea sólo como forma.
+  **Esperando que elija entre A, B y C**; nada se implementa antes.
   **De paso:** los dos gráficos de Historial arrastran de costado con seis y doce columnas y un piso de 560 px. Seis columnas entran en un teléfono: bajar ese piso y mirarlo.
   **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en Inicio, en los dos temas. El mes entero se ve **sin arrastrar nada**, por semanas, y «Por día» abre el detalle. Ningún dibujo tiene dos escalas; la línea del ahorro está en los tres modos y su banda se lee contra los mismos días que las barras. Tocar una semana o un día sigue mostrando su valor.
   **Respaldo:** no toca la base ni los datos — frontend.
