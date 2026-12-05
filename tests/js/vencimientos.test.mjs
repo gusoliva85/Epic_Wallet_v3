@@ -279,6 +279,53 @@ describe("la lista de ítems", () => {
     );
   });
 
+  test("el aviso ofrece CINCO valores, siempre en una línea", async () => {
+    /* Cinco y no seis: la rejilla de cinco columnas reparte el ancho del
+       panel y la línea no se puede partir. Con «10 días» se iba al
+       renglón siguiente en un teléfono (Gustavo, 2026-12-05). */
+    const dom = montar();
+    await cargarConDobles();
+    await asentar();
+    const doc = dom.window.document;
+
+    doc
+      .querySelector('[data-item="1"] [data-abrir="aviso"]')
+      .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    await asentar();
+
+    const valores = [...doc.querySelectorAll('[data-item="1"] .pildoras button')].map((b) =>
+      Number(b.dataset.valor),
+    );
+    assert.deepEqual(valores, [1, 2, 3, 5, 7]);
+  });
+
+  test("un aviso guardado fuera de la lista reemplaza al último, no se agrega", async () => {
+    /* La lista ofreció «10 días» hasta hoy y la base acepta de 0 a 30,
+       así que puede haber vencimientos con un valor que ya no está. Ese
+       valor tiene que seguir viéndose elegido —nunca se esconde lo que
+       la persona puso— y las píldoras tienen que seguir siendo cinco. */
+    globalThis.__espia.apiGet = () =>
+      Promise.resolve([{ ...ITEMS[0], notice_days: 10 }]);
+    const dom = montar();
+    await cargarConDobles();
+    await asentar();
+    const doc = dom.window.document;
+
+    doc
+      .querySelector('[data-item="1"] [data-abrir="aviso"]')
+      .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    await asentar();
+
+    const valores = [...doc.querySelectorAll('[data-item="1"] .pildoras button')].map((b) =>
+      Number(b.dataset.valor),
+    );
+    assert.deepEqual(valores, [1, 2, 3, 5, 10]);
+    assert.equal(
+      doc.querySelector('[data-item="1"] .pildoras button.solid').dataset.valor,
+      "10",
+    );
+  });
+
   test("un solo panel abierto en toda la sección, y el mismo valor lo cierra", async () => {
     /* Dos calendarios abiertos juntos es la mitad del problema que esto
        viene a arreglar, y vale igual para el aviso: el panel es uno. */

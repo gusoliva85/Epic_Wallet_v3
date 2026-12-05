@@ -2976,14 +2976,24 @@
    cuando el ancho de la tarjeta no alcanzaba. Se fue con ellas, y mejor:
    esconderle opciones a alguien que abrió la lista justamente para
    elegir es lo contrario de lo que hay que hacer. */
+/* CINCO COLUMNAS IGUALES, UNA SOLA LÍNEA. No es una fila que envuelve
+   cuando no entra: es una rejilla de cinco, así que las píldoras se
+   reparten el ancho del panel y la línea no se puede partir. Con seis
+   valores, «10 días» se iba al renglón siguiente; por eso son cinco y la
+   lista termina en 7 (Gustavo, 2026-12-05). Agregar un sexto valor es
+   cambiar las dos cosas a la vez, acá y en `AVISOS`. */
 .pildoras {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
   gap: 6px;
 }
 
+/* El relleno horizontal lo da la columna, no el texto: con `padding`
+   lateral las cinco piezas medirían distinto según la palabra y la
+   rejilla dejaría de verse pareja. */
 .pildoras .chip {
-  padding: 7px 9px;
+  padding: 7px 2px;
+  min-width: 0;
 }
 
 /* ---- la red de seguridad ----

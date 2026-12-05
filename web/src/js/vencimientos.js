@@ -39,8 +39,25 @@ const $ = (id) => document.getElementById(id);
 
 /* Los días que se ofrecen como aviso. No es 1..30 en un selector de
    treinta posiciones: los valores útiles son pocos y un selector corto
-   se usa de un toque. */
-const AVISOS = [1, 2, 3, 5, 7, 10];
+   se usa de un toque.
+
+   SON CINCO Y NO SEIS, Y ESO ES UNA MEDIDA, no un gusto: las cinco
+   píldoras se reparten el ancho del panel en partes iguales y entran en
+   UNA línea en un teléfono de 390 px. Con seis, «10 días» se iba al
+   renglón siguiente. «Yo quiero que sea solamente 5 opciones, hasta 7
+   días, más de eso no, y que esté hecho en una misma línea» (Gustavo,
+   2026-12-05). Si alguna vez se agrega un valor, se saca otro. */
+const AVISOS = [1, 2, 3, 5, 7];
+
+/* Qué píldoras se muestran para un vencimiento. Normalmente las cinco;
+   si el valor guardado no es ninguna de ellas —la lista tuvo un «10
+   días» hasta hoy, y la base acepta de 0 a 30—, ese valor reemplaza a la
+   última en lugar de agregarse. Son siempre cinco, así que la línea no
+   se parte, y nunca se esconde el valor que la persona tiene puesto. */
+function opcionesDeAviso(valor) {
+  if (AVISOS.includes(valor)) return AVISOS;
+  return [...AVISOS.slice(0, AVISOS.length - 1), valor].sort((a, b) => a - b);
+}
 
 /* El texto de cada estado. El color no es lo único que dice la
    gravedad (skill §8): cada estado tiene su frase y su píldora. */
@@ -256,7 +273,7 @@ function filaDeItem(item) {
     panel =
       `<div class="venc-panel" id="${idPanel}">` +
       `<div class="pildoras" role="group" aria-label="Avisame antes de ${esc(item.name)}">` +
-      AVISOS.map(
+      opcionesDeAviso(item.notice_days).map(
         (d) =>
           `<button class="chip${d === item.notice_days ? " solid" : ""}" type="button" ` +
           `data-aviso="${item.category_id}" data-valor="${d}" ` +
