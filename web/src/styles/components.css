@@ -3232,29 +3232,37 @@ select.inp {
   overflow-x: hidden;
 }
 
-/* La columna fija: pegada al margen izquierdo del bloque y afuera del
-   área que se desplaza. `position: sticky` no existe dentro de un `svg`,
-   así que la única forma de que las cifras no se vayan de la pantalla es
-   que estén en otro `svg`. */
-.eje-grafico {
+/* LAS DOS PIEZAS LLEVAN SU ALTO ESCRITO, Y NO ES OPCIONAL.
+
+   Más abajo hay un `.chart-wrap svg { width: 100%; height: auto }`, que
+   es lo que necesitan los otros gráficos. Con `height: auto` el alto de
+   un `svg` sale de su relación de aspecto: con el `viewBox` de 46 × 250
+   de la columna del eje, 250 px de ancho dan **1.350 px de alto**. Eso
+   fue exactamente lo que se publicó roto en F21-T05 — el eje ocupando la
+   pantalla entera y el dibujo aplastado contra el borde derecho
+   (Gustavo, con la captura).
+
+   Los dos selectores llevan DOS clases a propósito: con una sola
+   empatan en especificidad con `.chart-wrap svg` y gana el orden del
+   archivo, que es justo lo que no hay que dejar librado al azar.
+
+   El alto sale de `--alto-grafico`, que escribe `charts/diario.js` con
+   la misma constante con la que dibuja. Repetir el número acá sería
+   poder cambiar uno y no el otro, y entonces las cifras del eje
+   apuntarían a una grilla que no es la suya. */
+.chart-wrap--dias .eje-grafico {
   display: block;
   flex: none;
-  /* EL ANCHO VA ACA Y NO SOLO EN EL ATRIBUTO: más abajo hay un
-     `.chart-wrap svg { width: 100% }` que le gana a cualquier atributo
-     `width`, y con 100% la columna del eje se comía el gráfico entero.
-     Son los mismos 46 px que `EJE` en `charts/diario.js`: si uno cambia,
-     cambian los dos, porque el eje y el dibujo comparten escala pero no
-     ancho. */
-  width: 46px;
-  height: auto;
+  width: var(--ancho-eje, 46px);
+  height: var(--alto-grafico, 250px);
 }
 
-.chart-plot {
+.chart-wrap--dias .chart-plot {
   flex: 1 1 auto;
   min-width: 0;
   overflow-x: auto;
   /* El vertical nunca: el dibujo entra justo de alto y el eje de días
-     queda a 2 px del borde, así que `auto` dejaba desplazarlo en vertical
+     queda contra el borde, así que `auto` dejaba desplazarlo en vertical
      y sacar el eje de su lugar. */
   overflow-y: hidden;
   scrollbar-width: thin;
@@ -3263,12 +3271,15 @@ select.inp {
   touch-action: pan-x pan-y;
 }
 
-.chart-plot > svg {
+.chart-wrap--dias .chart-plot > svg {
   display: block;
-  /* El piso lo pone `--ancho-dibujo`, que escribe `charts/diario.js`:
-     `PASO` por día. Sin él, el `width: 100%` de abajo encoge el dibujo al
-     ancho de la tarjeta y los 31 días se amontonan — que es justo lo que
-     el scroll viene a evitar. En una tarjeta más ancha que eso, crece. */
+  height: var(--alto-grafico, 250px);
+  /* El piso lo pone `--ancho-dibujo`: `PASO` por día. Sin él, el
+     `width: 100%` encoge el dibujo al ancho de la tarjeta y los 31 días
+     se amontonan, que es lo que el scroll viene a evitar. En una tarjeta
+     más ancha —o en un mes recién empezado, con pocos días— el dibujo
+     crece y los días se separan; por eso el `viewBox` del dibujo lleva
+     `preserveAspectRatio="none"` y el alto no cambia. */
   min-width: var(--ancho-dibujo, 0);
 }
 

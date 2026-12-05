@@ -49,12 +49,11 @@
    se vería mal. Quien llama conecta la lectura una vez por cada
    `<svg>` nuevo (`dashboard.js`, después de pintar el gráfico). */
 
-import { toNum, fmtK } from "../format.js";
+import { esc, toNum, fmtK } from "../format.js";
 import {
   escalaRedonda,
   alturaDeBarra,
   trazoBarraRedondeada,
-  etiquetaSvg,
   grilla,
   ejeDeCategorias,
   ejeConCero,
@@ -278,22 +277,58 @@ export function dibujar(daily, modo = "ambos") {
     modo === "ambos" ? lineaDeAhorro(daily.saving_cumulative.map(toNum), iw, ih) : null;
 
   /* LA COLUMNA FIJA. Dibuja la MISMA escala que la grilla del dibujo de
-     al lado —`cuerpo.maximo`, el mismo número— pero sin la grilla: las
-     líneas van en el dibujo, que es por donde tienen que correr.
-     `grilla()` pone la etiqueta a 7 px a la izquierda de su `x`, así que
-     la `x` es el ancho de la columna menos el respiro. */
-  const eje =
-    `<svg class="eje-grafico" viewBox="0 0 ${EJE} ${ALTO}" width="${EJE}" height="${ALTO}" ` +
-    `style="--escala-grafico:1" aria-hidden="true">` +
-    grilla({ x: EJE - 5, y: PT, ancho: 0, alto: ih, maximo: cuerpo.maximo }) +
-    (ahorro
-      ? `<text class="axis-v" x="${EJE - 12}" y="${(ahorro.y + 3.2).toFixed(1)}" ` +
-        `text-anchor="end" font-weight="700" fill="var(--color-sav)">${fmtK(ahorro.valor)}</text>`
-      : "") +
-    "</svg>";
+     al lado —`cuerpo.maximo`, el mismo número— pero sin las líneas: ésas
+     corren por el dibujo, que es por donde tienen que correr.
 
+     Las etiquetas se arman acá y no con `grilla()` por una sola razón: la
+     cifra del ahorro cae a cualquier altura, y si queda pegada a una del
+     eje las dos se leen como un borrón. Cuando pasa, **gana la del
+     ahorro** y la del eje no se dibuja: la del eje se puede deducir de
+     las otras cuatro, la del ahorro no está en ninguna otra parte. */
+  const eje = (() => {
+    const paso = 4;
+    const alto = (v) => PT + ih - (ih * v) / (cuerpo.maximo || 1);
+    let txt = "";
+    for (let i = 0; i <= paso; i++) {
+      const v = (cuerpo.maximo * i) / paso;
+      const y = alto(v);
+      // 17 y no 11: el texto del eje mide unos 10,5 px de alto, así que
+      // dos cifras a 14 de distancia ya se tocan. Medido mirando.
+      if (ahorro && Math.abs(y - ahorro.y) < 17) continue;
+      txt +=
+        `<text class="axis-v" x="${EJE - 5}" y="${(y + 3.2).toFixed(1)}" ` +
+        `text-anchor="end">${esc(fmtK(v))}</text>`;
+    }
+    if (ahorro) {
+      txt +=
+        `<text class="axis-v" x="${EJE - 5}" y="${(ahorro.y + 3.2).toFixed(1)}" ` +
+        `text-anchor="end" font-weight="700" fill="var(--color-sav)">${esc(fmtK(ahorro.valor))}</text>`;
+    }
+    /* `--escala-grafico: 1` fijo: esta columna mide en pantalla
+       exactamente lo que dice su `viewBox`, así que el texto no se
+       escala. `--alto-grafico` y `--ancho-eje` salen de acá y no del CSS:
+       son las mismas constantes con las que se dibuja, y repetirlas allá
+       sería poder cambiar una sola y dejar las cifras apuntando a una
+       grilla que no es la suya. */
+    return (
+      `<svg class="eje-grafico" viewBox="0 0 ${EJE} ${ALTO}" ` +
+      `style="--escala-grafico:1;--alto-grafico:${ALTO}px;--ancho-eje:${EJE}px" ` +
+      'aria-hidden="true">' +
+      txt +
+      "</svg>"
+    );
+  })();
+
+  /* `etiquetaSvg()` NO sirve acá, y es por la geometría nueva: estima
+     `--escala-grafico` como `ancho / 520`, que era cierto cuando el
+     dibujo era un lienzo de 760 estirado al ancho de la tarjeta. Ahora el
+     `viewBox` mide lo mismo que la pantalla, así que la escala es 1 —con
+     la estimación vieja, un mes recién empezado daba 240/520 = 0,46 y los
+     números de los días salían a 4,5 px, ilegibles hasta que
+     `ajustarEscala()` corrigiera en el cuadro siguiente. */
   const dibujo =
-    etiquetaSvg(iw, ALTO) +
+    `<svg viewBox="0 0 ${iw} ${ALTO}" preserveAspectRatio="none" role="img" ` +
+    'style="--escala-grafico:1">' +
     grilla({ x: 0, y: PT, ancho: iw, alto: ih, maximo: cuerpo.maximo, formatear: () => "" }) +
     (ahorro?.svg ?? "") +
     cuerpo.svg +
@@ -314,7 +349,10 @@ export function dibujar(daily, modo = "ambos") {
      eje. En el CSS sería un número suelto que habría que acordarse de
      cambiar dos veces. Por debajo de eso el contenedor se desplaza; por
      encima, el dibujo crece y `ajustarEscala()` le arregla el texto. */
-  return eje + `<div class="chart-plot" style="--ancho-dibujo:${iw}px">${dibujo}</div>`;
+  return (
+    eje +
+    `<div class="chart-plot" style="--ancho-dibujo:${iw}px;--alto-grafico:${ALTO}px">${dibujo}</div>`
+  );
 }
 
 /* ARRANCA MOSTRANDO EL FINAL (Gustavo, 2026-12-05: "que siempre esté
