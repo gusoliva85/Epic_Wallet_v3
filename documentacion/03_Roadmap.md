@@ -639,6 +639,96 @@ Ninguna bloquea el traslado. Se retoman cuando la 3.0 esté en pie.
 
 ---
 
+# FASE 21 — Experiencia de uso
+
+**Objetivo:** que alguien que nunca vio la aplicación sepa qué hacer sin que se lo expliquen. La 3.1 está bien construida y mal explicada: el backend, el aislamiento y el sistema visual son sólidos, y no hay nada pensado para quien la abre y no sabe qué es un mes consolidado.
+
+**De dónde sale:** la auditoría de `documentacion/06_Mejoras_de_Experiencia.md`, escrita el 2026-12-05 a pedido de Gustavo — «van a usar muchas personas y por ahí hay muchas cosas que yo no me doy cuenta». Ese documento tiene el diagnóstico completo y el por qué de cada tarea; acá va el qué hacer y cómo se verifica.
+
+**La vara:** `.claude/skills/epic-wallet-ux/SKILL.md`, que entró con la auditoría. **Se carga junto con `epic-wallet-ui` antes de tocar un recorrido, un formulario, un control de selección, un estado vacío, un texto o un gráfico.** Una pantalla puede cumplir cada token de `epic-wallet-ui` y ser igual inusable: eso es lo que esta fase corrige.
+
+**Las tres decisiones que ya tomó Gustavo (2026-12-05):** el nombre se pide en el registro y las iniciales salen del perfil (T02 existe); el gráfico del inicio se arregla por los dos lados, escala y ancho (T05 completo); se arranca por T01.
+
+**Ninguna tarea depende de la siguiente.** Cada una se publica sola y se ve en el teléfono. **Sólo T02 toca la base**, con su migración y su `downgrade`.
+
+### Antes de implementar: el mockup, con tres versiones
+
+**Pedido de Gustavo el 2026-12-05, y vale para toda tarea de esta fase que cambie algo visual.** Nada se implementa sin que él lo haya visto antes.
+
+Cada mockup va en `documentacion/mockups/`, en un solo archivo HTML autónomo, y muestra **cuatro cosas, en este orden**:
+
+| | Qué |
+|---|---|
+| **Ahora** | cómo está hoy, sin retocar, para tener contra qué comparar |
+| **Versión 1** | la que **más se adapta al sistema que ya existe** (`epic-wallet-ui`): la apuesta segura |
+| **Versiones 2 y 3** | **dos alternativas más distintas**, que prueben algo. No variaciones de la 1: otra idea |
+
+Y las cuatro **en los dos temas, claro y oscuro**, en la misma página — no dos archivos.
+
+> **Por qué tres y no una:** «por ahí en la primera te acercás a lo que quiero, pero por ahí no es lo que más me gusta». Es el mismo camino que ya funcionó con la paleta clara (seis versiones, F20-T03) y con las cuatro tarjetas (tres variantes, F20-T05). Lo que se elige mirando el teléfono no se discute después.
+
+Elige Gustavo. Hasta que elija, la tarea no se toca.
+
+- [~] **F21-T01 · Los datos que no son de nadie, y un botón que no hacía nada**
+  **Tipo:** Frontend · **Ref:** `06_Mejoras_de_Experiencia.md` §3 · `epic-wallet-ux` §1.2, §1.3, §6
+  **Hacer:** tres datos falsos salen de pantalla. (1) **El avatar se saca entero.** Tenía las iniciales `GO` escritas a mano en `web/index.html:238` y ningún módulo las reemplazaba nunca, así que cualquier cuenta veía las iniciales de Gustavo (regla 9 de `epic-wallet-ui`). Al ir a reemplazarlas por el icono de persona apareció lo de fondo: **el botón no tenía oyente de clic ni `data-ir`** —el oyente de `barra-superior.js` está acotado a `#nav-escritorio`—, así que **nunca navegó a ninguna parte**, y su `aria-label` prometía «Configuración de la cuenta». Estaba muerto desde F01-T05. Decisión de Gustavo, 2026-12-05, al ver el icono: «una silueta que no hace nada no tiene sentido que esté… arriba no pondría nada». **No se reemplaza por un engranaje**: Ajustes es de lo que se toca una vez, vive en la hoja «Más» y, desde 960 px, en `.nav-escritorio` como cualquier sección; un segundo acceso escrito a mano sería el único que no sale de `SECCIONES` (`nav.js`) y el primero en desincronizarse. Con el botón se van su CSS y sus tres tokens (`--color-avatar-1/2`, `--text-avatar`): los dos colores ya no los usaba nadie desde F20-T23. (2) **«Datos laborales»** muestra «Sueldo actual $1.980.000», «Vigente desde Septiembre 2026» y «Primer mes registrado Mayo 2026» desde `datos-muestra.js`, sin decir en ninguna parte que son de muestra, al lado del saldo inicial que sí es real. Las tres fichas inventadas se van; la tarjeta queda con el saldo inicial y se llama por lo que hace. El historial salarial vuelve cuando exista su endpoint. (3) **El globo de alertas** tiene un `4` escrito a mano en `web/index.html:216`: arranca con `hidden` y lo escribe `vencimientos.js`, que ya lo hace.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, **con una cuenta que no sea la de Gustavo**. Arriba a la derecha quedan dos botones —la campanita y el tema—, los dos hacen algo y la barra no queda desbalanceada. En Ajustes, la tarjeta se llama «Punto de partida», tiene una sola ficha y no muestra ningún sueldo ni ninguna fecha que no hayas cargado. Al abrir la aplicación, el globo de la campanita no muestra un número que después cambia. Ajustes se sigue alcanzando por «Más» en el teléfono y por las pestañas en el escritorio.
+  **Respaldo:** no toca la base ni los datos — frontend.
+
+- [ ] **F21-T02 · Nombre y apellido en el registro**
+  **Tipo:** Backend + Frontend · **Ref:** `06_Mejoras_de_Experiencia.md` §3 E1 · `epic-wallet-ux` §3
+  **Hacer:** el registro pide **sólo correo y contraseña**. Entran **dos campos, Nombre y Apellido**, y se guardan al crear la cuenta. Es el único lugar donde pedirlos no molesta (`epic-wallet-ux` §3): después nadie los carga.
+  **Esta tarea NO los muestra en ninguna parte, y es a propósito.** Nació para darle contenido a las iniciales del avatar, y el avatar se sacó en T01 porque no navegaba a ninguna parte. Gustavo la mantuvo igual el 2026-12-05: «por ahí en algún momento lo vamos a usar, es importante tenerlo». Entonces lo que hace es **capturar el dato**, no estrenarlo. Quien lo estrene va a ser otra tarea — el candidato más cercano es T06, saludando por el nombre en la tarjeta de los primeros pasos.
+  **Dónde viven:** dos columnas en `profiles`, `first_name` y `last_name`, no un solo campo: para saludar hace falta el nombre solo, y partir un string por el espacio adivina. Con eso **Ajustes pasa a editar esos dos** en lugar de «Nombre visible». Qué se hace con `display_name` —derivarlo de los dos o retirarlo— se decide al implementar, mirando quién lo lee hoy (`GET`/`PATCH /api/me`, `config-cuenta.js`): es lo único abierto de la tarea y no se resuelve de antemano.
+  **Las cuatro cuentas que ya existen quedan sin nombre**, y eso tiene que estar bien: las columnas aceptan vacío y nada de la interfaz depende de ellas. Se completan desde Ajustes cuando cada uno quiera.
+  **Cómo se verifica:** crear una cuenta de prueba con nombre y apellido y comprobar en Ajustes que quedaron guardados y que se pueden editar. Entrar con una de las cuentas que ya existen: todo funciona igual, con los dos campos vacíos. **La cuenta de prueba se borra en la misma tarea.**
+  **Respaldo:** sí, antes del primer cambio — toca `profiles` y el alta de usuario. Lleva migración con su `downgrade`.
+
+- [ ] **F21-T03 · El selector propio, y chau diálogos del sistema**
+  **Tipo:** Frontend · **Ref:** `06_Mejoras_de_Experiencia.md` §5 · `epic-wallet-ux` §5, §7
+  **Hacer:** la aplicación delega al sistema operativo justo los controles que más se tocan, así que cada dos toques deja de parecer la aplicación. Son **nueve lugares**: categoría y fecha del alta, filtro de categoría de Movimientos, comparación por ítem, día (31 opciones) y aviso de Vencimientos, tipo de inversión en Cartera, mes y categoría del histórico, y los tres `window.confirm()`. Y `.inp` **no tiene `appearance: none`** (`components.css:2465`), así que el `select` se ve del sistema incluso cerrado. (1) **Un componente propio, escrito una vez**: hoja inferior con las opciones como filas de 44 px, el icono de la categoría a la vista, buscador cuando hay más de diez, teclado completo —`role="listbox"`, `aria-selected`, flechas, Enter, Escape, el foco vuelve al disparador—. Un desplegable propio sin teclado es peor que el nativo. (2) **El día de vencimiento pasa a rejilla de 1 a 31** y el aviso a píldoras: los dos entran en el ancho de la tarjeta. (3) **La fecha** pasa a selector propio del mes en curso, con «Hoy» y «Ayer» de atajo. (4) **Los tres `confirm()` se van**: borrar un movimiento y vender una inversión ejecutan con `toast(… · Deshacer)` de 6 segundos; reemplazar un mes histórico sí se confirma, en hoja propia y diciendo con números qué se pierde. Lo que se **sigue** delegando y no se toca: el teclado (`inputmode`), el gestor de contraseñas (`autocomplete`), el scroll y «atrás».
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular. En los nueve lugares no aparece ni una rueda ni un desplegable ni un calendario del sistema, y ninguna pieza muestra la flecha o la tipografía del teléfono. El día de vencimiento se elige de un toque. Borrar un movimiento no pregunta: lo borra y se puede deshacer. Con teclado, cada selector se abre, se recorre con las flechas y se cierra con Escape.
+  **Respaldo:** no toca la base ni los datos — frontend.
+
+- [ ] **F21-T04 · El alta en tres toques, y la categoría que falta se crea ahí**
+  **Tipo:** Frontend (+ una consulta) · **Ref:** `06_Mejoras_de_Experiencia.md` §4 R1, R2 · `epic-wallet-ux` §2, §4
+  **Hacer:** el formulario está bien pensado; lo que está mal es lo que le falta alrededor. (1) **Si la categoría no existe, hoy hay que cerrar la hoja —perdiendo el importe ya escrito—, ir a Ajustes, crearla y empezar de nuevo.** «+ Nueva categoría» pasa a ser la última opción del selector: se crea sin salir de la hoja, queda elegida al volver y no se pierde nada de lo escrito. (2) **Cargar un gasto cuesta cinco toques y dos son regalados**: el importe no recibe el foco al abrir y la categoría no tiene valor por defecto aunque la aplicación sabe cuál se usa más. Foco en el importe con el teclado abierto, y la categoría más usada de ese tipo preseleccionada. Quedan **tres** toques y un número escrito, que es el presupuesto de `epic-wallet-ux` §2. (3) **Lo escrito no se pierde** si la hoja se cierra por accidente o falla la red.
+  **Cómo se verifica:** desde el celular, en Inicio: botón `+`, escribir el importe sin tocar nada, revisar que la categoría ya venga puesta, Guardar. Son tres toques, contados. Con una categoría que no existe, crearla desde el mismo selector y comprobar que el importe sigue escrito y que la categoría nueva queda elegida. Cerrar la hoja a mitad de la carga y volver a abrirla: está lo que se había escrito.
+  **Respaldo:** no toca la base — agrega una consulta de lectura.
+
+- [ ] **F21-T05 · El gráfico del inicio: un eje por dibujo, y el mes entero en el teléfono**
+  **Tipo:** Frontend · **Ref:** `06_Mejoras_de_Experiencia.md` §6 · `epic-wallet-ux` §9 · `epic-wallet-ui` §9
+  **Hacer:** las dos cosas, en este orden (decisión de Gustavo, 2026-12-05). (1) **Dos escalas en un dibujo inventan una correlación que el dato no tiene** —la alineación entre el eje de las barras, en decenas de miles, y el del ahorro, en millones, es arbitraria—. Ya se tropezó con eso: la línea desaparece en los modos «Ingresos» y «Egresos» porque los dos ejes dejaban de hablar de lo mismo, y eso fue el síntoma. Pasa a **dos dibujos apilados que comparten el eje X**: arriba las barras del día con su eje, abajo pegada una banda de un tercio de alto con la línea del ahorro y el suyo. Se sigue leyendo de un golpe —es el mismo eje de tiempo— y la línea ya no necesita el eje derecho, así que se liberan los 70 px de `PR_CON_LINEA`. **La línea del ahorro vuelve a estar en los tres modos**, que es lo que el doble eje había impedido. (2) **Con `min-width: 900px` que no se libera en ningún ancho (`components.css:2703`), en 390 px se ve el 37% del mes**: el gráfico más importante de la pantalla principal hay que descubrirlo arrastrando. Pasa a **por semana por defecto** —cinco columnas que entran enteras en 390 px— y el conmutador que ya existe gana «Por día», que abre el detalle desplazable como está hoy. No se comprimen las 31 columnas en 390 px: ahí no se distingue nada, y el motivo del piso de 900 sigue siendo válido para la vista por día.
+  **De paso:** los dos gráficos de Historial arrastran de costado con seis y doce columnas y un piso de 560 px. Seis columnas entran en un teléfono: bajar ese piso y mirarlo.
+  **Cómo se verifica:** `https://13-140-36-93.sslip.io` desde el celular, en Inicio, en los dos temas. El mes entero se ve **sin arrastrar nada**, por semanas, y «Por día» abre el detalle. Ningún dibujo tiene dos escalas; la línea del ahorro está en los tres modos y su banda se lee contra los mismos días que las barras. Tocar una semana o un día sigue mostrando su valor.
+  **Respaldo:** no toca la base ni los datos — frontend.
+
+- [ ] **F21-T06 · La primera vez**
+  **Tipo:** Frontend · **Ref:** `06_Mejoras_de_Experiencia.md` §4 R5 · `epic-wallet-ux` §3
+  **Hacer:** no hay **ninguna** primera vez: ni bienvenida, ni «empezá por acá», ni un estado vacío que enseñe. Una cuenta recién creada ve cinco tarjetas en cero, una tasa de ahorro en `N/A`, un gráfico vacío, veintiuna categorías que no eligió y seis secciones cuyos nombres no explican nada. Entra **una** tarjeta en el inicio con los tres primeros pasos —cargá tu primer gasto · poné tu saldo inicial · elegí qué vencimientos seguir—, cada uno con su botón, que **se tachan solos al cumplirse y la tarjeta desaparece cuando están los tres**. Nada que haya que cerrar a mano para siempre. Y los estados vacíos de las pantallas donde se puede hacer algo pasan a traer su acción adentro: «Sin gastos este mes» describe, «Cargá tu primer gasto» enseña.
+  **Cómo se verifica:** crear una cuenta de prueba y **no hacer nada más**: la tarjeta de tres pasos está en Inicio y se entiende sin explicación. Cumplir uno: se tacha solo. Cumplir los tres: la tarjeta se va y no vuelve. En la cuenta de Gustavo, que ya tiene todo, la tarjeta no aparece nunca. **La cuenta de prueba se borra en la misma tarea.**
+  **Respaldo:** no toca la base ni los datos — frontend.
+
+- [ ] **F21-T07 · «Cómo funciona», y los «?» donde está la duda**
+  **Tipo:** Frontend · **Ref:** `06_Mejoras_de_Experiencia.md` §4 R6 · `epic-wallet-ux` §10
+  **Hacer:** hay cuatro reglas que **nadie puede adivinar** y que, sin saberlas, hacen que la aplicación parezca que calcula mal: un mes consolidado no tiene movimientos sino totales, comprar una inversión no es un gasto y no cambia el patrimonio neto, la tasa de ahorro dice `N/A` cuando no hubo ingresos, y la alerta de un vencimiento se apaga sola cuando aparece un movimiento de esa categoría. **La cuarta ya está en pantalla**, en una `.ghost-note` de Vencimientos, y es exactamente el patrón que falta en las otras tres. Entra (1) **«Cómo funciona» en Ajustes**: las reglas del `01_Documento_General.md` traducidas a seis frases, no un manual; y (2) **un botón «?»** en la cabecera de los paneles donde la duda aparece, que abre una hoja corta sobre ese panel.
+  **Cómo se verifica:** desde el celular, abrir «Cómo funciona» y leerlo entero en menos de un minuto. En un mes consolidado, en el patrimonio y en la tarjeta de ahorro, el «?» explica en dos frases por qué el número es ése.
+  **Respaldo:** no toca la base ni los datos — frontend y documentación.
+
+- [ ] **F21-T08 · Una palabra por concepto, y los detalles sueltos**
+  **Tipo:** Frontend · **Ref:** `06_Mejoras_de_Experiencia.md` §7 · `epic-wallet-ux` §8
+  **Hacer:** (1) **Una categoría se llama «categoría» en Ajustes e «ítem» en Vencimientos y en «Comparación por ítem»**: queda **categoría** en todos lados. Y «mes actual» quiere decir dos cosas —el mes de hoy y el que estás mirando—: lo segundo pasa a **mes en pantalla**. (2) **El error de un formulario aparece arriba del botón**, no pegado al campo que lo causó: se mueve. (3) Las deudas chicas que arrastra el resumen 3.1: la tabla de meses toca los bordes a mitad de scroll, el icono de pollería, el camino inerte de `enlace-correo.js`.
+  **Cómo se verifica:** desde el celular, recorrer las siete vistas: la misma cosa se llama igual en todas. Dejar un campo mal en cada formulario: el error está al lado del campo. La tabla de Historial no toca los bordes en ninguna posición del scroll.
+  **Respaldo:** no toca la base ni los datos — frontend.
+
+### Lo que NO entra en esta fase, y por qué
+
+- **El video explicativo.** Un video de una aplicación que cambia en ocho tareas es un video que hay que volver a grabar. Se graba cuando T01 a T07 estén: el «Cómo funciona» de T07 deja el guion escrito.
+- **Buscar un movimiento en todos los meses** (`06` §4 R3). Es real —hoy el buscador sólo mira el mes en pantalla— pero necesita un endpoint nuevo, así que es una tarea de backend y se abre aparte cuando Gustavo la pida.
+- **Importes con centavos.** El campo acepta sólo pesos enteros por decisión de Gustavo. Queda anotado en `06` §7, no se cambia.
+
+---
+
 # Después del traslado
 
 Temas reales del documento general que no entran ahora. No tienen tareas detalladas a propósito: se detallan cuando les llegue el turno.

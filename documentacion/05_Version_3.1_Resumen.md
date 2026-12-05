@@ -267,11 +267,19 @@ publicar, nunca al revés.**
 Sistema **«Neumorfismo»**, de F20-T01 en adelante. Reemplazó a «Vidrio
 Grafito», que está en el historial de Git y no vuelve.
 
-**`.claude/skills/epic-wallet-ui/SKILL.md` se carga ANTES de tocar cualquier
-HTML, CSS o JS de interfaz.** No es una sugerencia: ahí están los tokens, la
-gramática del relieve, la escala tipográfica, cada componente y las reglas de
-los gráficos, cada una con el motivo por el que existe. Lo que sigue es sólo
-para saber qué esperar.
+**`.claude/skills/epic-wallet-ui/SKILL.md` y
+`.claude/skills/epic-wallet-ux/SKILL.md` se cargan ANTES de tocar cualquier
+HTML, CSS o JS de interfaz, las dos.** La primera dice cómo se ve una pieza; la
+segunda, de F21 en adelante, si la pieza tiene que estar ahí, cuántos toques
+cuesta llegar y qué entiende alguien que no construyó la aplicación. Una
+pantalla puede cumplir cada token de la primera y ser igual inusable.
+
+No es una sugerencia. En la de interfaz están los tokens, la gramática del
+relieve, la escala tipográfica, cada componente y las reglas de los gráficos,
+cada una con el motivo por el que existe; en la de experiencia, el presupuesto
+de toques por tarea, qué control es propio y qué se delega al sistema, los
+estados de primera vez y el vocabulario. Lo que sigue es sólo para saber qué
+esperar del estilo.
 
 | Tema | 60% material | 30% dato y acción | 10% señal |
 |---|---|---|---|
@@ -372,7 +380,8 @@ y documentación en español, **voseo argentino**. Importes en pesos con
 | **17** | Autenticación propia, de punta a punta | cerrada |
 | **18** | Respaldos, copia afuera, restauración probada, portón | cerrada salvo T05 (en pausa) y T06 (`[~]`) |
 | **19** | Los datos reales y el corte | cerrada |
-| **20** | Interfaz y funciones nuevas — **acá se trabaja hoy** | en curso |
+| **20** | Interfaz y funciones nuevas | en curso, todo en `[~]` |
+| **21** | **Experiencia de uso — acá se trabaja hoy** | abierta el 2026-12-05 |
 
 **La tabla «Resumen de fases» del roadmap quedó vieja** (dice «en curso» de la
 14 y «pendiente» de la 15 a la 19): el estado real es tarea por tarea, en las
@@ -380,6 +389,13 @@ marcas de cada entrada. Vale la de acá.
 
 ### Lo que está abierto, con nombre
 
+- **F21-T01 a T08 · la Fase 21 entera**, abierta el 2026-12-05: la auditoría de
+  experiencia de `06_Mejoras_de_Experiencia.md`, ocho tareas que se publican
+  solas. T01 —los datos que no eran de nadie, y el avatar, que no navegaba a
+  ninguna parte— es la única hecha hasta ahora. **Sólo T02 toca la base**
+  (nombre y apellido en `profiles`). Y **toda tarea visual de la fase se mira en
+  un mockup de tres versiones antes de implementarse**: está en la cabecera de
+  la fase, en el roadmap.
 - **F20-T21 · Los respaldos no guardan los permisos.** El del punto 6. Lo único
   pendiente que puede doler.
 - **F20-T01 a T22 en `- [~]`**: implementadas y publicadas, esperando el visto
@@ -448,9 +464,11 @@ documentacion/
   03_Roadmap.md                  QUÉ SIGUE · única fuente de tareas
   04_Migracion_a_Contabo.md      el traslado (cumplido, se borra)
   05_Version_3.1_Resumen.md      este archivo
+  06_Mejoras_de_Experiencia.md   la auditoría de uso · el porqué de la Fase 21
   NOTAS_CLAUDE.md                apunte viejo, de antes del traslado
   mockups/                       las pantallas aprobadas, en HTML
 .claude/skills/epic-wallet-ui/   el sistema de diseño · NORMATIVO
+.claude/skills/epic-wallet-ux/   la experiencia de uso · NORMATIVO
 api/app/                         backend (routers → services → repos → core)
 migrations/versions/             14 migraciones · fuente de los GRANT
 web/src/js/                      53 módulos · charts/ components/ views/
