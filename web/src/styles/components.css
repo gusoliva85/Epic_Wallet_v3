@@ -323,49 +323,26 @@
   display: none;
 }
 
-/* El acceso a configuración, con las iniciales. Es un botón, no un
-   div con title: se alcanza con teclado y lo anuncia el lector. */
-.avatar {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 37px;
-  height: 37px;
-  flex: none;
-  border: 0;
-  border-radius: var(--radius-btn);
-  /* Material, como los otros dos botones de la barra: el cuadrado
-     relleno de gris era de Vidrio Grafito, y al lado de dos piezas
-     levantadas parecía un hueco tapado. Los tokens `--color-avatar-*`
-     quedan definidos porque el sello de la marca podría volver a
-     usarlos. */
-  background: var(--surf);
-  box-shadow: var(--glass-in), var(--sh-sm);
-  color: var(--color-ink-2);
-  font-size: var(--text-avatar);
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: transform 0.18s var(--ease);
-}
+/* ---- el avatar de la cuenta se fue en F21-T01 ----
+   Era un botón de 37 px con las iniciales «GO» escritas a mano, arriba
+   a la derecha. Se sacó entero, y el motivo es el que importa: **no
+   tenía un solo oyente de clic ni un `data-ir`**, así que nunca navegó
+   a ninguna parte — estaba muerto desde F01-T05 y su `aria-label`
+   decía «Configuración de la cuenta», o sea que además le mentía a
+   quien usa un lector de pantalla.
 
-.avatar::after {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 44px;
-  height: 44px;
-  transform: translate(-50%, -50%);
-}
+   No se reemplazó por un engranaje: Ajustes es de lo que se toca una
+   vez, vive en la hoja «Más» y, desde 960 px, en `.nav-escritorio`
+   como cualquier sección. Un segundo acceso al mismo lugar, escrito a
+   mano en el HTML, sería el único que no sale de `SECCIONES`
+   (`nav.js`) y el primero en desincronizarse. Decisión de Gustavo,
+   2026-12-05: «arriba no pondría nada».
 
-.avatar:hover {
-  transform: translateY(-2px);
-}
+   Con él se fueron sus tokens —`--color-avatar-1`, `--color-avatar-2`
+   y `--text-avatar`—: los dos primeros ya no los usaba nadie desde que
+   el sello de la marca pasó a `--marca-*` (F20-T23).
 
-.avatar:active {
-  transform: translateY(0) scale(0.95);
-}
+   Si alguna vez vuelve, está en el historial de Git. */
 
 /* ---- pestañas de escritorio ----
    Ocultas por debajo de 960 px: ahí manda la barra inferior (F01-T06).

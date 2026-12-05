@@ -8,15 +8,22 @@
    para simular la API sin red de verdad—; `ApiError` y `crearHoja` se
    importan reales por el mismo motivo que en `config-categorias.js`
    (`instanceof` tiene que seguir siendo la misma clase, y la hoja que
-   se prueba es la real). `LABORALES` también se importa real: son
-   datos de muestra puros, sin red de por medio.
+   se prueba es la real).
 
    El criterio de aceptación central ("cambiar el saldo inicial
    recalcula todo el acumulado") es de backend y se prueba en
    `tests/api/test_me.py`; acá lo que puede fallar en silencio es que
-   el campo mande el número que el usuario escribió —sin los puntos de
-   miles— y que las otras tres fichas de la tarjeta sigan siendo las
-   de muestra, sin tocar. */
+   el campo mande el número que el usuario escribió, sin los puntos de
+   miles.
+
+   DESDE F21-T01 LA TARJETA TIENE UNA SOLA FICHA. Tenía cuatro: ésta y
+   tres inventadas en `datos-muestra.js` —un sueldo, una fecha y un
+   primer mes— que se mostraban sin ninguna marca al lado del dato
+   cierto. La prueba de abajo cambió de signo a propósito: antes
+   verificaba que las tres de muestra siguieran ahí, ahora verifica que
+   NO estén. Es el único test de esta tanda que vale la pena, porque es
+   lo que no se ve mirando la pantalla: que no vuelvan por un
+   `import`. */
 
 import { test, describe, after } from "node:test";
 import assert from "node:assert/strict";
@@ -34,7 +41,6 @@ function rutaAbsoluta(...partes) {
 }
 
 const { ApiError } = await import(rutaAbsoluta("api.js"));
-const { LABORALES } = await import(rutaAbsoluta("datos-muestra.js"));
 
 const ventanas = [];
 after(() => {
@@ -47,11 +53,11 @@ after(() => {
   }
 });
 
-/** La tarjeta "Datos laborales", recortada del `index.html` real. */
+/** La tarjeta del saldo inicial, recortada del `index.html` real. */
 function htmlDeLaborales() {
   const html = readFileSync(INDEX, "utf8");
-  const ancla = html.indexOf("<h2>Datos laborales</h2>");
-  assert.notEqual(ancla, -1, "no se encuentra la tarjeta de Datos laborales en index.html");
+  const ancla = html.indexOf("<h2>Punto de partida</h2>");
+  assert.notEqual(ancla, -1, "no se encuentra la tarjeta del punto de partida en index.html");
   const desde = html.lastIndexOf('<article class="card shell">', ancla);
   const hasta = html.indexOf("</article>", ancla) + "</article>".length;
   return html.slice(desde, hasta);
@@ -95,10 +101,6 @@ async function cargarConDobles() {
     .replace(
       'import { invalidarMeses } from "./cache-meses.js";',
       "const invalidarMeses = () => globalThis.__espia.invalidarMeses();",
-    )
-    .replace(
-      'import { LABORALES } from "./datos-muestra.js";',
-      `import { LABORALES } from "${rutaAbsoluta("datos-muestra.js")}";`,
     );
 
   const unico = `\n// ${Math.random()}\n`;
@@ -154,20 +156,26 @@ function enviar(dom, idForm) {
 
 // ===================================================================
 
-describe("la tarjeta de Datos laborales", () => {
-  test("pinta el saldo inicial real y deja las otras tres fichas como muestra", async () => {
+describe("la tarjeta del punto de partida", () => {
+  test("pinta el saldo inicial real y NINGUNA otra ficha", async () => {
     const { dom } = await montar({ apiGet: async () => ({ opening_balance: "4140505.00" }) });
     await esperar();
 
     const caja = $(dom, "config-laborales");
     assert.match(caja.textContent, /\$4\.140\.505/);
-    for (const l of LABORALES) {
-      if (l.nombre === "Saldo inicial del sistema") continue;
-      assert.match(caja.textContent, new RegExp(l.valor.replace(/[.,$]/g, "\\$&")));
+    // Una sola ficha: no queda dónde esconder un dato que no es de nadie.
+    assert.equal(caja.querySelectorAll(".kv").length, 1);
+    // Y los tres valores de muestra que estuvieron en producción, por su
+    // texto: si alguien los vuelve a importar, esto se pone rojo.
+    for (const inventado of ["1.980.000", "Septiembre 2026", "Mayo 2026", "Sueldo"]) {
+      assert.ok(
+        !caja.textContent.includes(inventado),
+        `volvió un dato de muestra a la tarjeta: ${inventado}`,
+      );
     }
   });
 
-  test("si falla el pedido, deja las cuatro fichas en cero antes que romper", async () => {
+  test("si falla el pedido, deja la ficha en cero antes que romper", async () => {
     const { dom } = await montar({
       apiGet: async () => {
         throw new Error("red caída");

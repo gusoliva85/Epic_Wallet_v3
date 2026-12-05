@@ -87,7 +87,7 @@
      Pewter Grey, que es claro, y el texto pasa a ser el material. */
   --color-on-accent: #f7f6f4;
   /* Contenido sobre una superficie de color FIJA en los dos temas: el
-     globo de alertas, el avatar, el botón de borrar. Siempre blanco. */
+     globo de alertas, el botón de borrar. Siempre blanco. */
   --color-on-solid: #ffffff;
 
   /* ---- tarjetas de indicador · F20-T05 ----
@@ -125,11 +125,10 @@
   --card-sale-sh-hi: var(--sig-sh-hi);
   --card-maciza-in: inset 1px 1px 0 rgba(255, 255, 255, 0.18);
 
-  /* ---- avatar de la cuenta ----
-     Material oscuro, no acento: es lo único de la barra que no es del
-     color del acento, así se distingue del resto de los botones. */
-  --color-avatar-1: #7d828a;
-  --color-avatar-2: #61656c;
+  /* Acá vivían `--color-avatar-1/2` y, más abajo, `--text-avatar`. Se
+     fueron con el avatar en F21-T01: el botón no navegaba a ninguna
+     parte y se sacó entero. Los dos colores ya no los usaba nadie desde
+     que el sello de la marca pasó a `--marca-*` (F20-T23). */
 
   /* ---- semántica financiera ----
      Ingreso verde, egreso naranja, ahorro AZUL. Los dos primeros son
@@ -197,7 +196,7 @@
   --radius-aviso: 12px; /* icono de un aviso */
   --radius-toast: 17px; /* la notificación breve */
   --radius-sm: 14px;
-  --radius-btn: 12px; /* botones de icono, avatar, sello de la marca */
+  --radius-btn: 12px; /* botones de icono y sello de la marca */
   --radius-nav: 13px; /* posición de la barra inferior */
   --radius-row: 14px; /* fila de lista */
   --radius-fab: 19px; /* botón flotante */
@@ -237,7 +236,6 @@
   --text-sub: 11px; /* secundario de fila, subtítulo de indicador */
   --text-pill: 10px;
   --text-chip: 11.5px; /* píldora de acción */
-  --text-avatar: 12.5px; /* iniciales en el avatar de la barra */
   --text-marca: 14px; /* iniciales en la marca de una fila */
   --text-badge: 9.5px; /* contador de alertas */
   --text-nav: 9.5px; /* etiquetas de la barra inferior */
@@ -560,8 +558,6 @@ html[data-theme="dark"] {
   --card-sale-sh-hi: rgba(255, 150, 86, 0.28);
   --card-maciza-in: inset 1px 1px 0 rgba(255, 255, 255, 0.11);
 
-  --color-avatar-1: #4a5157;
-  --color-avatar-2: #2d3237;
 
   --color-inc: #a7aeb6;
   --color-egr: #ff6a1f;
@@ -705,8 +701,6 @@ html[data-theme="dark"] {
     --card-sale-sh-hi: rgba(255, 150, 86, 0.28);
     --card-maciza-in: inset 1px 1px 0 rgba(255, 255, 255, 0.11);
 
-    --color-avatar-1: #4a5157;
-    --color-avatar-2: #2d3237;
 
     --color-inc: #a7aeb6;
     --color-egr: #ff6a1f;

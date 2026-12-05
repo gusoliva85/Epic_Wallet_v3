@@ -15,12 +15,22 @@
 
 export const MES = "Octubre 2026";
 
-export const LABORALES = [
-  { nombre: "Sueldo actual", valor: "$1.980.000" },
-  { nombre: "Vigente desde", valor: "Septiembre 2026" },
-  { nombre: "Saldo inicial del sistema", valor: "$4.200.000" },
-  { nombre: "Primer mes registrado", valor: "Mayo 2026" },
-];
+/* `LABORALES` se fue en F21-T01, y conviene que quede escrito por qué.
+   Tenía cuatro fichas: una real —el saldo inicial, que lo reemplaza
+   `saldo-inicial.js` con el valor de `GET /api/me`— y tres inventadas:
+   «Sueldo actual $1.980.000», «Vigente desde Septiembre 2026» y «Primer
+   mes registrado Mayo 2026».
+
+   El comentario de arriba afirma que «cada pantalla lo dice». Esa
+   pantalla no lo decía: las tres cifras falsas se mostraban al lado de
+   la cierta, sin ninguna marca, a cualquier cuenta. En una aplicación
+   de plata eso no es una maqueta pendiente, es un sueldo falso
+   presentado como el de la persona.
+
+   La regla que dejó esto (`epic-wallet-ux` §6): una pieza sin dato real
+   NO se muestra, o se muestra vacía diciendo qué falta, o se marca como
+   maqueta con `.grafico-pendiente`. Nunca con cifras creíbles. El
+   historial salarial vuelve cuando exista su endpoint (General §28). */
 
 /* Vacía a propósito (Gustavo, 2026-10-17): las alertas son un tema de
    "Después del MVP" (roadmap) — no hay ninguna regla real todavía que

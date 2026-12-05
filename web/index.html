@@ -211,10 +211,18 @@
               <path d="M10 20a2 2 0 004 0" />
             </svg>
             <!-- aria-hidden: la cuenta ya va en el aria-label del botón; si
-             no, el lector diría "Alertas: 4 sin leer, 4". -->
-            <span class="contador" id="contador-alertas" aria-hidden="true"
-              >4</span
-            >
+             no, el lector diría "Alertas: 4 sin leer, 4".
+
+             Vacío y con `hidden` desde F21-T01: tenía un "4" escrito a
+             mano y, aunque `vencimientos.js` lo corrige con las alertas
+             de verdad, lo hace recién cuando responde el tablero. En un
+             teléfono lento se veía un 4 que no existía. -->
+            <span
+              class="contador"
+              id="contador-alertas"
+              aria-hidden="true"
+              hidden
+            ></span>
           </button>
 
           <!-- El interruptor de tema, ahora en su lugar definitivo.
@@ -229,14 +237,15 @@
             <svg viewBox="0 0 24 24"></svg>
           </button>
 
-          <button
-            class="avatar"
-            type="button"
-            id="btn-config"
-            aria-label="Configuración de la cuenta"
-          >
-            GO
-          </button>
+          <!-- Acá vivía el avatar de la cuenta, un botón de 37 px con
+           "GO" escrito a mano. Se fue en F21-T01 y el motivo es el que
+           importa: no tenía oyente de clic ni `data-ir`, así que NUNCA
+           navegó a ninguna parte, y su aria-label prometía
+           "Configuración de la cuenta". Ajustes sigue en la hoja "Más"
+           y en `.nav-escritorio`, como cualquier sección: un segundo
+           acceso escrito a mano sería el único que no sale de
+           `SECCIONES`. Gustavo, 2026-12-05: "arriba no pondría nada".
+           El detalle, en components.css. -->
         </div>
       </header>
 
@@ -878,11 +887,12 @@
             </div>
           </article>
 
-          <!-- Orden a pedido de Gustavo (2026-10-17): Preferencias y
-               Datos laborales primero, bien arriba — Categorías puede
+          <!-- Orden a pedido de Gustavo (2026-10-17): Preferencias y el
+               punto de partida primero, bien arriba — Categorías puede
                tener 21 filas y, si va primera, empuja todo lo demás
-               fuera de la pantalla en el celular. Categorías entre
-               Datos laborales y Copia de seguridad, no al principio. -->
+               fuera de la pantalla en el celular. Categorías entre ésas
+               y Copia de seguridad, no al principio. (La tarjeta se
+               llamaba "Datos laborales" hasta F21-T01.) -->
           <div class="grid-2">
             <article class="card shell">
               <div class="card-head">
@@ -897,8 +907,14 @@
             <article class="card shell">
               <div class="card-head">
                 <div>
-                  <h2>Datos laborales</h2>
-                  <p>Sueldo vigente y punto de partida del sistema.</p>
+                  <!-- Se llamaba "Datos laborales" y mostraba un sueldo
+                   inventado, una fecha inventada y un primer mes
+                   inventado al lado del único dato real. Desde F21-T01
+                   la tarjeta se llama por lo que hace y tiene una sola
+                   ficha. El historial salarial vuelve con su endpoint
+                   (General §28). -->
+                  <h2>Punto de partida</h2>
+                  <p>El saldo desde el que la aplicación empieza a acumular.</p>
                 </div>
                 <button
                   class="link-btn"

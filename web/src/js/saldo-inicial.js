@@ -1,12 +1,18 @@
-/* Saldo inicial editable, en Ajustes → Datos laborales · F09-T05
-   Referencia: 02_Documento_Tecnico.md §9.1 · General §30
+/* Saldo inicial editable, en Ajustes → Punto de partida · F09-T05
+   Referencia: 02_Documento_Tecnico.md §9.1 · General §30 ·
+   `epic-wallet-ux` §6
 
-   La tarjeta "Datos laborales" tiene cuatro fichas; sólo una es real
-   acá —"Sueldo actual", "Vigente desde" y "Primer mes registrado" son
-   de la fase de historial salarial (después del MVP, roadmap) y
-   siguen saliendo de `datos-muestra.js`, sin tocar—. "Saldo inicial
-   del sistema" se reemplaza por el valor real de `GET /api/me`, y se
-   edita desde la hoja que abre el botón "Editar" de la cabecera.
+   La tarjeta tiene UNA ficha: "Saldo inicial del sistema", con el valor
+   real de `GET /api/me`, editable desde la hoja que abre el botón
+   "Editar" de la cabecera.
+
+   Hasta F21-T01 tenía cuatro y se llamaba "Datos laborales": las otras
+   tres —"Sueldo actual", "Vigente desde" y "Primer mes registrado"—
+   salían de `datos-muestra.js` y se mostraban **sin ninguna marca** al
+   lado de la cierta, a cualquier cuenta. Eran de la fase de historial
+   salarial (después del MVP, roadmap), que vuelve cuando tenga su
+   endpoint. Una cifra creíble sin aclaración es un dato para quien la
+   lee, y acá se leía como su sueldo.
 
    Cambiarlo recalcula TODO el acumulado del lado del servidor
    (`services.months.recalcular_saldos_acumulados`, ya disparado por
@@ -19,7 +25,6 @@ import { esc, fmtS } from "./format.js";
 import { toast } from "./components/toast.js";
 import { crearHoja } from "./components/sheet.js";
 import { invalidarMeses } from "./cache-meses.js";
-import { LABORALES } from "./datos-muestra.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -29,12 +34,17 @@ function ficha(nombre, valor) {
   return `<div class="kv cg"><span>${esc(nombre)}</span><b class="num">${esc(valor)}</b></div>`;
 }
 
+/* UNA ficha, no cuatro (F21-T01). La tarjeta tenía además «Sueldo
+   actual», «Vigente desde» y «Primer mes registrado», las tres
+   inventadas en `datos-muestra.js` y sin ninguna marca que lo dijera:
+   tres cifras falsas al lado de la única cierta. Acá quedó lo que esta
+   tarjeta hace de verdad —el saldo inicial, que sale de `GET /api/me` y
+   se edita en la hoja de al lado—. El historial salarial vuelve cuando
+   tenga su endpoint (General §28), no antes. */
 function pintarLaborales(saldoInicial) {
   const caja = $("config-laborales");
   if (!caja) return;
-  caja.innerHTML = LABORALES.map((l) =>
-    l.nombre === NOMBRE_SALDO ? ficha(l.nombre, fmtS(saldoInicial)) : ficha(l.nombre, l.valor),
-  ).join("");
+  caja.innerHTML = ficha(NOMBRE_SALDO, fmtS(saldoInicial));
 }
 
 let saldoActual = "0";

@@ -16,6 +16,21 @@
 
 import { SECCIONES } from "./nav.js";
 import { navegar, rutaActual, EVENTO } from "./router.js";
+/* NO hay avatar en esta barra, y conviene que quede dicho por qué.
+
+   Hasta F21-T01 había un botón de 37 px con las iniciales «GO»
+   escritas a mano en el HTML. Se sacó entero: **no tenía oyente de
+   clic ni `data-ir`**, así que nunca navegó a ninguna parte —el oyente
+   de abajo está acotado a `#nav-escritorio` y nunca lo veía— y su
+   `aria-label` decía «Configuración de la cuenta». Un botón muerto en
+   los 44 px más valiosos de la pantalla.
+
+   Y no se reemplazó por un engranaje a propósito: Ajustes es de lo que
+   se toca una vez, ya está en la hoja «Más» y, desde 960 px, en las
+   pestañas de acá abajo como cualquier sección. Un segundo acceso al
+   mismo lugar escrito a mano sería el único que no sale de
+   `SECCIONES`, y el primero en quedar desincronizado. Decisión de
+   Gustavo, 2026-12-05. */
 
 function posiciones(contenedor) {
   contenedor.innerHTML = SECCIONES.map(
