@@ -4992,15 +4992,21 @@ select.inp {
   overflow: hidden;
 }
 
-/* El detalle de un ítem prendido: día, aviso y el estado de hoy. Una
-   columna: la rejilla de 31 días necesita el ancho entero. */
+/* El detalle de un ítem prendido: el día, el aviso y el estado de hoy.
+   Dos columnas en el teléfono —los dos campos son cortos y entran al
+   lado—; la rejilla de días y la fila de estado ocupan el ancho
+   completo. La rejilla sólo está en el DOM cuando se la pidió
+   (F21-T03): abierta en cada ítem, la pantalla era una pila de
+   calendarios. */
 .venc-detalle {
   display: grid;
-  /* Dos columnas hacían falta con dos `<select>`. La rejilla de 31
-     días necesita el ancho entero, así que desde F21-T03 cada campo va
-     en su propio renglón. */
-  gap: 12px;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
   padding: 0 12px 12px;
+}
+
+.venc-detalle > .dias {
+  grid-column: 1 / -1;
 }
 
 .venc-campo {
@@ -5020,6 +5026,7 @@ select.inp {
 }
 
 .venc-estado {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 8px;

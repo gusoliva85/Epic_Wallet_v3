@@ -180,6 +180,37 @@ describe("hoja inferior y cajón", () => {
     );
   });
 
+  test("la hoja de arriba tapa a la de abajo, y el velo queda entre las dos", async () => {
+    /* Todas las `.hoja` comparten el `z-index` del CSS, así que con dos
+       abiertas gana la que está más abajo en el HTML. `#hoja-selector`
+       está ANTES que `#hoja-movimiento` en `index.html`, así que al
+       elegir una categoría desde el alta la lista aparecía detrás del
+       formulario: se veía el velo oscurecer y nada más (Gustavo,
+       2026-12-05). */
+    const b = await montar();
+    const otra = b.dom.window.document.createElement("aside");
+    otra.className = "hoja";
+    // A propósito ANTES de la primera en el DOM: es el caso que fallaba.
+    b.dom.window.document.body.prepend(otra);
+
+    const abajo = b.crearHoja(b.hoja);
+    const arriba = b.crearHoja(otra);
+
+    abajo.abrir();
+    assert.equal(b.hoja.style.zIndex, "", "una sola hoja no toca el z-index");
+    assert.equal(b.velo.style.zIndex, "", "ni el velo");
+
+    arriba.abrir();
+    const zArriba = Number(otra.style.zIndex);
+    const zVelo = Number(b.velo.style.zIndex);
+    assert.ok(zArriba > zVelo, "la hoja de arriba va por encima del velo");
+    assert.ok(zVelo > 50, "y el velo por encima de la de abajo, que está en 50");
+
+    arriba.cerrar();
+    assert.equal(otra.style.zIndex, "", "al cerrarse no se queda con el valor");
+    assert.equal(b.velo.style.zIndex, "", "y el velo vuelve al del CSS");
+  });
+
   test("con dos hojas el scroll se suelta recien con la ultima", async () => {
     // Si cada hoja lo manejara por su cuenta, abrir un detalle desde
     // dentro de otra hoja soltaría el scroll al cerrar la de arriba.

@@ -74,6 +74,35 @@ function soltarFondo() {
   window.scrollTo({ top: scrollGuardado, behavior: "instant" });
 }
 
+/* El `z-index` de `.hoja` en `components.css`. Está acá escrito porque
+   acá se calcula el de las hojas de arriba, y si allá cambia, cambia
+   este número y nada más. */
+const Z_HOJA = 50;
+
+/** Pone cada hoja de la pila por encima de la anterior, y el velo
+    entre las dos de arriba.
+
+    POR QUE HACE FALTA. Todas las `.hoja` comparten el mismo `z-index`,
+    así que con dos abiertas gana la que está más abajo en el HTML, no
+    la que se abrió última. `#hoja-selector` está antes que
+    `#hoja-movimiento` en `index.html`, así que el selector de categoría
+    se abría DETRÁS del formulario del alta: se veía el velo oscurecer,
+    no se veía la lista, y aparecía recién al cerrar el formulario
+    (Gustavo, 2026-12-05).
+
+    La primera hoja no se toca —se queda con el valor del CSS— y el velo
+    sólo se levanta cuando hay más de una: así el caso normal, que es
+    una sola hoja, sigue siendo exactamente lo que dice el CSS.
+
+    El tope real son tres (alta → selector → categoría nueva), o sea 56,
+    y el aviso vive en 60: «Deshacer» sigue quedando por encima. */
+function apilarZ(velo) {
+  pila.forEach((hoja, i) => {
+    hoja.style.zIndex = i === 0 ? "" : String(Z_HOJA + i * 3);
+  });
+  velo.style.zIndex = pila.length > 1 ? String(Z_HOJA + (pila.length - 1) * 3 - 1) : "";
+}
+
 /** Deja fuera del alcance del teclado y del lector todo lo que no sea
     una hoja abierta. Es lo que hace que `aria-modal` no sea una promesa
     vacía. Se recalcula entero en cada apertura y en cada cierre, a
@@ -154,6 +183,7 @@ export function crearHoja(hoja, { disparador, fondo, alAbrir, alCerrar } = {}) {
     hoja.setAttribute("aria-hidden", "false");
     disparador?.setAttribute("aria-expanded", "true");
     aislarFondo(velo);
+    apilarZ(velo);
 
     // El primer elemento accionable, no la hoja: así quien navega con
     // teclado entra directo en el contenido.
@@ -166,6 +196,9 @@ export function crearHoja(hoja, { disparador, fondo, alAbrir, alCerrar } = {}) {
 
     const i = pila.lastIndexOf(hoja);
     if (i !== -1) pila.splice(i, 1);
+    // Se lo saca al salir, no al entrar: una hoja que vuelve a abrirse
+    // en otra posición de la pila no puede arrastrar el de la anterior.
+    hoja.style.zIndex = "";
 
     hoja.classList.remove("abierta");
     // El velo se apaga sólo cuando no queda ninguna: con el selector
@@ -175,6 +208,7 @@ export function crearHoja(hoja, { disparador, fondo, alAbrir, alCerrar } = {}) {
     hoja.setAttribute("aria-hidden", "true");
     disparador?.setAttribute("aria-expanded", "false");
     aislarFondo(velo);
+    apilarZ(velo);
     soltarFondo();
 
     // Se devuelve el foco ANTES de que termine la transición: si no,

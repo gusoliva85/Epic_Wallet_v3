@@ -230,10 +230,13 @@ describe("la lista de ítems", () => {
     await asentar();
     const doc = dom.window.document;
 
-    assert.ok(doc.querySelector('[data-item="1"] [data-dia="1"]'), "el prendido tiene día");
+    assert.ok(
+      doc.querySelector('[data-item="1"] [data-dia-abrir="1"]'),
+      "el prendido tiene el campo del día",
+    );
     assert.ok(doc.querySelector('[data-item="1"] [data-aviso="1"]'), "el prendido tiene aviso");
     assert.equal(
-      doc.querySelector('[data-item="4"] [data-dia="4"]'),
+      doc.querySelector('[data-item="4"] [data-dia-abrir="4"]'),
       null,
       "el apagado no muestra la configuración",
     );
@@ -245,16 +248,53 @@ describe("la lista de ítems", () => {
     await asentar();
     const doc = dom.window.document;
 
-    // En el surco, el día elegido es la única pieza levantada; en las
-    // píldoras, la sólida.
+    // En reposo NO hay rejilla: lo que se ve es el día puesto. Abierta
+    // en cada ítem, la pantalla era una pila de calendarios (F21-T03).
+    assert.equal(doc.querySelector('[data-item="1"] .dias'), null);
     assert.equal(
-      doc.querySelector('[data-item="1"] .dias button.elegido').textContent,
-      "10",
+      doc.querySelector('[data-item="1"] [data-dia-abrir="1"] .combo-txt').textContent,
+      "Día 10",
     );
     assert.equal(
       doc.querySelector('[data-item="1"] .pildoras button.solid').textContent,
       "3 días",
     );
+
+    // Y al pedirla, el día elegido es la única pieza levantada del surco.
+    doc
+      .querySelector('[data-item="1"] [data-dia-abrir="1"]')
+      .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    await asentar();
+    assert.equal(
+      doc.querySelector('[data-item="1"] .dias button.elegido').textContent,
+      "10",
+    );
+  });
+
+  test("sólo una rejilla abierta a la vez, y se cierra tocando el mismo campo", async () => {
+    /* Dos calendarios abiertos juntos es la mitad del problema que
+       esto viene a arreglar. */
+    const dom = montar();
+    await cargarConDobles();
+    await asentar();
+    const doc = dom.window.document;
+    const tocar = (id) =>
+      doc
+        .querySelector(`[data-item="${id}"] [data-dia-abrir="${id}"]`)
+        .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+
+    tocar(1);
+    await asentar();
+    assert.ok(doc.querySelector('[data-item="1"] .dias'));
+
+    tocar(2);
+    await asentar();
+    assert.equal(doc.querySelector('[data-item="1"] .dias'), null, "la primera se cerró");
+    assert.ok(doc.querySelector('[data-item="2"] .dias'));
+
+    tocar(2);
+    await asentar();
+    assert.equal(doc.querySelectorAll(".dias").length, 0, "el mismo campo la cierra");
   });
 
   test("el filtro «con vencimiento» deja afuera los apagados", async () => {
@@ -305,10 +345,18 @@ describe("configurar un ítem", () => {
     await cargarConDobles();
     await asentar();
 
+    // Primero se pide la rejilla, después se toca el día.
+    dom.window.document
+      .querySelector('[data-item="1"] [data-dia-abrir="1"]')
+      .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    await asentar();
     dom.window.document
       .querySelector('[data-item="1"] [data-dia="1"][data-valor="25"]')
       .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
     await asentar();
+
+    // Y se cerró sola: lo que queda a la vista es el día nuevo.
+    assert.equal(dom.window.document.querySelector('[data-item="1"] .dias'), null);
 
     assert.deepEqual(puestos.at(-1).cuerpo, { enabled: true, due_day: 25, notice_days: 3 });
   });
