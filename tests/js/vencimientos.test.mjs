@@ -230,13 +230,13 @@ describe("la lista de ítems", () => {
     await asentar();
     const doc = dom.window.document;
 
-    assert.ok(
-      doc.querySelector('[data-item="1"] [data-dia-abrir="1"]'),
-      "el prendido tiene el campo del día",
-    );
-    assert.ok(doc.querySelector('[data-item="1"] [data-aviso="1"]'), "el prendido tiene aviso");
     assert.equal(
-      doc.querySelector('[data-item="4"] [data-dia-abrir="4"]'),
+      doc.querySelectorAll('[data-item="1"] .venc-valor').length,
+      2,
+      "el prendido tiene las dos filas de ajuste",
+    );
+    assert.equal(
+      doc.querySelector('[data-item="4"] .venc-valor'),
       null,
       "el apagado no muestra la configuración",
     );
@@ -248,53 +248,67 @@ describe("la lista de ítems", () => {
     await asentar();
     const doc = dom.window.document;
 
-    // En reposo NO hay rejilla: lo que se ve es el día puesto. Abierta
-    // en cada ítem, la pantalla era una pila de calendarios (F21-T03).
-    assert.equal(doc.querySelector('[data-item="1"] .dias'), null);
-    assert.equal(
-      doc.querySelector('[data-item="1"] [data-dia-abrir="1"] .combo-txt').textContent,
-      "Día 10",
+    /* En reposo NO hay panel: lo que se ve son los dos valores puestos,
+       uno por fila. Con la rejilla abierta en cada ítem la pantalla era
+       una pila de calendarios (F21-T03), y con las seis píldoras siempre
+       a la vista, un formulario metido adentro de una lista (F21-T05a). */
+    assert.equal(doc.querySelector('[data-item="1"] .venc-panel'), null);
+    const valores = [...doc.querySelectorAll('[data-item="1"] .venc-valor')].map((b) =>
+      b.textContent.trim(),
     );
-    assert.equal(
-      doc.querySelector('[data-item="1"] .pildoras button.solid').textContent,
-      "3 días",
-    );
+    assert.deepEqual(valores, ["Día 10", "3 días"]);
 
-    // Y al pedirla, el día elegido es la única pieza levantada del surco.
+    // Y al pedir el día, el elegido es la única pieza levantada del surco.
     doc
-      .querySelector('[data-item="1"] [data-dia-abrir="1"]')
+      .querySelector('[data-item="1"] [data-abrir="dia"]')
       .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
     await asentar();
     assert.equal(
       doc.querySelector('[data-item="1"] .dias button.elegido').textContent,
       "10",
     );
+
+    // Y al pedir el aviso, la píldora elegida es la del valor guardado.
+    doc
+      .querySelector('[data-item="1"] [data-abrir="aviso"]')
+      .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    await asentar();
+    assert.equal(
+      doc.querySelector('[data-item="1"] .pildoras button.solid').textContent,
+      "3 días",
+    );
   });
 
-  test("sólo una rejilla abierta a la vez, y se cierra tocando el mismo campo", async () => {
-    /* Dos calendarios abiertos juntos es la mitad del problema que
-       esto viene a arreglar. */
+  test("un solo panel abierto en toda la sección, y el mismo valor lo cierra", async () => {
+    /* Dos calendarios abiertos juntos es la mitad del problema que esto
+       viene a arreglar, y vale igual para el aviso: el panel es uno. */
     const dom = montar();
     await cargarConDobles();
     await asentar();
     const doc = dom.window.document;
-    const tocar = (id) =>
+    const tocar = (id, campo) =>
       doc
-        .querySelector(`[data-item="${id}"] [data-dia-abrir="${id}"]`)
+        .querySelector(`[data-item="${id}"] [data-abrir="${campo}"]`)
         .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
 
-    tocar(1);
+    tocar(1, "dia");
     await asentar();
     assert.ok(doc.querySelector('[data-item="1"] .dias'));
 
-    tocar(2);
+    tocar(2, "dia");
     await asentar();
     assert.equal(doc.querySelector('[data-item="1"] .dias'), null, "la primera se cerró");
     assert.ok(doc.querySelector('[data-item="2"] .dias'));
 
-    tocar(2);
+    // La otra fila del MISMO ítem también se lleva el panel.
+    tocar(2, "aviso");
     await asentar();
-    assert.equal(doc.querySelectorAll(".dias").length, 0, "el mismo campo la cierra");
+    assert.equal(doc.querySelectorAll(".dias").length, 0, "el día se cerró");
+    assert.ok(doc.querySelector('[data-item="2"] .pildoras'));
+
+    tocar(2, "aviso");
+    await asentar();
+    assert.equal(doc.querySelectorAll(".venc-panel").length, 0, "el mismo valor lo cierra");
   });
 
   test("el filtro «con vencimiento» deja afuera los apagados", async () => {
@@ -345,9 +359,9 @@ describe("configurar un ítem", () => {
     await cargarConDobles();
     await asentar();
 
-    // Primero se pide la rejilla, después se toca el día.
+    // Primero se pide el panel del día, después se toca el día.
     dom.window.document
-      .querySelector('[data-item="1"] [data-dia-abrir="1"]')
+      .querySelector('[data-item="1"] [data-abrir="dia"]')
       .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
     await asentar();
     dom.window.document
@@ -366,10 +380,18 @@ describe("configurar un ítem", () => {
     await cargarConDobles();
     await asentar();
 
+    // Como el día: primero se pide el panel del aviso, después se toca.
+    dom.window.document
+      .querySelector('[data-item="2"] [data-abrir="aviso"]')
+      .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    await asentar();
     dom.window.document
       .querySelector('[data-item="2"] [data-aviso="2"][data-valor="7"]')
       .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
     await asentar();
+
+    // Y se cerró solo, igual que el del día.
+    assert.equal(dom.window.document.querySelector('[data-item="2"] .pildoras'), null);
 
     assert.deepEqual(puestos.at(-1).cuerpo, { enabled: true, due_day: 8, notice_days: 7 });
   });

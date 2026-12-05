@@ -154,7 +154,21 @@ let fallo = false;
 const enVuelo = new Set();
 /** `category_id` de los ítems que tienen la rejilla de días desplegada.
  * Ver el comentario de `filaDeItem`. */
-const diasAbiertos = new Set();
+/* Qué panel de ajuste está abierto, y de qué ítem: `category_id` →
+   `"dia"` o `"aviso"`. Uno solo en toda la sección (F21-T05a). Vive del
+   lado del navegador porque la lista se vuelve a pintar entera y el
+   estado se perdería con el HTML. */
+let panelAbierto = /** @type {{id: number, campo: string} | null} */ (null);
+
+/** `true` si el ítem `id` tiene abierto el panel de `campo`. */
+function estaAbierto(id, campo) {
+  return panelAbierto?.id === id && panelAbierto?.campo === campo;
+}
+
+/** Abre un panel, o lo cierra si ya estaba: nunca dos a la vez. */
+function alternarPanel(id, campo) {
+  panelAbierto = estaAbierto(id, campo) ? null : { id, campo };
+}
 
 function filaDeItem(item) {
   const texto = TEXTOS[item.state] ?? TEXTOS.scheduled;
@@ -163,38 +177,71 @@ function filaDeItem(item) {
     ? `Vence el ${item.due_day} · aviso ${item.notice_days} ${item.notice_days === 1 ? "día" : "días"} antes`
     : "Sin vencimiento";
 
-  /* F21-T03 · acá había DOS `<select>` nativos, uno de ellos con 31
-     opciones: la peor forma de elegir un número que se sabe de memoria.
-     Ahora el día es un surco de 31 casilleros —mockup sección 2,
-     versión 2— donde el elegido es la única pieza levantada, y el
-     aviso son píldoras. Un toque cada uno en vez de tres.
+  /* F21-T05a · DOS FILAS DE AJUSTE, iguales entre sí.
 
-     LA REJILLA ESTA CERRADA SALVO QUE SE LA PIDA, y eso no es un
-     detalle: la primera versión la dejaba abierta en cada ítem
-     prendido, así que la pantalla era una pila de calendarios y para
-     llegar al tercer vencimiento había que pasar noventa y tres
-     botones. «Rompiste todo», textual (Gustavo, 2026-12-05). Lo que se
-     ve en reposo es el día que está puesto; la rejilla aparece al tocar
-     ese botón, igual que «Otro día» en el selector de fecha, y se
-     cierra sola al elegir.
+     Acá hubo tres formas en dos días y conviene dejar el recorrido
+     escrito, porque las dos primeras se publicaron:
 
-     Qué rejillas están abiertas es lo único que vive del lado del
-     navegador: por `category_id`, porque la lista se vuelve a pintar
-     entera y el estado se perdería con el HTML. */
-  const abierta = diasAbiertos.has(item.category_id);
-  const idRejilla = `venc-dias-${item.category_id}`;
+       `<select>` nativos   uno de ellos con 31 opciones: la peor forma
+                            de elegir un número que se sabe de memoria.
+       rejilla + píldoras   la rejilla de 31 abierta en cada ítem
+                            prendido, así que la sección era una pila de
+                            calendarios. «Rompiste todo», textual.
+       etiqueta + control   dos etiquetas en mayúsculas chiquitas, cada
+                            una con su control, más el pie de estado:
+                            tres bloques apilados adentro de un ítem de
+                            lista. Se leía como un formulario metido
+                            donde no va, y las seis píldoras del aviso
+                            parecían seis botones de acción en vez de un
+                            valor elegido. «No me gusta la estética de
+                            cómo lo configurás», Gustavo, 2026-12-05.
 
-  const campoDeDia =
-    `<button class="combo sin-marca" type="button" data-dia-abrir="${item.category_id}" ` +
-    `aria-expanded="${abierta}" aria-controls="${idRejilla}">` +
-    '<span class="combo-marca" aria-hidden="true"></span>' +
-    `<span class="combo-txt">Día ${item.due_day}</span>` +
-    '<svg class="combo-flecha" viewBox="0 0 24 24" aria-hidden="true">' +
-    '<path d="M6 9.5l6 6 6-6"/></svg>' +
-    "</button>";
+     LO QUE HAY AHORA (mockup `14_Mockup_Configurar_Vencimiento.html`,
+     versión 2, elegida por Gustavo el 2026-12-05): dos filas de ajuste,
+     la etiqueta a la izquierda en texto normal y el valor a la derecha
+     como pieza hundida — exactamente la fila que usa Ajustes en toda la
+     aplicación. No entra ni una forma nueva al sistema.
 
-  const rejillaDeDias = abierta
-    ? `<div class="dias surco" id="${idRejilla}" role="group" aria-label="Día de vencimiento de ${esc(item.name)}">` +
+     LAS DOS SE ABREN IGUAL, y eso es el punto de la versión elegida: se
+     toca el valor y su panel aparece debajo de las dos filas. El día es
+     la rejilla de 31; el aviso, sus seis opciones. **Nunca en reposo**,
+     **uno solo a la vez** en toda la sección, y los dos se cierran al
+     elegir. El aviso pasó de un toque a dos, que es lo que cuesta esta
+     versión y estaba dicho en el mockup. */
+  const idPanel = `venc-panel-${item.category_id}`;
+
+  function filaDeAjuste(campo, etiqueta, valor) {
+    const abierto = estaAbierto(item.category_id, campo);
+    return (
+      '<div class="venc-fila">' +
+      `<p>${etiqueta}</p>` +
+      // `data-venc` y no `data-item`: ése ya identifica la tarjeta del
+      // ítem, y repetirlo acá adentro haría que
+      // `querySelectorAll("[data-item]")` contara tres veces el mismo
+      // vencimiento.
+      `<button class="venc-valor" type="button" data-abrir="${campo}" ` +
+      `data-venc="${item.category_id}" aria-expanded="${abierto}" ` +
+      `aria-controls="${idPanel}">${esc(valor)}` +
+      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg>' +
+      "</button></div>"
+    );
+  }
+
+  const filas =
+    '<div class="venc-filas">' +
+    filaDeAjuste("dia", "Día de vencimiento", `Día ${item.due_day}`) +
+    filaDeAjuste(
+      "aviso",
+      "Avisame antes",
+      `${item.notice_days} ${item.notice_days === 1 ? "día" : "días"}`,
+    ) +
+    "</div>";
+
+  let panel = "";
+  if (estaAbierto(item.category_id, "dia")) {
+    panel =
+      `<div class="venc-panel" id="${idPanel}">` +
+      `<div class="dias surco" role="group" aria-label="Día de vencimiento de ${esc(item.name)}">` +
       Array.from(
         { length: 31 },
         (_, i) =>
@@ -204,24 +251,24 @@ function filaDeItem(item) {
             : ' aria-pressed="false"') +
           `>${i + 1}</button>`,
       ).join("") +
-      "</div>"
-    : "";
-
-  const pildorasDeAviso =
-    '<div class="pildoras" role="group" aria-label="Avisame antes">' +
-    AVISOS.map(
-      (d) =>
-        `<button class="chip${d === item.notice_days ? " solid" : ""}" type="button" ` +
-        `data-aviso="${item.category_id}" data-valor="${d}" ` +
-        `aria-pressed="${d === item.notice_days}">${d} ${d === 1 ? "día" : "días"}</button>`,
-    ).join("") +
-    "</div>";
+      "</div></div>";
+  } else if (estaAbierto(item.category_id, "aviso")) {
+    panel =
+      `<div class="venc-panel" id="${idPanel}">` +
+      `<div class="pildoras" role="group" aria-label="Avisame antes de ${esc(item.name)}">` +
+      AVISOS.map(
+        (d) =>
+          `<button class="chip${d === item.notice_days ? " solid" : ""}" type="button" ` +
+          `data-aviso="${item.category_id}" data-valor="${d}" ` +
+          `aria-pressed="${d === item.notice_days}">${d} ${d === 1 ? "día" : "días"}</button>`,
+      ).join("") +
+      "</div></div>";
+  }
 
   const detalle = item.enabled
     ? '<div class="venc-detalle">' +
-      `<div class="venc-campo venc-campo--fila"><p class="etq">Día de vencimiento</p>${campoDeDia}</div>` +
-      rejillaDeDias +
-      `<div class="venc-campo"><p class="etq">Avisame antes</p>${pildorasDeAviso}</div>` +
+      filas +
+      panel +
       '<div class="venc-estado">' +
       pildora({ texto: etiquetaDeEstado(item), tipo: texto.pill }) +
       (item.estimated
@@ -343,24 +390,23 @@ export async function arrancar() {
     if (interruptor) {
       const id = Number(interruptor.dataset.toggle);
       const item = items.find((i) => i.category_id === id);
+      // Apagar un vencimiento se lleva su detalle, así que también su
+      // panel: si no, al volver a prenderlo aparecería abierto.
+      if (panelAbierto?.id === id) panelAbierto = null;
       if (item) guardar(id, { enabled: !item.enabled });
       return;
     }
 
-    // El día y el aviso ahora son botones, así que viajan por este
-    // mismo oyente de `click` y ya no por uno de `change` (F21-T03).
+    // El día y el aviso son botones, así que viajan por este mismo
+    // oyente de `click` y ya no por uno de `change` (F21-T03).
 
-    // Abrir o cerrar la rejilla. Va ANTES del caso de abajo: el
-    // selector `[data-dia]` no alcanza a `data-dia-abrir`, pero el
-    // orden deja claro que son dos cosas distintas.
-    const abrirDias = destino.closest("[data-dia-abrir]");
-    if (abrirDias) {
-      const id = Number(abrirDias.dataset.diaAbrir);
-      // Una sola abierta a la vez: dos calendarios juntos es la mitad
-      // del problema que esto viene a arreglar.
-      const estaba = diasAbiertos.has(id);
-      diasAbiertos.clear();
-      if (!estaba) diasAbiertos.add(id);
+    /* Abrir o cerrar el panel de una de las dos filas. Va ANTES de los
+       dos casos de abajo: `[data-abrir]` es el valor de la fila y
+       `[data-dia]` / `[data-aviso]` son las opciones de adentro del
+       panel, que es otra cosa. */
+    const abrir = destino.closest("[data-abrir]");
+    if (abrir) {
+      alternarPanel(Number(abrir.dataset.venc), abrir.dataset.abrir);
       pintarSeccion();
       return;
     }
@@ -368,13 +414,14 @@ export async function arrancar() {
     const dia = destino.closest("[data-dia]");
     if (dia) {
       // Se cierra al elegir: lo que queda a la vista es el día puesto.
-      diasAbiertos.delete(Number(dia.dataset.dia));
+      panelAbierto = null;
       guardar(Number(dia.dataset.dia), { due_day: Number(dia.dataset.valor) });
       return;
     }
 
     const aviso = destino.closest("[data-aviso]");
     if (aviso) {
+      panelAbierto = null;
       guardar(Number(aviso.dataset.aviso), { notice_days: Number(aviso.dataset.valor) });
       return;
     }

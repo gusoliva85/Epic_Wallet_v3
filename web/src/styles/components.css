@@ -2963,60 +2963,27 @@
 }
 
 /* ---- el aviso del vencimiento, en píldoras ----
-   Seis valores (1, 2, 3, 5, 7 y 10 días) no son un desplegable: entran
-   en dos renglones y se tocan de uno. */
-/* UNA SOLA LINEA, SIEMPRE · F21-T03b
-   -------------------------------------------------------------------
-   «No quiero que haga un salto de línea los días antes que tenés que
-   avisar; si el responsive no llega, no rompas, sino saca estos ítems
-   que son innecesarios» (Gustavo, 2026-12-05). Así que la fila NO
-   envuelve: cuando no hay lugar, se dejan de mostrar los valores más
-   grandes, que son los que menos se usan — primero «10 días», después
-   «7 días»—, y si sobra lugar vuelven solos.
+   Seis valores (1, 2, 3, 5, 7 y 10 días) no son un desplegable: se
+   tocan de uno.
 
-   Los cortes salen de medir: con 9 px de relleno a cada lado y 11,5 px
-   de tipografía, «1 día» ocupa unos 48 px y «10 días» unos 60; seis
-   píldoras con sus cinco separaciones piden ~330 px y cinco, ~288. Los
-   números de abajo son ésos con un poco de margen. Si alguna vez hay
-   que ajustarlos, se ajustan mirando la pantalla, que es donde se ve.
+   DESDE F21-T05a VIVEN DENTRO DEL PANEL que se abre al tocar el valor
+   de la fila «Avisame antes», así que pueden envolver sin molestar a
+   nadie: el panel está abierto porque alguien lo pidió.
 
-   Nunca se esconde la elegida (`:not(.solid)`): mejor que la fila se
-   pase unos píxeles que ocultarle a alguien el valor que tiene puesto. */
+   Antes estaban siempre a la vista en cada vencimiento prendido, y ahí
+   sí importaba que no se partieran: había un juego de `@container` que
+   escondía la de más a la derecha —primero «10 días», después «7»—
+   cuando el ancho de la tarjeta no alcanzaba. Se fue con ellas, y mejor:
+   esconderle opciones a alguien que abrió la lista justamente para
+   elegir es lo contrario de lo que hay que hacer. */
 .pildoras {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
 .pildoras .chip {
   padding: 7px 9px;
-}
-
-@container venc (max-width: 338px) {
-  .pildoras .chip:nth-child(n + 6):not(.solid) {
-    display: none;
-  }
-}
-
-@container venc (max-width: 296px) {
-  .pildoras .chip:nth-child(n + 5):not(.solid) {
-    display: none;
-  }
-}
-
-@container venc (max-width: 236px) {
-  .pildoras .chip:nth-child(n + 4):not(.solid) {
-    display: none;
-  }
-}
-
-/* Sin consultas de contenedor —Safari viejo— no se puede saber el
-   ancho disponible: se corta en cinco, que es lo que entra en un
-   teléfono, y nunca envuelve. */
-@supports not (container-type: inline-size) {
-  .pildoras .chip:nth-child(n + 6):not(.solid) {
-    display: none;
-  }
 }
 
 /* ---- la red de seguridad ----
@@ -5157,56 +5124,103 @@ select.inp {
    calendarios. */
 .venc-detalle {
   display: grid;
-  /* Un renglón por campo: «Día de vencimiento» arriba, «Avisame antes»
-     abajo, cada uno con el ancho entero. Dos columnas dejaban las
-     píldoras del aviso en tres líneas, y tres líneas para seis valores
-     era más alto que todo el resto del ítem junto (Gustavo,
-     2026-12-05). */
-  gap: 10px;
+  /* Las dos filas de ajuste, el panel de la que esté abierta y el pie de
+     estado, uno debajo del otro y cada uno con el ancho entero. */
+  gap: 8px;
   padding: 0 12px 12px;
-  /* El contenedor de referencia de las píldoras de abajo: cuántas
-     entran lo decide el ancho de ESTO, no el de la ventana. En un
-     teléfono angosto y en un escritorio ancho el mismo componente da
-     distinta cantidad, sin un `min-width` que rompa nada. */
-  container-type: inline-size;
-  container-name: venc;
 }
 
-.venc-campo {
-  min-width: 0;
+/* LAS DOS FILAS DE AJUSTE · F21-T05a
+   Las dos cosas que hay que decidir se eligen igual y se ven igual: la
+   etiqueta a la izquierda en texto normal —no en mayúsculas chiquitas— y
+   el valor a la derecha como pieza hundida, que es lo que se toca. Es la
+   misma fila que usa Ajustes en toda la aplicación, así que no entra ni
+   una forma nueva al sistema. Mockup
+   `14_Mockup_Configurar_Vencimiento.html`, versión 2, elegida por
+   Gustavo el 2026-12-05.
+
+   Acá había dos etiquetas en mayúsculas con su control cada una y las
+   seis píldoras del aviso siempre a la vista: tres bloques apilados
+   adentro de un ítem de lista, que se leían como un formulario metido
+   donde no va. */
+.venc-filas {
+  display: grid;
 }
 
-/* «Día de vencimiento» entra en UN renglón: la etiqueta a la izquierda
-   y el día puesto a la derecha, como cualquier fila de ajuste. El de
-   «Avisame antes» no, porque sus píldoras necesitan el ancho entero. */
-.venc-campo--fila {
+.venc-fila {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 44px;
+  min-height: 46px;
+  min-width: 0;
 }
 
-.venc-campo--fila > .combo {
-  width: auto;
-  flex: none;
-  /* Sin `min-height`: el renglón ya mide 44 px y el botón no tiene por
-     qué estirarlo. */
-  min-height: 0;
-  padding: 7px 10px;
+/* La línea va SÓLO entre las dos: arriba está el nombre con su
+   interruptor y abajo viene el panel o el pie de estado. */
+.venc-fila + .venc-fila {
+  border-top: 1px solid var(--line-2);
 }
 
-.venc-campo > label,
-.venc-campo > .etq {
-  display: block;
+.venc-fila p {
   margin: 0;
-  margin-bottom: 4px;
-  font-size: var(--text-label);
-  font-weight: 700;
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-  color: var(--color-ink-3);
+  font-size: var(--text-row);
+  color: var(--color-ink-2);
 }
+
+/* El valor: hundido, porque es donde se elige (§3 de la skill). Chico a
+   propósito —34 px— porque no es el botón de la pantalla sino el dato
+   que se está mostrando; el área táctil la da la fila de 46. */
+.venc-valor {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 34px;
+  padding: 0 8px 0 11px;
+  border: 1px solid var(--borde-pieza);
+  border-radius: var(--radius-chip);
+  background: var(--surf-2);
+  box-shadow: var(--hundido-sm);
+  color: var(--color-ink);
+  font-family: var(--font-display);
+  font-size: var(--text-row);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.venc-valor svg {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  color: var(--color-ink-4);
+  transition: transform 0.22s var(--ease);
+}
+
+/* Abierto, la flecha mira para arriba: es la única señal de cuál de las
+   dos filas es la dueña del panel de abajo. */
+.venc-valor[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+.venc-valor:focus-visible {
+  outline: none;
+  box-shadow: var(--hundido-sm), 0 0 0 3px var(--accent-ring);
+}
+
+/* El panel de la fila abierta: la rejilla de 31 o las seis píldoras.
+   NUNCA en reposo, uno solo a la vez en toda la sección, y se cierra al
+   elegir. */
+.venc-panel {
+  padding-top: 4px;
+}
+
 
 .venc-estado {
   grid-column: 1 / -1;
