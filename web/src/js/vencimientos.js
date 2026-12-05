@@ -219,9 +219,9 @@ function filaDeItem(item) {
 
   const detalle = item.enabled
     ? '<div class="venc-detalle">' +
-      `<div class="venc-campo"><p class="etq">Día de vencimiento</p>${campoDeDia}</div>` +
-      `<div class="venc-campo"><p class="etq">Avisame antes</p>${pildorasDeAviso}</div>` +
+      `<div class="venc-campo venc-campo--fila"><p class="etq">Día de vencimiento</p>${campoDeDia}</div>` +
       rejillaDeDias +
+      `<div class="venc-campo"><p class="etq">Avisame antes</p>${pildorasDeAviso}</div>` +
       '<div class="venc-estado">' +
       pildora({ texto: etiquetaDeEstado(item), tipo: texto.pill }) +
       (item.estimated

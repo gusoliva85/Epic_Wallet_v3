@@ -1,0 +1,526 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <title>Epic Wallet · el selector de tipo del alta (F21-T04a)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+  />
+  <style>
+    /* ======================================================================
+       EL SELECTOR DE TIPO DEL ALTA · tres versiones contra el estado de hoy
+
+       QUÉ SE QUIERE RESOLVER. En «Nuevo movimiento», elegir entre Egreso e
+       Ingreso es lo PRIMERO que se hace y es la decisión que cambia el signo
+       de todo lo que viene después. Hoy se hace en un conmutador de 40 px de
+       alto con letra de 13 px, el mismo control que en otras pantallas filtra
+       una lista. Pedido textual de Gustavo (2026-12-05): «ese espacio grande
+       lo dividiría en 2 botones, uno que diga ingreso y otro egreso, y que te
+       ocupe bastante».
+
+       TODO lo demás de esta página es EXACTAMENTE el sistema publicado: los
+       tokens salen de `web/src/styles/tokens.css` sin tocar un valor y el
+       relieve va hacia afuera salvo donde entra la mano (F20-T04). Ninguna
+       versión inventa un color: el verde del ingreso y el naranja del egreso
+       son los que ya usa toda la aplicación.
+
+       CÓMO LEERLO. Cada versión se muestra dentro de la hoja del alta, con el
+       importe y la categoría alrededor, porque lo que se está decidiendo es
+       la PROPORCIÓN de esta pieza contra el resto del formulario. La página
+       entera está dos veces, en claro y en oscuro; el oscuro no es un filtro,
+       son los valores reales del bloque `html[data-theme="dark"]`.
+       ====================================================================== */
+
+    .tema {
+      --bg-1: #edebe7;
+      --bg-2: #e9e7e2;
+      --surf: #f4f3f0;
+      --surf-2: #e9e7e2;
+      --sh-lo: rgba(148, 144, 136, 0.5);
+      --sh-hi: #ffffff;
+      --ink: #23262b;
+      --ink-2: #4c5058;
+      --ink-3: #656970;
+      --ink-4: #878b93;
+      --acc: #1f2227;
+      --acc-2: #0d0f12;
+      --on-acc: #f7f6f4;
+      --inc: #0e7c5a;
+      --egr: #bf400d;
+      --sig: #d9480f;
+      --line: rgba(88, 92, 100, 0.18);
+      --line-2: rgba(88, 92, 100, 0.11);
+      --glass-in: inset 1px 1px 0 rgba(255, 253, 248, 0.75);
+      --switch-bg: #e5e3de;
+      --switch-in: inset 0 0 0 1px rgba(88, 92, 100, 0.09);
+      --accent-ring: rgba(31, 34, 39, 0.26);
+      --hero: #1f2227;
+      --on-hero: #fbfaf8;
+      --card-maciza-in: inset 1px 1px 0 rgba(255, 255, 255, 0.18);
+      --acc-sh-lo: rgba(12, 58, 46, 0.42);
+      --acc-sh-hi: var(--sh-hi);
+      /* La ficha elegida de la V2 es una pieza GRANDE, no un chip de 33 px:
+         sigue la regla de las tarjetas macizas (F20-T06), no la del acento.
+         En claro, azabache; en oscuro, PIZARRA —el mismo `--card-entra`—,
+         porque el pewter del acento, en una pieza de medio ancho, queda
+         como la superficie más brillante de la pantalla. */
+      --elegida: #1f2227;
+      --on-elegida: #ffffff;
+      --sig-sh-lo: rgba(110, 35, 5, 0.45);
+      --sig-sh-hi: rgba(255, 178, 140, 0.45);
+    }
+    .tema.oscuro {
+      --bg-1: #13151a;
+      --bg-2: #15181c;
+      --surf: #191c21;
+      --surf-2: #14171b;
+      --sh-lo: rgba(0, 0, 0, 0.7);
+      --sh-hi: rgba(86, 94, 104, 0.3);
+      --ink: #e7e9ec;
+      --ink-2: #b9bfc6;
+      --ink-3: #9aa1a9;
+      --ink-4: #767d85;
+      --acc: #8d949d;
+      --acc-2: #a7aeb6;
+      --on-acc: #14171b;
+      --inc: #a7aeb6;
+      --egr: #ff6a1f;
+      --sig: #ff6a1f;
+      --line: rgba(231, 233, 236, 0.12);
+      --line-2: rgba(231, 233, 236, 0.07);
+      --glass-in: inset 1px 1px 0 rgba(203, 209, 215, 0.14);
+      --switch-bg: #101317;
+      --switch-in: inset 0 0 0 1px rgba(231, 233, 236, 0.06);
+      --accent-ring: rgba(141, 148, 157, 0.36);
+      --hero: #c4511a;
+      --on-hero: #fffaf6;
+      --acc-sh-lo: rgba(0, 0, 0, 0.6);
+      --acc-sh-hi: rgba(203, 209, 215, 0.22);
+      --elegida: #39414a;
+      --on-elegida: #ffffff;
+    }
+
+    /* las sombras, derivadas: ningún componente conoce el tema */
+    .tema {
+      --sh-sm: 4px 4px 9px var(--sh-lo), -4px -4px 9px var(--sh-hi);
+      --sh-md: 6px 6px 14px var(--sh-lo), -6px -6px 14px var(--sh-hi);
+      --sh-lg: 9px 9px 20px var(--sh-lo), -8px -8px 18px var(--sh-hi);
+      --hundido: inset 5px 5px 11px var(--sh-lo), inset -5px -5px 11px var(--sh-hi);
+      --hundido-sm: inset 3px 3px 7px var(--sh-lo), inset -3px -3px 7px var(--sh-hi);
+      --r-card: 19px;
+      --r-sheet: 27px;
+      --r-sm: 14px;
+      --r-row: 14px;
+      --r-btn: 12px;
+      --r-chip: 11px;
+      --r-pill: 9px;
+      --font-d: "Outfit", system-ui, sans-serif;
+      --font-b: "Inter", system-ui, sans-serif;
+      --ease: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      margin: 0;
+      background: #e9e7e2;
+      color: #23262b;
+      font-family: "Inter", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    /* ---------------------------- la página ---------------------------- */
+    .intro {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 30px 18px 6px;
+    }
+    .intro h1 {
+      font-family: var(--font-d, "Outfit"), sans-serif;
+      font-size: 25px;
+      font-weight: 800;
+      margin: 0 0 10px;
+    }
+    .intro p {
+      margin: 0 0 10px;
+      color: #4c5058;
+    }
+    .intro code {
+      font-size: 13px;
+      background: #dedbd5;
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .tema {
+      padding: 26px 0 46px;
+      background: linear-gradient(170deg, var(--bg-1), var(--bg-2) 72%);
+      color: var(--ink);
+      font-family: var(--font-b);
+    }
+    .tema-rotulo {
+      max-width: 1180px;
+      margin: 0 auto 20px;
+      padding: 0 18px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-4);
+    }
+
+    .tira {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 18px;
+      display: grid;
+      gap: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      align-items: start;
+    }
+
+    .caso {
+      display: grid;
+      gap: 10px;
+    }
+    .caso > h3 {
+      margin: 0;
+      font-family: var(--font-d);
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .caso > p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+    .caso > p b {
+      color: var(--ink-2);
+    }
+
+    /* --------------------- la hoja del alta, en chico --------------------- */
+    .hoja {
+      padding: 16px 15px 18px;
+      border-radius: var(--r-sheet) var(--r-sheet) var(--r-sheet) var(--r-sheet);
+      background: var(--surf);
+      /* La sombra nueva de la hoja (F21-T03b): una sola, la que proyecta.
+         Antes era `--sh-lg` y su lado claro dejaba un halo blanco de 18 px
+         a lo largo del borde de arriba. */
+      box-shadow: var(--glass-in), 0 10px 30px var(--sh-lo);
+    }
+    .hoja > h2 {
+      margin: 0 0 14px;
+      font-family: var(--font-d);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .etq {
+      margin: 0 0 6px;
+      font-size: 10.5px
+      ;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+    .campo {
+      margin-bottom: 14px;
+    }
+    .inp {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 11px;
+      border: 1px solid transparent;
+      border-radius: var(--r-sm);
+      background: var(--surf-2);
+      box-shadow: var(--hundido-sm);
+      color: var(--ink);
+      font-family: var(--font-b);
+      font-size: 13px;
+    }
+    .inp.num {
+      font-family: var(--font-d);
+      font-size: 33px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-height: 60px;
+      padding: 4px 12px;
+    }
+    .combo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 11px;
+      border: 1px solid transparent;
+      border-radius: var(--r-sm);
+      background: var(--surf-2);
+      box-shadow: var(--hundido-sm);
+      color: var(--ink);
+      font-family: var(--font-b);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .combo-marca {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: color-mix(in srgb, var(--ink) 9%, transparent);
+    }
+    .combo-marca svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: var(--ink-2);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+    }
+    .combo-txt {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .combo-flecha {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: var(--ink-4);
+      stroke-width: 1.9;
+      stroke-linecap: round;
+    }
+    .btn-guardar {
+      width: 100%;
+      min-height: 46px;
+      border: 0;
+      border-radius: var(--r-btn);
+      background: var(--acc);
+      color: var(--on-acc);
+      font-family: var(--font-b);
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: var(--acc-sh-lo) 4px 4px 10px, var(--acc-sh-hi) -2px -2px 5px;
+      cursor: pointer;
+    }
+
+    /* ======================= AHORA · el conmutador ======================= */
+    .view-switch {
+      position: relative;
+      display: flex;
+      padding: 6.5px;
+      border-radius: var(--r-sm);
+      background: var(--switch-bg);
+      box-shadow: var(--switch-in);
+      overflow: hidden;
+    }
+    .view-switch button {
+      flex: 1;
+      position: relative;
+      z-index: 1;
+      padding: 6px 4px;
+      border: 0;
+      background: none;
+      color: var(--ink-3);
+      font-family: var(--font-b);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .view-switch button.activa {
+      color: var(--on-acc);
+    }
+    .vs-ind {
+      position: absolute;
+      z-index: 0;
+      top: 6.5px;
+      bottom: 6.5px;
+      left: 6.5px;
+      width: calc(50% - 6.5px);
+      border-radius: 9px;
+      background: var(--acc);
+    }
+
+    /* ========================= V1 · dos piezas ========================= */
+    .tipo1 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .tipo1 button {
+      display: grid;
+      place-items: center;
+      gap: 6px;
+      padding: 13px 8px;
+      border: 1px solid transparent;
+      border-radius: var(--r-sm);
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink-2);
+      font-family: var(--font-b);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tipo1 button svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    /* La elegida es MACIZA, con la regla de las tarjetas del tablero
+       (F20-T06): en claro azabache, en oscuro pizarra. Hundirla sería
+       decir «acá se escribe», que es lo que no es. */
+    .tipo1 button.elegido {
+      background: var(--elegida);
+      color: var(--on-elegida);
+      box-shadow: var(--card-maciza-in), var(--sh-sm);
+    }
+
+    /* ==================== V2 · cada una con su color ==================== */
+    .tipo2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .tipo2 button {
+      --c: var(--egr);
+      display: grid;
+      place-items: center;
+      gap: 6px;
+      padding: 13px 8px;
+      border: 0;
+      border-radius: var(--r-sm);
+      background: color-mix(in srgb, var(--c) 13%, var(--surf));
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: color-mix(in srgb, var(--c) 78%, var(--ink));
+      font-family: var(--font-b);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      opacity: 0.55;
+    }
+    .tipo2 button.ingreso {
+      --c: var(--inc);
+    }
+    .tipo2 button svg {
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .tipo2 button.elegido {
+      opacity: 1;
+      background: var(--c);
+      color: #fff;
+      box-shadow: var(--card-maciza-in), var(--sh-sm);
+    }
+
+    /* ================= V3 · alta, con lo que significa ================= */
+    .tipo3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .tipo3 button {
+      display: grid;
+      justify-items: start;
+      gap: 9px;
+      padding: 14px 13px;
+      border: 1px solid transparent;
+      border-radius: var(--r-sm);
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink-3);
+      font-family: var(--font-b);
+      text-align: left;
+      cursor: pointer;
+    }
+    .tipo3 .circulo {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border-radius: 12px;
+      background: var(--surf-2);
+      box-shadow: var(--hundido-sm);
+    }
+    .tipo3 .circulo svg {
+      width: 18px;
+      height: 18px;
+      fill: none;
+      stroke: var(--ink-4);
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .tipo3 b {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink-2);
+    }
+    .tipo3 span {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-4);
+    }
+    /* La elegida NO es maciza: se levanta más y su círculo pasa a llevar el
+       color de la naturaleza. Es la única de las tres que deja ver las dos
+       etiquetas con el mismo peso. */
+    .tipo3 button.elegido {
+      box-shadow: var(--glass-in), var(--sh-md);
+      outline: 2px solid var(--accent-ring);
+      outline-offset: -2px;
+    }
+    .tipo3 button.elegido .circulo {
+      background: color-mix(in srgb, var(--c) 16%, var(--surf));
+      box-shadow: none;
+    }
+    .tipo3 button.elegido .circulo svg {
+      stroke: color-mix(in srgb, var(--c) 82%, var(--ink));
+    }
+    .tipo3 button.elegido b {
+      color: var(--ink);
+    }
+    .tipo3 button {
+      --c: var(--egr);
+    }
+    .tipo3 button.ingreso {
+      --c: var(--inc);
+    }
+
+    .nota {
+      max-width: 1180px;
+      margin: 26px auto 0;
+      padding: 0 18px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--ink-3);
+    }
+    .nota b {
+      color: var(--ink-2);
+    }
+  </style>
+
+<body><div class="intro"><h1>El selector de tipo del alta</h1><p>«Nuevo movimiento»: elegir entre <b>Egreso</b> e <b>Ingreso</b> es lo primero que se hace y lo que define el signo de todo lo demás. Hoy se hace en el mismo conmutador chico que en otras pantallas filtra una lista.</p><p>Abajo, el estado de hoy y tres versiones, cada una dentro de la hoja del alta con el importe y la categoría alrededor: lo que se está decidiendo es la <b>proporción</b> de esta pieza contra el resto del formulario. Todo está dos veces, en <b>claro</b> y en <b>oscuro</b>.</p><p>Los tokens salen de <code>web/src/styles/tokens.css</code> sin tocar un valor. Ninguna versión inventa un color.</p></div><section class="tema"><p class="tema-rotulo">Tema claro</p><div class="tira"><div class="caso"><h3>Ahora</h3><p>Un conmutador de <b>40&nbsp;px</b> con letra de 13&nbsp;px, el mismo control que en Movimientos filtra una lista. La decisión que define el signo de todo el movimiento pesa menos en pantalla que el campo de la categoría.</p><div class="hoja"><h2>Nuevo movimiento</h2><div class="campo"><p class="etq">Tipo</p><div class="view-switch"><span class="vs-ind"></span><button class="activa">Egreso</button><button>Ingreso</button></div></div><div class="campo"><p class="etq">Importe</p><div class="inp num">2.000</div></div><div class="campo"><p class="etq">Categoría</p><button class="combo"><span class="combo-marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg></span><span class="combo-txt">Supermercado</span><svg class="combo-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><button class="btn-guardar">Guardar</button></div></div><div class="caso"><h3>V1 · Dos piezas, la elegida maciza</h3><p>Lo mismo que ya hacen las <b>cuatro tarjetas del tablero</b> (F20-T06): la elegida es maciza —azabache en claro, pizarra en oscuro— y la otra es material levantado. <b>Es la que menos inventa</b>: ni un color nuevo, ni una forma nueva. El icono dice para dónde va la plata antes de leer la palabra.</p><div class="hoja"><h2>Nuevo movimiento</h2><div class="campo"><p class="etq">Tipo</p><div class="tipo1"><button class="elegido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Egreso</button><button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Ingreso</button></div></div><div class="campo"><p class="etq">Importe</p><div class="inp num">2.000</div></div><div class="campo"><p class="etq">Categoría</p><button class="combo"><span class="combo-marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg></span><span class="combo-txt">Supermercado</span><svg class="combo-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><button class="btn-guardar">Guardar</button></div></div><div class="caso"><h3>V2 · Cada una con el color de su naturaleza</h3><p>Juega con el color que el sistema <b>ya tiene asignado</b>: verde el ingreso, naranja el egreso. Apagada va en tinte; elegida, el color pleno con texto blanco. <b>Lo que hay que mirar</b>: con el egreso elegido, media hoja queda naranja, y el naranja en este sistema es la señal —alerta, vencimiento, borrar—. Puede leerse como que algo está mal.</p><div class="hoja"><h2>Nuevo movimiento</h2><div class="campo"><p class="etq">Tipo</p><div class="tipo2"><button class="elegido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Egreso</button><button class="ingreso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Ingreso</button></div></div><div class="campo"><p class="etq">Importe</p><div class="inp num">2.000</div></div><div class="campo"><p class="etq">Categoría</p><button class="combo"><span class="combo-marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg></span><span class="combo-txt">Supermercado</span><svg class="combo-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><button class="btn-guardar">Guardar</button></div></div><div class="caso"><h3>V3 · Altas, y dicen qué significan</h3><p>La única que explica: «Lo que sale» / «Lo que entra». <b>No usa macizas</b> — la elegida se levanta más y su icono toma el color de la naturaleza. Ocupa más alto, y a cambio es la que un recién llegado entiende sin que nadie le explique nada (<code>epic-wallet-ux</code> §8).</p><div class="hoja"><h2>Nuevo movimiento</h2><div class="campo"><p class="etq">Tipo</p><div class="tipo3"><button class="elegido"><span class="circulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span><span><b>Egreso</b><span>Lo que sale</span></span></button><button class="ingreso"><span class="circulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><span><b>Ingreso</b><span>Lo que entra</span></span></button></div></div><div class="campo"><p class="etq">Importe</p><div class="inp num">2.000</div></div><div class="campo"><p class="etq">Categoría</p><button class="combo"><span class="combo-marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg></span><span class="combo-txt">Supermercado</span><svg class="combo-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><button class="btn-guardar">Guardar</button></div></div></div><p class="nota"><b>Lo que no cambia en ninguna de las tres:</b> «Egreso» viene elegido al abrir, porque es el caso de nueve de cada diez movimientos; cambiar de tipo vuelve a filtrar la lista de categorías; y las dos piezas miden más de 44&nbsp;px de alto, que es el mínimo táctil del sistema. <b>Lo que sí cambia:</b> el alto total de la hoja. La V3 suma unos 18&nbsp;px contra la V1, y eso se paga en un teléfono donde el teclado tapa la mitad de la pantalla.</p></section><section class="tema oscuro"><p class="tema-rotulo">Tema oscuro</p><div class="tira"><div class="caso"><h3>Ahora</h3><p>Un conmutador de <b>40&nbsp;px</b> con letra de 13&nbsp;px, el mismo control que en Movimientos filtra una lista. La decisión que define el signo de todo el movimiento pesa menos en pantalla que el campo de la categoría.</p><div class="hoja"><h2>Nuevo movimiento</h2><div class="campo"><p class="etq">Tipo</p><div class="view-switch"><span class="vs-ind"></span><button class="activa">Egreso</button><button>Ingreso</button></div></div><div class="campo"><p class="etq">Importe</p><div class="inp num">2.000</div></div><div class="campo"><p class="etq">Categoría</p><button class="combo"><span class="combo-marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg></span><span class="combo-txt">Supermercado</span><svg class="combo-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><button class="btn-guardar">Guardar</button></div></div><div class="caso"><h3>V1 · Dos piezas, la elegida maciza</h3><p>Lo mismo que ya hacen las <b>cuatro tarjetas del tablero</b> (F20-T06): la elegida es maciza —azabache en claro, pizarra en oscuro— y la otra es material levantado. <b>Es la que menos inventa</b>: ni un color nuevo, ni una forma nueva. El icono dice para dónde va la plata antes de leer la palabra.</p><div class="hoja"><h2>Nuevo movimiento</h2><div class="campo"><p class="etq">Tipo</p><div class="tipo1"><button class="elegido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Egreso</button><button><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Ingreso</button></div></div><div class="campo"><p class="etq">Importe</p><div class="inp num">2.000</div></div><div class="campo"><p class="etq">Categoría</p><button class="combo"><span class="combo-marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg></span><span class="combo-txt">Supermercado</span><svg class="combo-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><button class="btn-guardar">Guardar</button></div></div><div class="caso"><h3>V2 · Cada una con el color de su naturaleza</h3><p>Juega con el color que el sistema <b>ya tiene asignado</b>: verde el ingreso, naranja el egreso. Apagada va en tinte; elegida, el color pleno con texto blanco. <b>Lo que hay que mirar</b>: con el egreso elegido, media hoja queda naranja, y el naranja en este sistema es la señal —alerta, vencimiento, borrar—. Puede leerse como que algo está mal.</p><div class="hoja"><h2>Nuevo movimiento</h2><div class="campo"><p class="etq">Tipo</p><div class="tipo2"><button class="elegido"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg>Egreso</button><button class="ingreso"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>Ingreso</button></div></div><div class="campo"><p class="etq">Importe</p><div class="inp num">2.000</div></div><div class="campo"><p class="etq">Categoría</p><button class="combo"><span class="combo-marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg></span><span class="combo-txt">Supermercado</span><svg class="combo-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><button class="btn-guardar">Guardar</button></div></div><div class="caso"><h3>V3 · Altas, y dicen qué significan</h3><p>La única que explica: «Lo que sale» / «Lo que entra». <b>No usa macizas</b> — la elegida se levanta más y su icono toma el color de la naturaleza. Ocupa más alto, y a cambio es la que un recién llegado entiende sin que nadie le explique nada (<code>epic-wallet-ux</code> §8).</p><div class="hoja"><h2>Nuevo movimiento</h2><div class="campo"><p class="etq">Tipo</p><div class="tipo3"><button class="elegido"><span class="circulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></span><span><b>Egreso</b><span>Lo que sale</span></span></button><button class="ingreso"><span class="circulo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span><span><b>Ingreso</b><span>Lo que entra</span></span></button></div></div><div class="campo"><p class="etq">Importe</p><div class="inp num">2.000</div></div><div class="campo"><p class="etq">Categoría</p><button class="combo"><span class="combo-marca"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5h16M4 15.5h16"/></svg></span><span class="combo-txt">Supermercado</span><svg class="combo-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><button class="btn-guardar">Guardar</button></div></div></div><p class="nota"><b>Lo que no cambia en ninguna de las tres:</b> «Egreso» viene elegido al abrir, porque es el caso de nueve de cada diez movimientos; cambiar de tipo vuelve a filtrar la lista de categorías; y las dos piezas miden más de 44&nbsp;px de alto, que es el mínimo táctil del sistema. <b>Lo que sí cambia:</b> el alto total de la hoja. La V3 suma unos 18&nbsp;px contra la V1, y eso se paga en un teléfono donde el teclado tapa la mitad de la pantalla.</p></section></body></html>

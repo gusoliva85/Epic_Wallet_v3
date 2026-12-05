@@ -464,6 +464,29 @@
   --sh-md: 6px 6px 14px var(--sh-lo), -6px -6px 14px var(--sh-hi);
   --sh-lg: 9px 9px 20px var(--sh-lo), -8px -8px 18px var(--sh-hi);
 
+  /* DOS SOMBRAS QUE NO SON RELIEVE · F21-T03b
+     -------------------------------------------------------------
+     Las tres de arriba son relieve: dos sombras del mismo material,
+     una oscura abajo-derecha y una CLARA arriba-izquierda. Eso
+     funciona en una pieza que está apoyada sobre el fondo. En estos
+     dos casos no, y las dos veces el síntoma fue el mismo: el lado
+     claro se lee como un brillo pegado alrededor.
+
+     - Una HOJA no está apoyada sobre el fondo: está encima de toda la
+       aplicación. Con `--sh-lg` tenía un halo blanco de 18 px a lo
+       largo de todo el borde superior, y sobre un fondo casi papel eso
+       es una banda luminosa de punta a punta («el brillo que tenés por
+       atrás del modal es muy grande, demasiado», Gustavo, 2026-12-05).
+       Lo que corresponde es una sola sombra, la que la hoja proyecta
+       sobre lo que tapa.
+     - El PULGAR de un interruptor mide 20 px. `--sh-sm` difumina 9 px
+       a cada lado: más que el radio de la pieza. En claro quedaba un
+       aro blanco alrededor del pulgar; en oscuro se notaba menos,
+       porque el lado claro es un gris translúcido y no blanco. */
+  --sh-hoja: 0 -8px 26px rgba(120, 116, 108, 0.26);
+  --sh-hoja-modal: 0 16px 44px rgba(120, 116, 108, 0.3);
+  --sh-pulgar: 1px 2px 3px rgba(118, 114, 106, 0.42);
+
   /* Surco hundido: el conmutador de pestañas y el de vistas. */
   --groove-bg: var(--surf-2);
   --groove-in: var(--hundido-sm);
@@ -636,6 +659,12 @@ html[data-theme="dark"] {
   --sh-md: 6px 6px 14px var(--sh-lo), -6px -6px 14px var(--sh-hi);
   --sh-lg: 9px 9px 20px var(--sh-lo), -8px -8px 18px var(--sh-hi);
 
+  /* En oscuro el halo molestaba menos —el lado claro es un gris
+     translúcido, no blanco—, así que acá se baja, no se saca. */
+  --sh-hoja: 0 -8px 28px rgba(0, 0, 0, 0.62);
+  --sh-hoja-modal: 0 16px 48px rgba(0, 0, 0, 0.66);
+  --sh-pulgar: 1px 2px 5px rgba(0, 0, 0, 0.5);
+
   --groove-bg: var(--surf-2);
   --groove-in: var(--hundido-sm);
 
@@ -779,6 +808,10 @@ html[data-theme="dark"] {
     --sh-sm: 4px 4px 9px var(--sh-lo), -4px -4px 9px var(--sh-hi);
     --sh-md: 6px 6px 14px var(--sh-lo), -6px -6px 14px var(--sh-hi);
     --sh-lg: 9px 9px 20px var(--sh-lo), -8px -8px 18px var(--sh-hi);
+
+    --sh-hoja: 0 -8px 28px rgba(0, 0, 0, 0.62);
+    --sh-hoja-modal: 0 16px 48px rgba(0, 0, 0, 0.66);
+    --sh-pulgar: 1px 2px 5px rgba(0, 0, 0, 0.5);
 
     --groove-bg: var(--surf-2);
     --groove-in: var(--hundido-sm);
