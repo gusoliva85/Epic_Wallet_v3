@@ -160,23 +160,40 @@ function filaDeItem(item) {
     ? `Vence el ${item.due_day} · aviso ${item.notice_days} ${item.notice_days === 1 ? "día" : "días"} antes`
     : "Sin vencimiento";
 
-  const opcionesDeDia = Array.from(
-    { length: 31 },
-    (_, i) =>
-      `<option value="${i + 1}"${i + 1 === item.due_day ? " selected" : ""}>${i + 1}</option>`,
-  ).join("");
+  /* F21-T03 · acá había DOS `<select>` nativos, uno de ellos con 31
+     opciones: la peor forma de elegir un número que se sabe de memoria.
+     Ahora son dos rejillas de botones —mockup sección 2, versión 2,
+     elegida por Gustavo el 2026-12-05—: el día en un surco de 31
+     casilleros, donde el elegido es la única pieza levantada, y el
+     aviso en píldoras. Un toque cada uno en vez de tres.
 
-  const opcionesDeAviso = AVISOS.map(
-    (d) =>
-      `<option value="${d}"${d === item.notice_days ? " selected" : ""}>${d} ${d === 1 ? "día" : "días"}</option>`,
-  ).join("");
+     No hay estado local: tocar un día guarda, y la lista se vuelve a
+     pintar con lo que confirmó el servidor. */
+  const rejillaDeDias =
+    '<div class="dias surco" role="group" aria-label="Día de vencimiento">' +
+    Array.from(
+      { length: 31 },
+      (_, i) =>
+        `<button type="button" data-dia="${item.category_id}" data-valor="${i + 1}"` +
+        (i + 1 === item.due_day ? ' class="elegido" aria-pressed="true"' : ' aria-pressed="false"') +
+        `>${i + 1}</button>`,
+    ).join("") +
+    "</div>";
+
+  const pildorasDeAviso =
+    '<div class="pildoras" role="group" aria-label="Avisame antes">' +
+    AVISOS.map(
+      (d) =>
+        `<button class="chip${d === item.notice_days ? " solid" : ""}" type="button" ` +
+        `data-aviso="${item.category_id}" data-valor="${d}" ` +
+        `aria-pressed="${d === item.notice_days}">${d} ${d === 1 ? "día" : "días"}</button>`,
+    ).join("") +
+    "</div>";
 
   const detalle = item.enabled
     ? '<div class="venc-detalle">' +
-      `<div class="venc-campo"><label for="venc-dia-${item.category_id}">Día de vencimiento</label>` +
-      `<select class="inp" id="venc-dia-${item.category_id}" data-dia="${item.category_id}">${opcionesDeDia}</select></div>` +
-      `<div class="venc-campo"><label for="venc-aviso-${item.category_id}">Avisame antes</label>` +
-      `<select class="inp" id="venc-aviso-${item.category_id}" data-aviso="${item.category_id}">${opcionesDeAviso}</select></div>` +
+      `<div class="venc-campo"><p class="etq">Día de vencimiento</p>${rejillaDeDias}</div>` +
+      `<div class="venc-campo"><p class="etq">Avisame antes</p>${pildorasDeAviso}</div>` +
       '<div class="venc-estado">' +
       pildora({ texto: etiquetaDeEstado(item), tipo: texto.pill }) +
       (item.estimated
@@ -302,16 +319,21 @@ export async function arrancar() {
       return;
     }
 
-    if (destino.closest("[data-reintentar]")) cargar();
-  });
-
-  lista.addEventListener("change", (ev) => {
-    const destino = /** @type {HTMLSelectElement} */ (ev.target);
-    if (destino.dataset.dia) {
-      guardar(Number(destino.dataset.dia), { due_day: Number(destino.value) });
-    } else if (destino.dataset.aviso) {
-      guardar(Number(destino.dataset.aviso), { notice_days: Number(destino.value) });
+    // El día y el aviso ahora son botones, así que viajan por este
+    // mismo oyente de `click` y ya no por uno de `change` (F21-T03).
+    const dia = destino.closest("[data-dia]");
+    if (dia) {
+      guardar(Number(dia.dataset.dia), { due_day: Number(dia.dataset.valor) });
+      return;
     }
+
+    const aviso = destino.closest("[data-aviso]");
+    if (aviso) {
+      guardar(Number(aviso.dataset.aviso), { notice_days: Number(aviso.dataset.valor) });
+      return;
+    }
+
+    if (destino.closest("[data-reintentar]")) cargar();
   });
 
   $("venc-filtro")?.addEventListener("click", (ev) => {

@@ -41,6 +41,9 @@ let categorias = [];
 let editando = null;
 let cargandoLista = true;
 let fallo = false;
+/** El control de `#hoja-categoria`, guardado para poder abrirla desde
+ * afuera (ver `abrirAltaDeCategoria`). */
+let controlHoja = null;
 
 function pintar() {
   const caja = $("config-categorias");
@@ -126,15 +129,50 @@ function marcarCargando(cargando) {
   boton.setAttribute("aria-busy", String(cargando));
 }
 
-function abrirAlta(control) {
+function abrirAlta(control, { nombre = "", tipo = "expense" } = {}) {
   editando = null;
   $("hoja-categoria-titulo").textContent = "Nueva categoría";
-  /** @type {HTMLInputElement} */ ($("categoria-nombre")).value = "";
+  /** @type {HTMLInputElement} */ ($("categoria-nombre")).value = nombre;
   const campoTipo = $("categoria-tipo-campo");
   if (campoTipo) campoTipo.hidden = false;
-  elegirTipo("expense");
+  elegirTipo(tipo);
   mostrarError(null);
   control.abrir();
+}
+
+/* ABRIR ESTA HOJA DESDE OTRA PANTALLA · F21-T03
+   -----------------------------------------------------------------
+   El selector de categoría del alta de movimiento ofrece «Nueva
+   categoría» como última fila: era el pedido textual de Gustavo al
+   elegir la versión 1 del mockup —«me gusta la idea de que se pueda
+   crear una categoría ahí mismo»—. Hasta acá no había forma: esta
+   hoja sólo la abría el botón `#btn-nueva-categoria` de Ajustes, y
+   mandar al usuario a Ajustes en medio de un alta le hace perder el
+   importe que ya escribió.
+
+   Se exporta una función y no se emite un evento porque esto es una
+   ORDEN («abrí la hoja»), no un aviso. Lo que vuelve —qué categoría
+   se creó— sí es un aviso, y va por `alCrear`, que se usa una sola
+   vez: quien la pidió la elige y nadie más se enterá.
+
+   El tipo lo pasa quien llama, no se adivina: en el alta ya está
+   elegido Ingreso o Egreso, y una categoría nueva de la naturaleza
+   contraria no aparecería en la lista que la pidió. */
+let alCrearUnaVez = null;
+
+/**
+ * @param {{nombre?: string, tipo?: string,
+ *          alCrear?: (categoria: {id:number,name:string,type:string}) => void}} opciones
+ * @returns {boolean} `false` si la hoja no está en la página.
+ */
+export function abrirAltaDeCategoria({ nombre = "", tipo = "expense", alCrear } = {}) {
+  // Idempotente: si ya estaba conectada sale sola, y si todavía no
+  // —porque Ajustes no se visitó nunca— la conecta ahora.
+  arrancar();
+  if (!controlHoja) return false;
+  alCrearUnaVez = alCrear ?? null;
+  abrirAlta(controlHoja, { nombre, tipo });
+  return true;
 }
 
 function abrirEdicion(control, categoria) {
@@ -169,15 +207,23 @@ async function alGuardar(evento, control) {
   marcarCargando(true);
 
   try {
+    let creada = null;
     if (editando === null) {
-      await api.post("/categories", { name: nombre, type: tipoElegido() });
+      creada = await api.post("/categories", { name: nombre, type: tipoElegido() });
       toast("Categoría creada.");
     } else {
       await api.patch(`/categories/${editando}`, { name: nombre });
       toast("Categoría renombrada.");
     }
+    // Se consume y se suelta ANTES de cerrar: `alCerrar` lo limpia, que
+    // es lo que cubre el caso de cerrar la hoja sin guardar nada.
+    const avisar = alCrearUnaVez;
     control.cerrar();
+    // El aviso va DESPUÉS de invalidar la caché: quien lo escucha va a
+    // volver a leer las categorías, y leerlas antes devolvería la lista
+    // sin la que acaba de crear.
     invalidarCategorias();
+    if (creada) avisar?.(creada);
     await cargar();
   } catch (e) {
     mostrarError(
@@ -224,8 +270,15 @@ export function arrancar() {
   if (caja.dataset.conectado === "si") return;
   caja.dataset.conectado = "si";
 
-  const control = crearHoja(hoja);
+  const control = crearHoja(hoja, {
+    // Si se cerró sin guardar, quien pidió la categoría no se queda
+    // esperando un aviso que ya no va a llegar.
+    alCerrar: () => {
+      alCrearUnaVez = null;
+    },
+  });
   if (!control) return;
+  controlHoja = control;
 
   $("btn-nueva-categoria")?.addEventListener("click", () => abrirAlta(control));
 

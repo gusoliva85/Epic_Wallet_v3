@@ -441,7 +441,7 @@
                 placeholder="Buscar por descripción o categoría…"
               />
               <label class="solo-lector" for="mov-categoria">Categoría</label>
-              <select class="inp" id="mov-categoria"></select>
+              <button class="combo" type="button" id="mov-categoria"></button>
             </div>
             <div class="rows" id="movimientos-lista"></div>
           </article>
@@ -474,7 +474,7 @@
             <div class="comp-cuerpo" id="comp-cuerpo" hidden>
               <div class="comp-controles">
                 <label class="solo-lector" for="comp-item">Ítem</label>
-                <select class="inp" id="comp-item"></select>
+                <button class="combo" type="button" id="comp-item"></button>
                 <div
                   class="view-switch"
                   role="group"
@@ -1135,6 +1135,127 @@
       </div>
     </aside>
 
+    <!-- ============== LA HOJA DEL SELECTOR PROPIO · F21-T03 ==============
+         UNA sola hoja para los siete lugares que antes eran un
+         `<select>` nativo. La comparten de a uno por vez y el contenido
+         lo escribe `components/selector.js`: el título, la bajada, el
+         buscador y las filas.
+
+         Está en el HTML y no la crea JavaScript, igual que las demás:
+         crearla y destruirla en cada apertura sería más código y además
+         perdería el contrato de `crearHoja` —el velo, el foco atrapado,
+         lo de atrás inerte—, que acá ya está resuelto.
+
+         Es `.hoja--modal` y no `.hoja--cajon`: elegir algo pide
+         atención completa, no se mira de reojo mientras se sigue
+         leyendo. El `role="listbox"` va en la lista, no en la hoja: la
+         hoja es un diálogo y adentro hay una lista de opciones. -->
+    <aside
+      class="hoja hoja--modal"
+      id="hoja-selector"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="hoja-selector-titulo"
+      aria-hidden="true"
+      tabindex="-1"
+    >
+      <div class="hoja-asa" aria-hidden="true"></div>
+      <div class="hoja-cabeza">
+        <div>
+          <h2 id="hoja-selector-titulo">Elegí</h2>
+          <p id="hoja-selector-bajada" hidden></p>
+        </div>
+        <button
+          class="hoja-cerrar"
+          type="button"
+          data-cerrar
+          aria-label="Cerrar"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      <div class="hoja-cuerpo">
+        <!-- El buscador aparece desde once opciones. Lo esconde y lo
+             muestra `selector.js` según cuántas haya, no el HTML. -->
+        <div class="buscador" id="selector-buscador" hidden>
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.4" />
+            <path d="M15.8 15.8L20.5 20.5" />
+          </svg>
+          <input
+            class="inp"
+            id="selector-buscar"
+            type="search"
+            autocomplete="off"
+            placeholder="Buscar…"
+            aria-label="Buscar entre las opciones"
+          />
+        </div>
+        <p class="selector-cuenta" id="selector-cuenta" hidden></p>
+        <!-- aria-live no: la cuenta cambia en cada tecla y el lector
+             leería el número entero mientras se escribe. Quien navega
+             con teclado escucha cada fila al recorrerla. -->
+        <div
+          class="rows selector-lista"
+          id="selector-lista"
+          role="listbox"
+          aria-labelledby="hoja-selector-titulo"
+        ></div>
+      </div>
+    </aside>
+
+    <!-- ========== LA HOJA DE CONFIRMACION PROPIA · F21-T03 ==========
+         Reemplaza a `window.confirm()`, que era un cartel del sistema
+         operativo con dos botones que no decían qué se aceptaba.
+
+         Sólo para lo que NO se puede deshacer: vender una posición y
+         reemplazar un mes histórico. La baja de un movimiento no pasa
+         por acá —se hace y se ofrece «Deshacer» en el aviso—, que es
+         lo que pide `epic-wallet-ux` §7.
+
+         El título, el texto, los renglones de «qué va a pasar» y las
+         dos etiquetas los escribe `components/confirmar.js`. El foco
+         arranca en «Cancelar», nunca en el botón que borra. -->
+    <aside
+      class="hoja hoja--modal hoja--confirmar"
+      id="hoja-confirmar"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="hoja-confirmar-titulo"
+      aria-describedby="confirmar-cuerpo"
+      aria-hidden="true"
+      tabindex="-1"
+    >
+      <div class="hoja-asa" aria-hidden="true"></div>
+      <div class="hoja-cabeza">
+        <div>
+          <h2 id="hoja-confirmar-titulo">¿Confirmás?</h2>
+        </div>
+        <button
+          class="hoja-cerrar"
+          type="button"
+          data-cerrar
+          aria-label="Cerrar"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </div>
+      <div class="hoja-cuerpo">
+        <p class="confirmar-cuerpo" id="confirmar-cuerpo" hidden></p>
+        <ul class="confirmar-detalle" id="confirmar-detalle" hidden></ul>
+        <div class="confirmar-botones">
+          <button class="btn" id="confirmar-no" type="button">Cancelar</button>
+          <button class="btn btn--principal" id="confirmar-si" type="button">
+            Confirmar
+          </button>
+        </div>
+      </div>
+    </aside>
+
     <!-- Alta y edición de categoría · F03-T10.
          Una sola hoja para las dos cosas: crear y renombrar comparten
          el mismo campo de nombre. El selector de tipo sólo se ve al
@@ -1338,18 +1459,11 @@
             />
           </div>
 
+          <!-- F21-T03 · las seis opciones ya no viven acá sino en
+               `cartera.js`: el selector propio las pide por función. -->
           <div class="campo">
             <label for="inversion-tipo">Tipo</label>
-            <select class="inp" id="inversion-tipo">
-              <option value="obligacion_negociable">
-                Obligación Negociable
-              </option>
-              <option value="bono">Bono</option>
-              <option value="cedear">CEDEAR</option>
-              <option value="accion">Acción</option>
-              <option value="fci">FCI</option>
-              <option value="otro" selected>Otro</option>
-            </select>
+            <button class="combo" type="button" id="inversion-tipo"></button>
           </div>
 
           <div class="campo">
@@ -1514,15 +1628,13 @@
       </div>
       <div class="hoja-cuerpo">
         <form id="form-historico" novalidate>
+          <!-- F21-T03 · era un `<input type="month">`, otra rueda del
+               sistema. Ahora el selector propio, con los meses que de
+               verdad se pueden cargar: hasta el actual y ni uno más
+               (General §12.1). Los arma `historico.js`. -->
           <div class="campo">
             <label for="historico-periodo">Mes</label>
-            <input
-              class="inp"
-              id="historico-periodo"
-              name="periodo"
-              type="month"
-              required
-            />
+            <button class="combo" type="button" id="historico-periodo"></button>
           </div>
 
           <div class="campo">
@@ -1692,25 +1804,26 @@
             />
           </div>
 
+          <!-- F21-T03 · acá había un `<select>` y un `<input type="date">`,
+               los dos controles del sistema operativo. Ahora: un botón
+               que abre `#hoja-selector` (con «Nueva categoría» adentro,
+               así no hay que salir del alta) y la rejilla propia de
+               fecha, que `components/fecha.js` dibuja dentro del div.
+               El valor de los dos lo lee `alta-movimiento.js`, no el
+               formulario: por eso ya no llevan `name`. -->
           <div class="campo">
             <label for="movimiento-categoria">Categoría</label>
-            <select
-              class="inp"
-              id="movimiento-categoria"
-              name="category_id"
-              required
-            ></select>
+            <button class="combo" type="button" id="movimiento-categoria"></button>
           </div>
 
           <div class="campo">
-            <label for="movimiento-fecha">Fecha</label>
-            <input
-              class="inp"
+            <p class="etq" id="movimiento-fecha-etiqueta">Fecha</p>
+            <div
               id="movimiento-fecha"
-              name="transaction_date"
-              type="date"
-              required
-            />
+              class="fecha"
+              role="group"
+              aria-labelledby="movimiento-fecha-etiqueta"
+            ></div>
           </div>
 
           <div class="campo">

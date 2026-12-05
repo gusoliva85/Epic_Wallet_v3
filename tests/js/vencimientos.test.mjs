@@ -245,8 +245,16 @@ describe("la lista de ítems", () => {
     await asentar();
     const doc = dom.window.document;
 
-    assert.equal(doc.querySelector('[data-dia="1"]').value, "10");
-    assert.equal(doc.querySelector('[data-aviso="1"]').value, "3");
+    // En el surco, el día elegido es la única pieza levantada; en las
+    // píldoras, la sólida.
+    assert.equal(
+      doc.querySelector('[data-item="1"] .dias button.elegido').textContent,
+      "10",
+    );
+    assert.equal(
+      doc.querySelector('[data-item="1"] .pildoras button.solid').textContent,
+      "3 días",
+    );
   });
 
   test("el filtro «con vencimiento» deja afuera los apagados", async () => {
@@ -297,9 +305,9 @@ describe("configurar un ítem", () => {
     await cargarConDobles();
     await asentar();
 
-    const sel = dom.window.document.querySelector('[data-dia="1"]');
-    sel.value = "25";
-    sel.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+    dom.window.document
+      .querySelector('[data-item="1"] [data-dia="1"][data-valor="25"]')
+      .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
     await asentar();
 
     assert.deepEqual(puestos.at(-1).cuerpo, { enabled: true, due_day: 25, notice_days: 3 });
@@ -310,9 +318,9 @@ describe("configurar un ítem", () => {
     await cargarConDobles();
     await asentar();
 
-    const sel = dom.window.document.querySelector('[data-aviso="2"]');
-    sel.value = "7";
-    sel.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+    dom.window.document
+      .querySelector('[data-item="2"] [data-aviso="2"][data-valor="7"]')
+      .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
     await asentar();
 
     assert.deepEqual(puestos.at(-1).cuerpo, { enabled: true, due_day: 8, notice_days: 7 });

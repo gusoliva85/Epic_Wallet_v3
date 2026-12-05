@@ -1983,6 +1983,49 @@
   box-shadow: none;
 }
 
+/* EL BOTON DEL AVISO · F21-T03 ------------------------------------
+   «Deshacer». El aviso entero lleva `pointer-events: none` para que
+   vacío no tape la pantalla, así que acá hay que devolvérselos — pero
+   sólo al que trae botón, y sólo mientras se ve. Sin esto el botón
+   está en pantalla y no se puede tocar, que es la peor de las dos
+   fallas posibles. */
+.toast.con-accion.visible {
+  pointer-events: auto;
+}
+
+.toast-accion {
+  flex: none;
+  margin-left: 4px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: var(--radius-chip);
+  background: var(--surf);
+  box-shadow: var(--sh-sm);
+  font: inherit;
+  font-size: var(--text-chip);
+  font-weight: 700;
+  color: var(--color-ink);
+  cursor: pointer;
+  /* Levantado, como todo lo que se toca; y 44 px de alto táctil sin
+     agrandar la pieza, con el relleno del pseudoelemento. */
+  position: relative;
+}
+
+.toast-accion::after {
+  content: "";
+  position: absolute;
+  inset: -10px -6px;
+}
+
+.toast-accion:active {
+  box-shadow: var(--hundido-sm);
+}
+
+.toast-accion:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 .toast-ico {
   display: grid;
   place-items: center;
@@ -2472,6 +2515,371 @@
   box-shadow:
     0 0 0 4px var(--accent-ring),
     var(--glass-in);
+}
+
+/* ==================================================================
+   EL SELECTOR PROPIO · F21-T03
+   ==================================================================
+
+   Reemplaza a los siete `<select>` nativos. El campo cerrado es un
+   botón hundido —se elige adentro, como todo lo que recibe la mano— y
+   la lista vive en la hoja compartida `#hoja-selector`, con las filas
+   del sistema.
+
+   Por qué hacía falta: `.inp` nunca llevó `appearance: none`, así que
+   un `select` conservaba la flecha del sistema, su tipografía y sus
+   métricas DENTRO de una pieza con relieve. No es que se viera distinto
+   al abrirse: ya se veía distinto cerrado. */
+
+.combo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 11px;
+  border: 1px solid var(--borde-pieza);
+  border-radius: var(--radius-sm);
+  background: var(--surf-2);
+  box-shadow: var(--hundido-sm);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-row);
+  text-align: left;
+  cursor: pointer;
+  /* El mismo alto que un `.inp`: conviven en el mismo formulario y
+     desparejarlos se nota más que cualquier otra diferencia. */
+  min-height: 44px;
+}
+
+@media (max-width: 639px) {
+  .combo {
+    font-size: var(--text-campo-movil);
+  }
+}
+
+/* La marca de lo elegido: pastilla levantada, como la de una fila. Sin
+   nada elegido no ocupa lugar — un hueco vacío al lado de un texto de
+   placeholder se lee como un icono que no cargó. */
+.combo-marca {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  background: var(--glass-shell-bg);
+  box-shadow: var(--glass-in), var(--sh-sm);
+  color: var(--color-ink-2);
+  font-family: var(--font-display);
+  font-size: var(--text-pill);
+  font-weight: 700;
+}
+
+.combo-marca svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.combo.sin-marca .combo-marca {
+  display: none;
+}
+
+.combo-txt {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+/* Sin elegir, el texto es un placeholder y pesa como tal. */
+.combo-txt.vacio {
+  color: var(--color-ink-4);
+  font-weight: 400;
+}
+
+.combo-flecha {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--color-ink-3);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Apretado se hunde un punto más, como el resto de los controles. */
+.combo:active {
+  box-shadow: var(--hundido);
+}
+
+.combo:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 4px var(--accent-ring), var(--hundido-sm);
+}
+
+/* ---- el buscador de la hoja ---- */
+
+.buscador {
+  position: relative;
+  margin: 2px 0 9px;
+}
+
+.buscador > svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  color: var(--color-ink-4);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.buscador .inp {
+  padding-left: 35px;
+}
+
+/* La `x` que Chrome y Safari meten dentro de un `type="search"` es del
+   sistema y rompe la pieza igual que la flecha del `select`. La hoja ya
+   se cierra con Escape, con el velo y con el botón. */
+.buscador .inp::-webkit-search-cancel-button,
+.buscador .inp::-webkit-search-decoration {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.selector-cuenta {
+  margin: 0 2px 4px;
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-ink-4);
+}
+
+/* ---- la lista ----
+   Tope de alto y scroll propio: con veintiuna categorías la hoja
+   crecería más que la pantalla y el botón de cerrar quedaría afuera.
+   `touch-action` con LOS DOS EJES (skill §9): sólo `pan-y` sobre un
+   scroller propio cruza con el `pan-y` de `.app` y deja el dedo sin
+   poder mover nada. */
+.selector-lista {
+  max-height: min(52vh, 420px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-x pan-y;
+  -webkit-overflow-scrolling: touch;
+}
+
+.sel-row {
+  border-radius: var(--radius-row);
+}
+
+/* La elegida no lleva relieve —la fila nunca es una pieza (F20-T02)—:
+   lo que la marca es la tilde del acento y el peso de su nombre. */
+.sel-row.elegida .row-main b {
+  color: var(--color-ink);
+  font-weight: 700;
+}
+
+.sel-tilde {
+  color: var(--color-accent);
+  font-family: var(--font-display);
+  font-size: var(--text-row);
+  font-weight: 800;
+  line-height: 1;
+}
+
+/* «Nueva…» es la única fila que propone algo en lugar de elegir, así
+   que lleva la señal. Es la misma excepción que ya tiene el botón de
+   alta: crear es la acción, no un egreso. */
+.sel-nueva {
+  margin-top: 2px;
+}
+
+.sel-nueva .row-ico {
+  color: var(--color-egr);
+}
+
+.sel-nueva .row-main b {
+  color: var(--color-egr);
+}
+
+.sel-vacio {
+  margin: 10px 2px;
+  color: var(--color-ink-3);
+  font-size: var(--text-row);
+}
+
+/* ==================================================================
+   LA REJILLA DE DIAS · F21-T03
+   ==================================================================
+
+   Dos usos, una pieza: el día de vencimiento (1 a 31) y el día del mes
+   en el selector de fecha. Los dos eran un `<select>` nativo — el de
+   vencimiento, con 31 opciones, o sea una rueda del sistema para elegir
+   un número que se lee de un golpe.
+
+   VA SOBRE EL CAMPO GRIS PLANO, NO SOBRE PILDORAS LEVANTADAS. Es la
+   versión que eligió Gustavo el 2026-12-05, y es la misma gramática que
+   ya había elegido para el conmutador en F20-T07: todo el relieve es
+   del elegido. Treinta y un relieves juntos en seis renglones son
+   treinta y una veces la misma sombra, y el relieve deja de significar
+   algo — es la misma razón por la que una fila de lista no es una
+   pieza (skill §8). */
+
+.dias {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.dias.surco {
+  background: var(--switch-bg);
+  box-shadow: var(--switch-in);
+  border-radius: var(--radius-sm);
+  padding: 7px;
+}
+
+.dias button {
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  box-shadow: none;
+  color: var(--color-ink-3);
+  font-family: var(--font-display);
+  font-size: var(--text-row);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: box-shadow 0.18s var(--ease), color 0.18s var(--ease);
+}
+
+.dias button:hover:not(:disabled):not(.elegido) {
+  color: var(--color-ink);
+}
+
+/* El elegido es la única pieza levantada del grupo. */
+.dias button.elegido {
+  background: var(--glass-shell-bg);
+  color: var(--color-ink);
+  box-shadow: var(--glass-in), var(--sh-sm);
+  font-weight: 700;
+}
+
+/* Apagado DE VERDAD, no mudo (General §12.1): un día que se ve tocable
+   y no responde parece que la aplicación se colgó. */
+.dias button:disabled {
+  color: var(--color-ink-4);
+  opacity: 0.4;
+  cursor: default;
+}
+
+.dias button:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--accent-ring);
+}
+
+/* El área táctil de un día queda por debajo de los 44 px de la skill §5
+   —siete columnas en 390 px dan unos 44 de ancho pero el alto lo fija
+   el `aspect-ratio`—, así que el mínimo se pide por alto y la rejilla
+   crece con la pantalla en vez de achicarse. */
+@media (max-width: 420px) {
+  .dias button {
+    min-height: 38px;
+  }
+}
+
+/* ---- el selector de fecha ---- */
+
+.fecha-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.fecha-rejilla {
+  margin-top: 9px;
+}
+
+.fecha-rejilla[hidden] {
+  display: none;
+}
+
+.fecha-mes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 7px;
+}
+
+.fecha-mes b {
+  font-family: var(--font-display);
+  font-size: var(--text-panel);
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.fecha-mes .chip svg {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* La fecha en palabras. Va siempre: las píldoras dicen «hoy» y la
+   rejilla dice el número, pero ninguna dice de qué mes es cuando se
+   volvió atrás. */
+.fecha-pie {
+  margin: 7px 2px 0;
+  font-size: var(--text-sub);
+  color: var(--color-ink-3);
+  text-transform: capitalize;
+}
+
+/* ---- el aviso del vencimiento, en píldoras ----
+   Seis valores (1, 2, 3, 5, 7 y 10 días) no son un desplegable: entran
+   en dos renglones y se tocan de uno. */
+.pildoras {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---- la red de seguridad ----
+   Si alguna vez vuelve a quedar un `select` nativo en la aplicación,
+   que al menos no traiga la flecha del sistema adentro de la pieza.
+   No reemplaza al selector propio: lo que corresponde es el componente. */
+select.inp {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--color-ink-3) 50%),
+    linear-gradient(135deg, var(--color-ink-3) 50%, transparent 50%);
+  background-position:
+    calc(100% - 17px) calc(50% + 1px),
+    calc(100% - 12px) calc(50% + 1px);
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 32px;
 }
 
 /* ---- importe del formulario de alta (F04-T09) ----
@@ -3563,7 +3971,8 @@
   margin-bottom: 14px;
 }
 
-.campo label {
+.campo label,
+.campo .etq {
   font-size: var(--text-label);
   font-weight: 700;
   text-transform: uppercase;
@@ -4583,13 +4992,14 @@
   overflow: hidden;
 }
 
-/* El detalle de un ítem prendido: día, aviso y el estado de hoy. Dos
-   columnas en el teléfono —los dos selectores son cortos y entran al
-   lado—, y la fila de estado ocupa el ancho completo. */
+/* El detalle de un ítem prendido: día, aviso y el estado de hoy. Una
+   columna: la rejilla de 31 días necesita el ancho entero. */
 .venc-detalle {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  /* Dos columnas hacían falta con dos `<select>`. La rejilla de 31
+     días necesita el ancho entero, así que desde F21-T03 cada campo va
+     en su propio renglón. */
+  gap: 12px;
   padding: 0 12px 12px;
 }
 
@@ -4597,8 +5007,10 @@
   min-width: 0;
 }
 
-.venc-campo > label {
+.venc-campo > label,
+.venc-campo > .etq {
   display: block;
+  margin: 0;
   margin-bottom: 4px;
   font-size: var(--text-label);
   font-weight: 700;
@@ -4608,7 +5020,6 @@
 }
 
 .venc-estado {
-  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -4618,4 +5029,54 @@
 .venc-estado span.venc-nota {
   font-size: var(--text-sub);
   color: var(--color-ink-3);
+}
+
+/* ===================================================================
+   LA HOJA DE CONFIRMACION PROPIA · F21-T03
+   Reemplaza a `window.confirm()`. Tres piezas y nada más: el texto, la
+   lista de «qué va a pasar» y los dos botones.
+   =================================================================== */
+
+.confirmar-cuerpo {
+  margin: 0 0 12px;
+  font-size: var(--text-base);
+  color: var(--color-ink-2);
+}
+
+/* Los renglones de «qué va a pasar»: lo que un `confirm()` no tenía
+   dónde poner. Sin viñeta de lista; la raya la pone el pseudoelemento,
+   en tinta floja, para que los renglones no compitan con el texto. */
+.confirmar-detalle {
+  margin: 0 0 18px;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 7px;
+}
+
+.confirmar-detalle li {
+  position: relative;
+  padding-left: 15px;
+  font-size: var(--text-sub);
+  line-height: 1.5;
+  color: var(--color-ink-3);
+}
+
+.confirmar-detalle li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.62em;
+  width: 7px;
+  height: 1px;
+  background: var(--color-ink-4);
+}
+
+/* Cancelar primero y a la izquierda: el pulgar derecho llega antes al
+   de la derecha, así que el que puede borrar algo queda del lado que
+   cuesta un poco más. En 390 px entran los dos en una fila. */
+.confirmar-botones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
 }

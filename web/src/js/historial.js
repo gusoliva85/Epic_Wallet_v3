@@ -50,6 +50,9 @@ import { dibujar as dibujarGraficoAhorro } from "./charts/ahorro.js";
 import { dibujar as dibujarGraficoSeis, etiquetaDeMes } from "./charts/seis.js";
 import { meses as mesesCacheados, invalidarMeses } from "./cache-meses.js";
 import { activas as categoriasActivas, invalidarCategorias } from "./cache-categorias.js";
+import { crearSelector } from "./components/selector.js";
+import { confirmar } from "./components/confirmar.js";
+import { iconoDeCategoria } from "./categorias-iconos.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -329,38 +332,135 @@ function mesActualArgentina() {
   return FORMATO_MES_ARG.format(new Date()).slice(0, 7);
 }
 
+/* EL MES · F21-T03 ------------------------------------------------
+   Era un `<input type="month">`: en el teléfono, la rueda de meses del
+   sistema. Ahora el selector propio, con una lista de meses de verdad.
+
+   Dos cosas que la rueda del sistema no podía hacer y acá salen
+   gratis: no hay meses futuros (General §12.1), porque la lista
+   arranca en el mes actual y va para atrás; y un mes que YA está
+   cargado lo dice en la fila, antes de elegirlo, en vez de enterarse
+   al guardar.
+
+   Diez años para atrás: es más de lo que cubre el Excel que esto
+   reemplaza, y con el buscador —aparece solo desde once opciones—
+   escribir «marzo» llega más rápido que cualquier rueda. */
+const MESES_PARA_ATRAS = 120;
+const NOMBRE_DE_MES = new Intl.DateTimeFormat("es-AR", {
+  month: "long",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** `AAAA-MM` elegido, o cadena vacía. Es lo que antes era `.value`. */
+let periodoElegido = "";
+let selectorPeriodo = null;
+/** Los meses que ya existen, para marcarlos en la lista. `null` hasta
+ * que se pidan: así la lista no miente diciendo que ninguno existe. */
+let mesesExistentes = null;
+
+function opcionesDePeriodo() {
+  const [a, m] = mesActualArgentina().split("-").map(Number);
+  const salida = [];
+  for (let i = 0; i < MESES_PARA_ATRAS; i++) {
+    const fecha = new Date(Date.UTC(a, m - 1 - i, 1));
+    const anio = fecha.getUTCFullYear();
+    const mes = fecha.getUTCMonth() + 1;
+    const texto = NOMBRE_DE_MES.format(fecha);
+    const existe = mesesExistentes?.some((x) => x.year === anio && x.month === mes);
+    salida.push({
+      valor: `${anio}-${String(mes).padStart(2, "0")}`,
+      texto: texto.charAt(0).toUpperCase() + texto.slice(1),
+      sub: existe ? "Ya cargado" : undefined,
+    });
+  }
+  return salida;
+}
+
 /** Todas las categorías activas (ingreso y egreso), pedidas al abrir
  * la hoja. Cada línea elige una de acá; crear una nueva la agrega a
  * esta misma lista para que la próxima línea ya pueda ofrecerla. */
 let categoriasDelFormulario = [];
 let proximoIdDeLinea = 0;
 
-function opcionesDeCategoria(idSeleccionado) {
-  const agrupar = (tipo) =>
+/* LA CATEGORIA DE CADA LINEA · F21-T03 ----------------------------
+   Era un `<select>` por línea, con dos `<optgroup>` y una opción
+   `__nueva__` al final que ponía la línea en modo "crear". Ahora es el
+   selector propio, y la fila «Nueva categoría» —que el componente pone
+   siempre última— hace exactamente lo mismo, pero llevándose escrito
+   lo que se haya tipeado en el buscador.
+
+   El valor ya no vive en el DOM: vive acá, en `categoriaDeLinea`, con
+   el id de la línea como clave. Un `<select>` guardaba su valor solo;
+   un botón no. */
+/** idLinea → id de categoría, como string. */
+const categoriaDeLinea = new Map();
+/** idLinea → el control del selector de esa línea. */
+const selectorDeLinea = new Map();
+
+function opcionesDeCategoria() {
+  const deTipo = (tipo) =>
     categoriasDelFormulario
       .filter((c) => c.type === tipo)
-      .map(
-        (c) =>
-          `<option value="${c.id}" ${String(c.id) === String(idSeleccionado) ? "selected" : ""}>` +
-          `${esc(c.name)}</option>`,
-      )
-      .join("");
+      .map((c) => ({
+        valor: c.id,
+        texto: c.name,
+        sub: tipo === "income" ? "Ingreso" : "Egreso",
+        icono: iconoDeCategoria(c.name),
+      }));
+  // Ingresos primero, igual que los `optgroup` que había antes.
+  return [...deTipo("income"), ...deTipo("expense")];
+}
 
-  return (
-    '<option value="">Elegí una categoría…</option>' +
-    `<optgroup label="Ingresos">${agrupar("income")}</optgroup>` +
-    `<optgroup label="Egresos">${agrupar("expense")}</optgroup>` +
-    '<option value="__nueva__">+ Crear categoría nueva…</option>'
-  );
+/** Borra las líneas y su estado. Los dos mapas tienen que vaciarse
+ * junto con el HTML: `proximoIdDeLinea` vuelve a cero en cada apertura,
+ * así que una entrada vieja con el id 0 se leería como la categoría de
+ * la primera línea nueva. */
+function limpiarLineas() {
+  const caja = $("historico-lineas");
+  if (caja) caja.innerHTML = "";
+  categoriaDeLinea.clear();
+  selectorDeLinea.clear();
+  proximoIdDeLinea = 0;
+}
+
+/** El id de categoría elegido en esa línea, o cadena vacía. */
+function categoriaElegidaDe(fila) {
+  return categoriaDeLinea.get(fila?.dataset.linea) ?? "";
+}
+
+/** Le pone su selector propio al botón de una línea recién insertada. */
+function conectarSelectorDeLinea(fila) {
+  const idLinea = fila.dataset.linea;
+  const boton = fila.querySelector("[data-cat-combo]");
+  if (!boton) return;
+  const control = crearSelector(boton, {
+    titulo: "Categoría",
+    placeholder: "Elegí una categoría",
+    vacio: "Todavía no hay categorías activas.",
+    opciones: opcionesDeCategoria,
+    valor: () => categoriaDeLinea.get(idLinea) ?? "",
+    alElegir: (valor) => {
+      categoriaDeLinea.set(idLinea, valor);
+      recalcularTotalesFormulario();
+      actualizarBotonAgregar();
+      mostrarErrorFormulario(null);
+    },
+    nuevo: {
+      texto: "Nueva categoría",
+      // Lo escrito en el buscador llega al campo de nombre: se buscó
+      // «Expensas», no estaba, y el nombre ya viene puesto.
+      alTocar: (escrito) => activarModoCrear(fila, escrito),
+    },
+  });
+  selectorDeLinea.set(idLinea, control);
 }
 
 function htmlDeLinea(idLinea, idCategoriaPreseleccionada) {
   return (
     `<div class="hist-linea-wrap" data-linea="${idLinea}">` +
     `<div class="hist-linea cg" data-modo="elegir">` +
-    `<select class="inp" data-cat-select aria-label="Categoría">` +
-    opcionesDeCategoria(idCategoriaPreseleccionada) +
-    "</select>" +
+    '<button class="combo" type="button" data-cat-combo aria-label="Categoría"></button>' +
     `<input class="inp num hist-linea-importe" type="text" inputmode="numeric" ` +
     `placeholder="0" autocomplete="off" aria-label="Importe" data-cat-importe>` +
     `<button class="hist-linea-quitar" type="button" data-quitar aria-label="Quitar categoría">` +
@@ -385,7 +485,12 @@ function htmlDeLinea(idLinea, idCategoriaPreseleccionada) {
 function agregarLinea(idCategoriaPreseleccionada, montoPreseleccionado) {
   const caja = $("historico-lineas");
   if (!caja) return;
-  caja.insertAdjacentHTML("beforeend", htmlDeLinea(proximoIdDeLinea++, idCategoriaPreseleccionada));
+  const idLinea = proximoIdDeLinea++;
+  if (idCategoriaPreseleccionada != null) {
+    categoriaDeLinea.set(String(idLinea), String(idCategoriaPreseleccionada));
+  }
+  caja.insertAdjacentHTML("beforeend", htmlDeLinea(idLinea, idCategoriaPreseleccionada));
+  conectarSelectorDeLinea(/** @type {HTMLElement} */ (caja.lastElementChild));
   if (montoPreseleccionado != null) {
     const importe = /** @type {HTMLInputElement} */ (caja.lastElementChild.querySelector("[data-cat-importe]"));
     importe.value = formatearImporte(String(Math.round(Number(montoPreseleccionado))));
@@ -399,7 +504,7 @@ function hayLineaIncompleta() {
   for (const fila of document.querySelectorAll("#historico-lineas .hist-linea-wrap")) {
     if (!fila.querySelector("[data-modo='crear']").hidden) return true;
     const elegir = fila.querySelector("[data-modo='elegir']");
-    if (!elegir.hidden && !elegir.querySelector("[data-cat-select]").value) return true;
+    if (!elegir.hidden && !categoriaElegidaDe(fila)) return true;
   }
   return false;
 }
@@ -417,8 +522,8 @@ function recalcularTotalesFormulario() {
   let egresos = 0;
 
   for (const fila of document.querySelectorAll("#historico-lineas [data-modo='elegir']:not([hidden])")) {
-    const select = /** @type {HTMLSelectElement} */ (fila.querySelector("[data-cat-select]"));
-    const categoria = categoriasDelFormulario.find((c) => String(c.id) === select.value);
+    const elegida = categoriaElegidaDe(fila.closest("[data-linea]"));
+    const categoria = categoriasDelFormulario.find((c) => String(c.id) === elegida);
     if (!categoria) continue;
     const monto = numeroDe(fila.querySelector("[data-cat-importe]"));
     if (categoria.type === "income") ingresos += monto;
@@ -447,8 +552,17 @@ function marcarCargandoFormulario(cargandoAhora) {
 
 async function alAbrirFormulario() {
   mostrarErrorFormulario(null);
-  /** @type {HTMLInputElement} */ ($("historico-periodo")).value = "";
-  /** @type {HTMLInputElement} */ ($("historico-periodo")).max = mesActualArgentina();
+  periodoElegido = "";
+  selectorPeriodo?.refrescar();
+  // Qué meses ya existen, para marcarlos en la lista. Si el pedido
+  // falla no se avisa acá: la lista sale sin la marca y guardar sigue
+  // dando el 409 del servidor, que es la verdad igual.
+  mesesCacheados()
+    .then((lista) => {
+      mesesExistentes = lista;
+      selectorPeriodo?.recargar();
+    })
+    .catch(() => {});
 
   const caja = $("historico-lineas");
   if (caja) caja.innerHTML = bloqueCargando("fila", 2);
@@ -458,8 +572,7 @@ async function alAbrirFormulario() {
     categoriasDelFormulario = [];
     console.error("historial: no se pudieron pedir las categorías", e);
   }
-  proximoIdDeLinea = 0;
-  if (caja) caja.innerHTML = "";
+  limpiarLineas();
   agregarLinea(); // una línea en blanco de entrada, para no abrir a una lista vacía
   recalcularTotalesFormulario();
   actualizarBotonAgregar();
@@ -474,7 +587,7 @@ async function alAbrirFormulario() {
  * lo que ya se haya empezado a escribir.
  */
 async function alCambiarPeriodo() {
-  const valor = /** @type {HTMLInputElement} */ ($("historico-periodo")).value;
+  const valor = periodoElegido;
   if (!valor) return;
   const [year, month] = valor.split("-").map(Number);
 
@@ -491,8 +604,7 @@ async function alCambiarPeriodo() {
   if (caja) caja.innerHTML = bloqueCargando("fila", 2);
   try {
     const detalle = await api.get(`/months/${existente.id}`);
-    proximoIdDeLinea = 0;
-    if (caja) caja.innerHTML = "";
+    limpiarLineas();
     if (detalle.categories?.length) {
       for (const c of detalle.categories) agregarLinea(c.category_id, c.total_amount);
     } else {
@@ -514,11 +626,11 @@ function filaDe(elemento) {
   return elemento.closest("[data-linea]");
 }
 
-function activarModoCrear(fila) {
+function activarModoCrear(fila, nombreEscrito = "") {
   fila.querySelector("[data-modo='elegir']").hidden = true;
   const nueva = fila.querySelector("[data-modo='crear']");
   nueva.hidden = false;
-  /** @type {HTMLInputElement} */ (nueva.querySelector("[data-nueva-nombre]")).value = "";
+  /** @type {HTMLInputElement} */ (nueva.querySelector("[data-nueva-nombre]")).value = nombreEscrito;
   activar(nueva.querySelector("[data-nueva-tipo='expense']"));
   nueva.querySelector("[data-nueva-nombre]").focus();
   actualizarBotonAgregar();
@@ -526,7 +638,10 @@ function activarModoCrear(fila) {
 
 function volverAModoElegir(fila, idCategoriaSeleccionada) {
   const elegir = fila.querySelector("[data-modo='elegir']");
-  elegir.querySelector("[data-cat-select]").innerHTML = opcionesDeCategoria(idCategoriaSeleccionada);
+  if (idCategoriaSeleccionada != null) {
+    categoriaDeLinea.set(fila.dataset.linea, String(idCategoriaSeleccionada));
+  }
+  selectorDeLinea.get(fila.dataset.linea)?.refrescar();
   elegir.hidden = false;
   fila.querySelector("[data-modo='crear']").hidden = true;
   actualizarBotonAgregar();
@@ -569,23 +684,36 @@ let guardando = false;
 
 /**
  * Manda la carga a la API. Si el mes ya existe `open` con movimientos,
- * el servidor responde 409 (F08-T01, `requiere_confirmacion_para_historico`):
- * se confirma con `window.confirm()` y, si acepta, se reintenta una
- * sola vez con `confirm: true`. Los movimientos no se borran —sólo
- * dejan de leerse (Técnico §6.6)—, así que el riesgo real de aceptar
- * es sólo ese, y es lo que dice el mensaje del propio servidor.
+ * el servidor responde 409 (F08-T01,
+ * `requiere_confirmacion_para_historico`): se pregunta y, si acepta, se
+ * reintenta una sola vez con `confirm: true`.
+ *
+ * F21-T03 · la pregunta era un `window.confirm()` con el mensaje del
+ * servidor pegado arriba de un «¿Confirmás?». Ahora es la hoja propia,
+ * y los renglones de «qué va a pasar» dicen lo que de verdad pasa:
+ * **los movimientos del mes no se borran, dejan de leerse** (Técnico
+ * §6.6), y los totales pasan a salir de estas líneas. No se inventa
+ * ningún número: cuántos movimientos tiene ese mes no lo sabemos acá,
+ * y el mensaje del servidor es el que lo cuenta.
  */
 async function enviarCarga(cuerpo, reintentarConConfirmacion = true) {
   try {
     await api.post("/months/historical", cuerpo);
   } catch (e) {
-    if (
-      reintentarConConfirmacion &&
-      e instanceof ApiError &&
-      e.code === "CONFLICT" &&
-      window.confirm(`${e.message}\n\n¿Confirmás reemplazarlo por estos totales?`)
-    ) {
-      return enviarCarga({ ...cuerpo, confirm: true }, false);
+    if (reintentarConConfirmacion && e instanceof ApiError && e.code === "CONFLICT") {
+      const seguir = await confirmar({
+        titulo: "Este mes ya tiene datos",
+        cuerpo: e.message,
+        detalle: [
+          "Los totales del mes van a salir de estas líneas.",
+          "Los movimientos cargados no se borran: dejan de usarse para el total.",
+          "El mes queda consolidado y no se puede seguir cargando movimientos.",
+        ],
+        si: "Reemplazar",
+        no: "Dejarlo como está",
+        peligro: true,
+      });
+      if (seguir) return enviarCarga({ ...cuerpo, confirm: true }, false);
     }
     throw e;
   }
@@ -596,13 +724,12 @@ async function alGuardarHistorico(evento) {
   if (guardando) return;
   mostrarErrorFormulario(null);
 
-  const campoPeriodo = /** @type {HTMLInputElement} */ ($("historico-periodo"));
-  if (!campoPeriodo.value) {
+  if (!periodoElegido) {
     mostrarErrorFormulario("Elegí el mes.");
-    campoPeriodo.focus();
+    $("historico-periodo")?.focus();
     return;
   }
-  const [year, month] = campoPeriodo.value.split("-").map(Number);
+  const [year, month] = periodoElegido.split("-").map(Number);
 
   // Por categoría: si la misma categoría aparece en más de una línea
   // (por accidente), se suman en vez de que la segunda pise a la
@@ -611,8 +738,8 @@ async function alGuardarHistorico(evento) {
   let egresos = 0;
   const porCategoria = new Map();
   for (const fila of document.querySelectorAll("#historico-lineas [data-modo='elegir']:not([hidden])")) {
-    const select = /** @type {HTMLSelectElement} */ (fila.querySelector("[data-cat-select]"));
-    const categoria = categoriasDelFormulario.find((c) => String(c.id) === select.value);
+    const elegida = categoriaElegidaDe(fila.closest("[data-linea]"));
+    const categoria = categoriasDelFormulario.find((c) => String(c.id) === elegida);
     if (!categoria) continue;
     const monto = numeroDe(fila.querySelector("[data-cat-importe]"));
     if (monto <= 0) continue;
@@ -663,23 +790,27 @@ function conectarFormulario() {
   control = crearHoja(hoja, { disparador, alAbrir: alAbrirFormulario });
   if (!control) return;
 
-  $("historico-periodo")?.addEventListener("change", alCambiarPeriodo);
+  selectorPeriodo = crearSelector($("historico-periodo"), {
+    titulo: "Mes a cargar",
+    bajada: "Hasta el mes actual: no hay meses futuros.",
+    placeholder: "Elegí el mes",
+    opciones: opcionesDePeriodo,
+    valor: () => periodoElegido,
+    alElegir: (valor) => {
+      periodoElegido = valor;
+      mostrarErrorFormulario(null);
+      alCambiarPeriodo();
+    },
+  });
 
   $("historico-agregar-linea")?.addEventListener("click", () => {
     agregarLinea();
     actualizarBotonAgregar();
   });
 
-  $("historico-lineas")?.addEventListener("change", (ev) => {
-    const select = /** @type {HTMLElement} */ (ev.target);
-    if (!select.matches("[data-cat-select]")) return;
-    if (/** @type {HTMLSelectElement} */ (select).value === "__nueva__") {
-      activarModoCrear(filaDe(select));
-      return;
-    }
-    recalcularTotalesFormulario();
-    actualizarBotonAgregar();
-  });
+  /* El delegado de `change` de las líneas se fue con el `<select>`:
+     elegir una categoría y pasar a modo "crear" ahora los avisa el
+     selector propio de cada línea (`conectarSelectorDeLinea`). */
 
   $("historico-lineas")?.addEventListener("input", (ev) => {
     const campo = /** @type {HTMLElement} */ (ev.target);
@@ -693,7 +824,12 @@ function conectarFormulario() {
 
     const quitar = el.closest("[data-quitar]");
     if (quitar) {
-      filaDe(quitar).remove();
+      const fila = filaDe(quitar);
+      // El estado de la línea se va con ella: si no, su categoría
+      // seguiría sumando en los totales desde el mapa.
+      categoriaDeLinea.delete(fila.dataset.linea);
+      selectorDeLinea.delete(fila.dataset.linea);
+      fila.remove();
       recalcularTotalesFormulario();
       actualizarBotonAgregar();
       return;

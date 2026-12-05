@@ -41,6 +41,16 @@ after(() => {
   }
 });
 
+/** `#hoja-selector`, recortada del `index.html` que se publica: la
+ * comparte todo selector propio (F21-T03). */
+function hojaDelSelector() {
+  const html = readFileSync(resolve(RAIZ, "web", "index.html"), "utf8");
+  const ancla = html.indexOf('id="hoja-selector"');
+  assert.notEqual(ancla, -1, "no se encuentra #hoja-selector en index.html");
+  const desde = html.lastIndexOf("<aside", ancla);
+  return html.slice(desde, html.indexOf("</aside>", ancla) + "</aside>".length);
+}
+
 const HTML = `<!doctype html><html><body>
   <article class="card shell" data-interruptores-propios>
     <div class="cfg-row comp-cabeza">
@@ -49,7 +59,7 @@ const HTML = `<!doctype html><html><body>
     </div>
     <div class="comp-cuerpo" id="comp-cuerpo" hidden>
       <div class="comp-controles">
-        <select class="inp" id="comp-item"></select>
+        <button class="combo" type="button" id="comp-item"></button>
         <div class="view-switch" role="group" id="comp-rango">
           <button type="button" data-rango="3">3 m</button>
           <button type="button" class="activa" data-rango="6">6 m</button>
@@ -64,6 +74,8 @@ const HTML = `<!doctype html><html><body>
       <div class="rows" id="comp-filas"></div>
     </div>
   </article>
+  ${hojaDelSelector()}
+  <div class="fondo-hoja" id="fondo-hoja"></div>
 </body></html>`;
 
 /** Respuesta de `GET /api/categories/{id}/history`, con la forma exacta
@@ -128,6 +140,16 @@ async function cargarConDobles() {
     .replace(
       'import { sincronizar } from "./components/switch.js";',
       "const sincronizar = () => {};",
+    )
+    // El selector propio va real (F21-T03): elegir un ítem es tocar el
+    // botón y tocar una fila.
+    .replace(
+      'import { crearSelector } from "./components/selector.js";',
+      `import { crearSelector } from "${rutaAbsoluta("components", "selector.js")}?t=${Math.random()}";`,
+    )
+    .replace(
+      'import { iconoDeCategoria } from "./categorias-iconos.js";',
+      `import { iconoDeCategoria } from "${rutaAbsoluta("categorias-iconos.js")}";`,
     );
 
   const unico = `\n// ${Math.random()}\n`;
@@ -237,12 +259,23 @@ describe("el rango", () => {
     doc.getElementById("comp-switch").dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
     await asentar();
 
-    const sel = doc.getElementById("comp-item");
-    sel.value = "3";
-    sel.dispatchEvent(new dom.window.Event("change", { bubbles: true }));
-    await asentar();
+    await elegirItem(dom, "Sueldo");
 
     assert.equal(pedidos.at(-1), "/categories/3/history?months=6");
+  });
+
+  test("el ítem arranca elegido solo: el panel no se abre vacío", async () => {
+    /* Al contrario del alta de movimiento, que arranca sin categoría:
+       esto es una consulta, y abrirla vacía costaría dos toques para
+       ver el primer número. */
+    const dom = montar();
+    await cargarConDobles();
+    const doc = dom.window.document;
+
+    doc.getElementById("comp-switch").dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    await asentar();
+
+    assert.equal(doc.querySelector("#comp-item .combo-txt").textContent, "Da Vinci");
   });
 
   test("el selector trae las categorías activas, egresos e ingresos", async () => {
@@ -253,11 +286,36 @@ describe("el rango", () => {
     doc.getElementById("comp-switch").dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
     await asentar();
 
-    const opciones = [...doc.querySelectorAll("#comp-item option")].map((o) => o.textContent);
-    assert.deepEqual(opciones, ["Da Vinci", "Sueldo"]);
-    assert.equal(doc.querySelectorAll("#comp-item optgroup").length, 2);
+    doc.getElementById("comp-item").click();
+    await asentar();
+
+    const filas = [...doc.querySelectorAll("#selector-lista .sel-row")];
+    assert.deepEqual(
+      filas.map((f) => f.querySelector("b").textContent),
+      ["Da Vinci", "Sueldo"],
+      "egresos primero, ingresos después",
+    );
+    // La naturaleza va como segunda línea de la fila, no como título
+    // de un grupo: ya no hay `optgroup`.
+    assert.deepEqual(
+      filas.map((f) => f.querySelector(".row-main span").textContent),
+      ["Egreso", "Ingreso"],
+    );
   });
 });
+
+/** Abre el selector de ítem y elige el que se llama así. */
+async function elegirItem(dom, nombre) {
+  const doc = dom.window.document;
+  doc.getElementById("comp-item").click();
+  await asentar();
+  const fila = [...doc.querySelectorAll("#selector-lista .sel-row")].find(
+    (f) => f.querySelector("b")?.textContent === nombre,
+  );
+  assert.ok(fila, `no aparece el ítem «${nombre}» en el selector`);
+  fila.click();
+  await asentar();
+}
 
 describe("lo que se pinta", () => {
   test("las seis cifras del pie son las que mandó la API, no recalculadas", async () => {

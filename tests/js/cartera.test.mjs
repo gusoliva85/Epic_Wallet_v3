@@ -81,6 +81,22 @@ function htmlDeHojaDetalle() {
   return recortarEtiqueta(html, "aside", ancla);
 }
 
+/** Una hoja cualquiera, por id. */
+function htmlDeHoja(id) {
+  const html = readFileSync(INDEX, "utf8");
+  const ancla = html.indexOf(`id="${id}"`);
+  assert.notEqual(ancla, -1, `no se encuentra #${id} en index.html`);
+  return recortarEtiqueta(html, "aside", ancla);
+}
+
+/** `#hoja-selector`, que comparten todos los selectores propios. */
+function htmlDeHojaSelector() {
+  const html = readFileSync(INDEX, "utf8");
+  const ancla = html.indexOf('id="hoja-selector"');
+  assert.notEqual(ancla, -1, "no se encuentra #hoja-selector en index.html");
+  return recortarEtiqueta(html, "aside", ancla);
+}
+
 /* OJO AL REFORMATEAR `cartera.js`: los reemplazos de acá abajo son
    literales y esperan cada `import` EN UNA SOLA LINEA. Si Prettier los
    parte en varias —lo hace apenas la lista de nombres pasa el ancho—,
@@ -128,6 +144,17 @@ async function cargarConDobles() {
     .replace(
       'import { EVENTO as EVENTO_RUTA } from "./router.js";',
       'const EVENTO_RUTA = "epic:ruta";',
+    )
+    // El selector propio del tipo va real (F21-T03).
+    .replace(
+      'import { confirmar } from "./components/confirmar.js";',
+      // La hoja de confirmación propia va real: la prueba la contesta
+      // tocando su botón, como lo haría un dedo.
+      `import { confirmar } from "file:///${resolve(RAIZ, "web", "src", "js", "components", "confirmar.js").replace(/\\/g, "/")}?t=${Math.random()}";`,
+    )
+    .replace(
+      'import { crearSelector } from "./components/selector.js";',
+      `import { crearSelector } from "file:///${resolve(RAIZ, "web", "src", "js", "components", "selector.js").replace(/\\/g, "/")}?t=${Math.random()}";`,
     );
 
   const unico = `\n// ${Math.random()}\n`;
@@ -183,6 +210,7 @@ function respuestaBase() {
 async function montar({ apiGet, apiPost, apiPut, apiDel } = {}) {
   const dom = new JSDOM(
     `<!doctype html><html><body>${htmlDeCartera()}${htmlDeHojaAlta()}${htmlDeHojaDetalle()}` +
+      `${htmlDeHojaSelector()}${htmlDeHoja("hoja-confirmar")}` +
       `<div class="fondo-hoja" id="fondo-hoja"></div></body></html>`,
     { url: "https://epic-wallet.test/#/inversiones", pretendToBeVisual: true },
   );
@@ -763,15 +791,27 @@ describe("actualizar el valor", () => {
   });
 });
 
+/** Contesta la hoja de confirmación propia (F21-T03). Tiene que estar
+ * abierta: si no preguntó, la prueba falla ahí mismo. */
+async function responder(dom, si) {
+  await esperar();
+  assert.equal(
+    $(dom, "hoja-confirmar").classList.contains("abierta"),
+    true,
+    "tenía que preguntar antes de hacer nada",
+  );
+  $(dom, si ? "confirmar-si" : "confirmar-no").click();
+  await esperar();
+}
+
 describe("vender (Regla 10: pide confirmación)", () => {
   test("sin confirmar, no borra nada", async () => {
     const { dom, llamadas } = await montar();
     await entrarYEsperar(dom);
     await abrirDetalle(dom);
-    dom.window.confirm = () => false;
 
     $(dom, "inversion-detalle-vender").click();
-    await esperar();
+    await responder(dom, false);
 
     assert.equal(llamadas.apiDel.length, 0);
     assert.equal(
@@ -784,10 +824,9 @@ describe("vender (Regla 10: pide confirmación)", () => {
     const { dom, llamadas } = await montar();
     await entrarYEsperar(dom);
     await abrirDetalle(dom);
-    dom.window.confirm = () => true;
 
     $(dom, "inversion-detalle-vender").click();
-    await esperar();
+    await responder(dom, true);
 
     assert.deepEqual(llamadas.apiDel[0], ["/investments/1"]);
     assert.equal(
@@ -803,20 +842,29 @@ describe("vender (Regla 10: pide confirmación)", () => {
     assert.match(llamadas.toasts[0][0], /vendida/i);
   });
 
-  test("el mensaje de confirmación no promete acreditar nada al ahorro", async () => {
+  test("la confirmación dice qué pasa con la plata y no promete acreditar el ahorro", async () => {
     const { dom } = await montar();
     await entrarYEsperar(dom);
     await abrirDetalle(dom);
 
-    let mensaje = null;
-    dom.window.confirm = (m) => {
-      mensaje = m;
-      return false;
-    };
     $(dom, "inversion-detalle-vender").click();
     await esperar();
 
-    assert.doesNotMatch(mensaje, /ahorro/i);
+    const texto =
+      $(dom, "hoja-confirmar-titulo").textContent +
+      " " +
+      $(dom, "confirmar-cuerpo").textContent +
+      " " +
+      $(dom, "confirmar-detalle").textContent;
+    assert.match(texto, /AL30/, "dice qué posición se vende");
+    assert.doesNotMatch(texto, /se acredita al ahorro/i);
+    assert.match(texto, /No se acredita nada al ahorro/i);
+    assert.match(texto, /cargala como ingreso/i, "dice qué hacer con la plata");
+    // El botón peligroso no se llama «Aceptar»: dice qué hace.
+    assert.equal($(dom, "confirmar-si").textContent, "Vender");
+
+    $(dom, "confirmar-no").click();
+    await esperar();
   });
 
   test("si la API rechaza, avisa con un toast de error y no cierra la hoja", async () => {
@@ -830,10 +878,9 @@ describe("vender (Regla 10: pide confirmación)", () => {
     });
     await entrarYEsperar(dom);
     await abrirDetalle(dom);
-    dom.window.confirm = () => true;
 
     $(dom, "inversion-detalle-vender").click();
-    await esperar();
+    await responder(dom, true);
 
     assert.equal(
       $(dom, "hoja-inversion-detalle").classList.contains("abierta"),

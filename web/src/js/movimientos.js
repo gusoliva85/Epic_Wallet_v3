@@ -26,6 +26,8 @@ import { bloqueCargando, error as estadoError, vacio, consolidado } from "./comp
 import { EVENTO_CAMBIO, mesVigente } from "./barra-mes.js";
 import { categorias as categoriasCacheadas } from "./cache-categorias.js";
 import { abrirEdicion, EVENTO_CREADO } from "./alta-movimiento.js";
+import { crearSelector } from "./components/selector.js";
+import { iconoDeCategoria } from "./categorias-iconos.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -210,21 +212,27 @@ async function cargar() {
 }
 
 // ===================================================================
-//  Filtros: tipo (view-switch), categoría (select) y texto (buscar)
+//  Filtros: tipo (view-switch), categoría (selector propio) y texto
 // ===================================================================
 
-function pintarFiltroCategoria() {
-  const select = /** @type {HTMLSelectElement | null} */ ($("mov-categoria"));
-  if (!select) return;
-  const conservado = select.value;
-  select.innerHTML =
-    '<option value="">Todas las categorías</option>' +
-    categorias
+/* F21-T03 · el filtro de categoría era un `<select>`. Ahora es el
+   selector propio, y «Todas las categorías» es la primera FILA de la
+   lista en vez de una opción vacía: con el filtro puesto, el botón
+   dice el nombre de la categoría, y es ahí mismo donde se lo saca. */
+let selectorFiltro = null;
+
+function opcionesDelFiltro() {
+  return [
+    { valor: "", texto: "Todas las categorías" },
+    ...categorias
       .slice()
       .sort((a, b) => a.name.localeCompare(b.name, "es"))
-      .map((c) => `<option value="${c.id}">${esc(c.name)}</option>`)
-      .join("");
-  select.value = conservado;
+      .map((c) => ({ valor: c.id, texto: c.name, icono: iconoDeCategoria(c.name) })),
+  ];
+}
+
+function pintarFiltroCategoria() {
+  selectorFiltro?.recargar();
 }
 
 function conectarFiltros() {
@@ -238,9 +246,17 @@ function conectarFiltros() {
     cargar();
   });
 
-  $("mov-categoria")?.addEventListener("change", (ev) => {
-    filtroCategoria = /** @type {HTMLSelectElement} */ (ev.target).value;
-    cargar();
+  selectorFiltro = crearSelector($("mov-categoria"), {
+    titulo: "Filtrar por categoría",
+    // El valor vacío es una opción de verdad, así que el botón nunca
+    // está "sin elegir": arranca diciendo «Todas las categorías».
+    placeholder: "Todas las categorías",
+    opciones: opcionesDelFiltro,
+    valor: () => filtroCategoria,
+    alElegir: (valor) => {
+      filtroCategoria = valor;
+      cargar();
+    },
   });
 
   let temporizador = null;

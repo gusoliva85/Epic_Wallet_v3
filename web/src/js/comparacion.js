@@ -35,6 +35,8 @@ import { activas as categoriasActivas } from "./cache-categorias.js";
 import { bloqueCargando, error as estadoError, vacio } from "./components/estados.js";
 import { dibujar, etiquetaDeMes } from "./charts/comparacion.js";
 import { sincronizar } from "./components/switch.js";
+import { crearSelector } from "./components/selector.js";
+import { iconoDeCategoria } from "./categorias-iconos.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -282,12 +284,32 @@ async function cargar() {
   pintar();
 }
 
-/** Llena el selector con las categorías activas, egresos primero. Una
- * sola vez: la lista no cambia mientras la pantalla está abierta, y
+/* F21-T03 · era un `<select>` con dos `<optgroup>`. Ahora el selector
+   propio, y la naturaleza va como segunda línea de cada fila en vez de
+   como título de grupo: en una lista de filas se lee mejor al lado del
+   nombre que arriba de un bloque.
+
+   Acá SÍ queda elegido el primero solo, al contrario del alta: esto es
+   una consulta, no un registro que se guarda. Un panel que se abre
+   vacío obligaría a dos toques para ver algo, y el botón dice en todo
+   momento de qué categoría son las barras. */
+let itemsDisponibles = [];
+let selectorItem = null;
+
+function opcionesDeItem() {
+  return itemsDisponibles.map((c) => ({
+    valor: c.id,
+    texto: c.name,
+    sub: c.type === "income" ? "Ingreso" : "Egreso",
+    icono: iconoDeCategoria(c.name),
+  }));
+}
+
+/** Pide las categorías activas, egresos primero. Una sola vez: la
+ * lista no cambia mientras la pantalla está abierta, y
  * `cache-categorias.js` ya evita el pedido repetido. */
 async function llenarSelector() {
-  const sel = $("comp-item");
-  if (!sel || sel.options.length) return;
+  if (itemsDisponibles.length) return;
 
   let lista = [];
   try {
@@ -297,24 +319,12 @@ async function llenarSelector() {
     return;
   }
 
-  const grupo = (titulo, items) =>
-    items.length
-      ? `<optgroup label="${esc(titulo)}">` +
-        items.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("") +
-        "</optgroup>"
-      : "";
-
-  sel.innerHTML =
-    grupo(
-      "Egresos",
-      lista.filter((c) => c.type === "expense"),
-    ) +
-    grupo(
-      "Ingresos",
-      lista.filter((c) => c.type === "income"),
-    );
-
-  itemElegido = sel.value ? Number(sel.value) : null;
+  itemsDisponibles = [
+    ...lista.filter((c) => c.type === "expense"),
+    ...lista.filter((c) => c.type === "income"),
+  ];
+  if (!itemElegido && itemsDisponibles.length) itemElegido = itemsDisponibles[0].id;
+  selectorItem?.recargar();
 }
 
 /* ------------------------------------------------------------ armado */
@@ -340,10 +350,18 @@ export async function arrancar() {
     else pintar();
   });
 
-  $("comp-item")?.addEventListener("change", (ev) => {
-    itemElegido = Number(/** @type {HTMLSelectElement} */ (ev.target).value);
-    datos = null;
-    cargar();
+  selectorItem = crearSelector($("comp-item"), {
+    titulo: "Ítem a comparar",
+    bajada: "Cómo se mueve de mes a mes.",
+    placeholder: "Elegí un ítem",
+    vacio: "Todavía no hay categorías activas.",
+    opciones: opcionesDeItem,
+    valor: () => itemElegido,
+    alElegir: (valor) => {
+      itemElegido = Number(valor);
+      datos = null;
+      cargar();
+    },
   });
 
   $("comp-rango")?.addEventListener("click", (ev) => {

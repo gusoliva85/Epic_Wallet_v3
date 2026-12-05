@@ -22,8 +22,18 @@ import { tarjetaHeroe, tarjetaMetrica, pintarTarjetas, animarCifras } from "./co
 import { crearHoja } from "./components/sheet.js";
 import { toast } from "./components/toast.js";
 import { EVENTO as EVENTO_RUTA } from "./router.js";
+import { crearSelector } from "./components/selector.js";
+import { confirmar } from "./components/confirmar.js";
 
 const $ = (id) => document.getElementById(id);
+
+/* F21-T03 · el tipo era un `<select>` con las seis opciones escritas
+   en el HTML. Ahora las ofrece el selector propio y salen de
+   `ETIQUETA_TIPO`, que ya existía para mostrarlas en el detalle: una
+   sola lista, y no dos que se pueden desincronizar. «Otro» viene
+   elegido, como venía. */
+let tipoDeInversion = "otro";
+let selectorTipo = null;
 
 const ETIQUETA_TIPO = {
   obligacion_negociable: "Obligación Negociable",
@@ -249,7 +259,8 @@ function alAbrirAlta() {
   mostrarErrorAlta(null);
   /** @type {HTMLInputElement} */ ($("inversion-simbolo")).value = "";
   /** @type {HTMLInputElement} */ ($("inversion-nombre")).value = "";
-  /** @type {HTMLSelectElement} */ ($("inversion-tipo")).value = "otro";
+  tipoDeInversion = "otro";
+  selectorTipo?.refrescar();
   /** @type {HTMLInputElement} */ ($("inversion-nominales")).value = "";
   /** @type {HTMLInputElement} */ ($("inversion-precio-compra")).value = "";
   $("inversion-simbolo")?.focus();
@@ -271,7 +282,7 @@ async function alGuardarAlta(evento) {
   const datos = {
     symbol: simbolo,
     name: nombre,
-    investment_type: /** @type {HTMLSelectElement} */ ($("inversion-tipo")).value,
+    investment_type: tipoDeInversion,
     initial_value: `${numeroImporte($("inversion-precio-compra"))}.00`,
     nominal_quantity: String(numeroDecimal($("inversion-nominales"))),
   };
@@ -302,6 +313,15 @@ function conectarAlta() {
 
   controlAlta = crearHoja(hoja, { disparador, alAbrir: alAbrirAlta });
   if (!controlAlta) return;
+
+  selectorTipo = crearSelector($("inversion-tipo"), {
+    titulo: "Tipo de inversión",
+    opciones: () => Object.entries(ETIQUETA_TIPO).map(([valor, texto]) => ({ valor, texto })),
+    valor: () => tipoDeInversion,
+    alElegir: (valor) => {
+      tipoDeInversion = valor;
+    },
+  });
 
   $("inversion-precio-compra")?.addEventListener("input", (ev) => {
     enmascarar(/** @type {HTMLInputElement} */ (ev.target));
@@ -399,10 +419,25 @@ async function alGuardarValor(evento) {
 
 async function alVender() {
   if (!posicionActual) return;
-  // R10: la eliminación de una inversión pide confirmación. No
-  // acredita nada al ahorro —si entró plata de la venta a tu cuenta,
-  // se carga aparte, a mano, en Movimientos.
-  const confirmado = window.confirm(`¿Vender ${posicionActual.symbol}? No se puede deshacer.`);
+  /* R10: la eliminación de una inversión pide confirmación, y acá sí
+     pide: una venta no se puede deshacer —cierra la posición— así que
+     no alcanza con ofrecer «Deshacer» después, como hace la baja de un
+     movimiento. Lo que cambió en F21-T03 es QUIÉN pregunta: antes
+     `window.confirm()`, un cartel del sistema operativo que decía
+     «Aceptar»; ahora la hoja propia, que dice qué pasa con la plata,
+     que es la duda real. */
+  const confirmado = await confirmar({
+    titulo: `¿Vender ${posicionActual.symbol}?`,
+    cuerpo: "La posición se cierra y sale de la cartera.",
+    detalle: [
+      "El patrimonio neto baja por el valor de esta posición.",
+      "No se acredita nada al ahorro del mes.",
+      "Si la plata entró a tu cuenta, cargala como ingreso en Movimientos.",
+    ],
+    si: "Vender",
+    no: "No vender",
+    peligro: true,
+  });
   if (!confirmado) return;
 
   try {

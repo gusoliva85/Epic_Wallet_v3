@@ -23,6 +23,20 @@
    Guardar. Menos de cinco toques, que es el criterio de aceptación de
    F04-T09.
 
+   F21-T03 · NI LA CATEGORIA NI LA FECHA SON DEL SISTEMA. El `<select>`
+   y el `<input type="date">` se fueron: ahora son
+   `components/selector.js` y `components/fecha.js`. Dos cosas que eso
+   cambia acá y que no son estéticas:
+
+   - El valor ya no vive en el DOM. `categoriaElegida` y el control de
+     fecha son el estado, y el `<form>` no lleva esos campos: `name=` y
+     `required` salieron del HTML a propósito.
+   - «Nueva categoría» es la última fila del selector y abre
+     `#hoja-categoria` encima de esta hoja (`abrirAltaDeCategoria`), con
+     lo que se haya escrito en el buscador ya puesto como nombre. El
+     importe no se pierde: esta hoja no se cierra en ningún momento.
+     Era el pedido textual de Gustavo al elegir el mockup.
+
    Dos listas de categorías, no una: el alta sólo ofrece las activas
    (Técnico F04-T06); la edición pide todas, porque un movimiento
    viejo puede tener una categoría ya archivada y el selector tiene
@@ -39,12 +53,15 @@
    de los dos necesita saber que este módulo existe. */
 
 import { api, ApiError } from "./api.js";
-import { esc } from "./format.js";
 import { toast } from "./components/toast.js";
 import { activar } from "./components/switch.js";
 import { crearHoja } from "./components/sheet.js";
 import { invalidarMeses } from "./cache-meses.js";
 import { categorias as categoriasCacheadas, activas as activasCacheadas } from "./cache-categorias.js";
+import { crearSelector } from "./components/selector.js";
+import { crearFecha } from "./components/fecha.js";
+import { iconoDeCategoria } from "./categorias-iconos.js";
+import { abrirAltaDeCategoria } from "./config-categorias.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -126,16 +143,30 @@ function listaDeCategorias() {
   return editando ? categoriasTodasCache : categoriasActivasCache;
 }
 
+/* El estado de los dos controles propios. `categoriaElegida` es el id
+   como string —lo mismo que devolvía `select.value`— o cadena vacía si
+   todavía no se eligió nada. */
+let categoriaElegida = "";
+let selectorCategoria = null;
+let controlFecha = null;
+
+/** Las opciones del selector, según el tipo que esté elegido ahora. */
+function opcionesDeCategoria() {
+  const tipo = tipoElegido();
+  return (listaDeCategorias() ?? [])
+    .filter((c) => c.type === tipo)
+    .map((c) => ({ valor: c.id, texto: c.name, icono: iconoDeCategoria(c.name) }));
+}
+
 function pintarCategorias(tipo) {
-  const select = /** @type {HTMLSelectElement | null} */ ($("movimiento-categoria"));
-  if (!select) return;
-  const conservado = select.value;
-  const filtradas = (listaDeCategorias() ?? []).filter((c) => c.type === tipo);
-  select.innerHTML = filtradas.map((c) => `<option value="${c.id}">${esc(c.name)}</option>`).join("");
-  // Conserva lo elegido si sigue entre las opciones — tanto al
-  // cambiar de tipo con la categoría ya puesta, como para no perder
-  // la selección que acaba de dejar `abrirEdicion`.
-  if (filtradas.some((c) => String(c.id) === conservado)) select.value = conservado;
+  // Al cambiar de naturaleza, la categoría elegida puede no existir en
+  // la lista nueva: se suelta en vez de quedar mostrando el nombre de
+  // una categoría de ingreso en un egreso.
+  const sigue = (listaDeCategorias() ?? []).some(
+    (c) => String(c.id) === categoriaElegida && c.type === tipo,
+  );
+  if (!sigue) categoriaElegida = "";
+  selectorCategoria?.recargar();
 }
 
 function marcarTipoActivo(tipo) {
@@ -187,19 +218,16 @@ async function prepararAlta() {
   mostrarError(null);
   /** @type {HTMLInputElement} */ ($("movimiento-importe")).value = "";
   /** @type {HTMLInputElement} */ ($("movimiento-descripcion")).value = "";
-  const fecha = /** @type {HTMLInputElement} */ ($("movimiento-fecha"));
-  const hoy = hoyArgentina();
-  fecha.value = hoy;
-  // No hay meses futuros (General §12.1): el selector nativo ni
-  // ofrece una fecha que el servidor va a rechazar igual.
-  fecha.max = hoy;
+  // La fecha vuelve a hoy y la rejilla cerrada: el caso normal son
+  // cero toques en este control.
+  controlFecha?.reiniciar();
   marcarTipoActivo("expense");
 
-  const select = /** @type {HTMLSelectElement} */ ($("movimiento-categoria"));
-  select.disabled = true;
-  select.innerHTML = '<option value="">Cargando categorías…</option>';
+  categoriaElegida = "";
+  const combo = /** @type {HTMLButtonElement} */ ($("movimiento-categoria"));
+  combo.disabled = true;
   await categoriasActivas();
-  select.disabled = false;
+  combo.disabled = false;
   pintarCategorias("expense");
 }
 
@@ -232,18 +260,18 @@ export async function abrirEdicion(movimiento) {
     String(Math.round(Number(movimiento.amount))),
   );
   /** @type {HTMLInputElement} */ ($("movimiento-descripcion")).value = movimiento.description ?? "";
-  const fecha = /** @type {HTMLInputElement} */ ($("movimiento-fecha"));
-  fecha.value = movimiento.transaction_date;
-  fecha.max = hoyArgentina();
+  controlFecha?.poner(movimiento.transaction_date);
   marcarTipoActivo(movimiento.transaction_type);
 
-  const select = /** @type {HTMLSelectElement} */ ($("movimiento-categoria"));
-  select.disabled = true;
-  select.innerHTML = '<option value="">Cargando categorías…</option>';
+  // Se pone ANTES de pedir las categorías: así el botón ya muestra algo
+  // —el nombre aparece cuando la lista llega— y `pintarCategorias` no
+  // la suelta por no encontrarla todavía.
+  categoriaElegida = String(movimiento.category_id);
+  const combo = /** @type {HTMLButtonElement} */ ($("movimiento-categoria"));
+  combo.disabled = true;
   await categoriasTodas();
-  select.disabled = false;
+  combo.disabled = false;
   pintarCategorias(movimiento.transaction_type);
-  select.value = String(movimiento.category_id);
 
   control.abrir();
 }
@@ -253,9 +281,9 @@ async function alGuardar(evento) {
   if (guardando) return;
 
   const campoImporte = /** @type {HTMLInputElement} */ ($("movimiento-importe"));
-  const campoCategoria = /** @type {HTMLSelectElement} */ ($("movimiento-categoria"));
-  const campoFecha = /** @type {HTMLInputElement} */ ($("movimiento-fecha"));
+  const campoCategoria = /** @type {HTMLButtonElement} */ ($("movimiento-categoria"));
   const campoDescripcion = /** @type {HTMLInputElement} */ ($("movimiento-descripcion"));
+  const fechaElegida = controlFecha?.valor() ?? "";
   mostrarError(null);
 
   // `Number("")` da 0, no `NaN`: alcanza con un sólo chequeo para
@@ -268,27 +296,26 @@ async function alGuardar(evento) {
     return;
   }
 
-  if (!campoCategoria.value) {
+  if (!categoriaElegida) {
     mostrarError("Elegí una categoría.");
     campoCategoria.focus();
     return;
   }
 
-  if (!campoFecha.value) {
+  if (!fechaElegida) {
     mostrarError("Elegí una fecha.");
-    campoFecha.focus();
     return;
   }
 
   const tipo = tipoElegido();
-  const categoria = (listaDeCategorias() ?? []).find((c) => String(c.id) === campoCategoria.value);
+  const categoria = (listaDeCategorias() ?? []).find((c) => String(c.id) === categoriaElegida);
   // Se captura antes de `control.cerrar()`: `alCerrar` limpia
   // `editando`, y para entonces ya hace falta saber qué verbo usar.
   const editandoAhora = editando;
 
   const datos = {
-    category_id: Number(campoCategoria.value),
-    transaction_date: campoFecha.value,
+    category_id: Number(categoriaElegida),
+    transaction_date: fechaElegida,
     transaction_type: tipo,
     // El campo sólo junta pesos enteros; el servidor igual espera
     // dos decimales (`numeric(14,2)`), así que se agregan acá.
@@ -335,16 +362,45 @@ async function alGuardar(evento) {
   }
 }
 
-/** Regla 11: la baja pide confirmación. `confirm()` nativo, mismo
- * criterio que usa el mockup aprobado — no hay todavía un componente
- * de confirmación propio en la aplicación real. */
+/** Vuelve a cargar un movimiento que se acaba de borrar. Es lo que
+ * hace «Deshacer»: el servidor no tiene una baja reversible, así que
+ * se vuelve a crear con los mismos datos. El id es nuevo —no hay forma
+ * de que no lo sea— y eso no cambia nada de lo que se ve: la misma
+ * categoría, la misma fecha, el mismo importe, en el mismo mes. */
+async function restaurar(movimiento) {
+  try {
+    await api.post("/transactions", {
+      category_id: movimiento.category_id,
+      transaction_date: movimiento.transaction_date,
+      transaction_type: movimiento.transaction_type,
+      amount: movimiento.amount,
+      description: movimiento.description ?? "",
+    });
+    invalidarMeses();
+    toast("Movimiento restaurado.");
+  } catch (e) {
+    toast("No se pudo restaurar el movimiento.", { severidad: "crit" });
+    if (!(e instanceof ApiError)) console.error("alta-movimiento: error al restaurar", e);
+  }
+}
+
+/* Regla 11: la baja se avisa. Hasta F21-T03 preguntaba con
+   `window.confirm()` —un cartel del sistema operativo, con dos botones
+   que no decían qué se aceptaba— y después borraba.
+
+   Ahora borra y ofrece deshacerlo seis segundos. Es el cambio que pide
+   `epic-wallet-ux` §7: el caso normal —sí, quería borrarlo— pasó de
+   dos toques a uno, y el caso del error, que antes dependía de leer un
+   cartel a tiempo, ahora se arregla después. La hoja de confirmación
+   propia (`components/confirmar.js`) queda para lo que NO se puede
+   deshacer: vender una posición, reemplazar un mes histórico. */
 async function alBorrar() {
   if (!editando || guardando) return;
-  if (!window.confirm("¿Eliminar este movimiento? Se recalcularán los totales del mes.")) {
-    return;
-  }
 
   const idBorrado = editando.id;
+  // Se copia antes de borrar: `alCerrar` limpia `editando`, y
+  // «Deshacer» necesita los datos para volver a crearlo.
+  const copia = { ...editando };
   guardando = true;
   marcarCargando(true);
 
@@ -352,7 +408,9 @@ async function alBorrar() {
     await api.del(`/transactions/${idBorrado}`);
     control.cerrar();
     invalidarMeses();
-    toast("Movimiento borrado.");
+    toast("Movimiento borrado.", {
+      accion: { texto: "Deshacer", alTocar: () => restaurar(copia) },
+    });
   } catch (e) {
     mostrarError(
       e instanceof ApiError ? e.message : "No se pudo borrar. Probá de nuevo en un momento.",
@@ -382,6 +440,46 @@ export function arrancar() {
     },
   });
   if (!control) return;
+
+  controlFecha = crearFecha($("movimiento-fecha"), {
+    // La zona la decide este módulo, no `fecha.js`: es el mismo "hoy"
+    // que ya usaba el `<input type="date">` para su `max`.
+    hoy: hoyArgentina(),
+    alCambiar: () => mostrarError(null),
+  });
+
+  selectorCategoria = crearSelector($("movimiento-categoria"), {
+    titulo: "Categoría",
+    placeholder: "Elegí una categoría",
+    vacio: "Todavía no hay categorías de esta naturaleza.",
+    opciones: opcionesDeCategoria,
+    valor: () => categoriaElegida,
+    alElegir: (valor) => {
+      categoriaElegida = valor;
+      mostrarError(null);
+    },
+    nuevo: {
+      texto: "Nueva categoría",
+      // `escrito` es lo que haya quedado en el buscador del selector:
+      // se buscó "Farmacia", no está, se toca crear y el nombre ya
+      // viene puesto. El tipo es el que está elegido en el alta, o la
+      // categoría nueva no aparecería en esta misma lista.
+      alTocar: (escrito) => {
+        abrirAltaDeCategoria({
+          nombre: escrito,
+          tipo: tipoElegido(),
+          alCrear: async (creada) => {
+            // La caché ya se invalidó del otro lado; esto la vuelve a
+            // llenar y deja la categoría nueva elegida.
+            await (editando ? categoriasTodas() : categoriasActivas());
+            categoriaElegida = String(creada.id);
+            selectorCategoria?.recargar();
+            mostrarError(null);
+          },
+        });
+      },
+    },
+  });
 
   for (const b of hoja.querySelectorAll(".view-switch button[data-tipo]")) {
     b.addEventListener("click", () => elegirTipo(b.dataset.tipo));

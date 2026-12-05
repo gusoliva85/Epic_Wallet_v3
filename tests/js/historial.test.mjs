@@ -65,11 +65,11 @@ function htmlDeHistorial() {
   return html.slice(desde, hasta);
 }
 
-/** La hoja de carga de mes histórico, recortada del mismo archivo. */
-function htmlDeLaHoja() {
+/** Una hoja, recortada del mismo archivo. */
+function htmlDeLaHoja(id = "hoja-historico") {
   const html = readFileSync(INDEX, "utf8");
-  const ancla = html.indexOf('id="hoja-historico"');
-  assert.notEqual(ancla, -1, "no se encuentra la hoja de mes histórico en index.html");
+  const ancla = html.indexOf(`id="${id}"`);
+  assert.notEqual(ancla, -1, `no se encuentra #${id} en index.html`);
   const desde = html.lastIndexOf("<aside", ancla);
   const hasta = html.indexOf("</aside>", ancla) + "</aside>".length;
   return html.slice(desde, hasta);
@@ -130,6 +130,20 @@ async function cargarConDobles() {
       'import { activas as categoriasActivas, invalidarCategorias } from "./cache-categorias.js";',
       'const categoriasActivas = async () => (await globalThis.__espia.apiGet("/categories")).filter((c) => c.active);\n' +
         "const invalidarCategorias = () => globalThis.__espia.invalidarCategorias();",
+    )
+    // Los dos selectores propios de esta pantalla —el mes y la
+    // categoría de cada línea— van reales (F21-T03).
+    .replace(
+      'import { confirmar } from "./components/confirmar.js";',
+      `import { confirmar } from "${rutaAbsoluta("components", "confirmar.js")}?t=${Math.random()}";`,
+    )
+    .replace(
+      'import { crearSelector } from "./components/selector.js";',
+      `import { crearSelector } from "${rutaAbsoluta("components", "selector.js")}?t=${Math.random()}";`,
+    )
+    .replace(
+      'import { iconoDeCategoria } from "./categorias-iconos.js";',
+      `import { iconoDeCategoria } from "${rutaAbsoluta("categorias-iconos.js")}";`,
     );
 
   const unico = `\n// ${Math.random()}\n`;
@@ -201,6 +215,7 @@ let proximoIdCreado = 100;
 async function montar({ apiGet, apiPostHistorico = async () => ({}), apiPostCategoria } = {}) {
   const html =
     `<!doctype html><html><body>${htmlDeHistorial()}${htmlDeLaHoja()}` +
+    `${htmlDeLaHoja("hoja-selector")}${htmlDeLaHoja("hoja-confirmar")}` +
     `<div class="fondo-hoja" id="fondo-hoja"></div></body></html>`;
   const dom = new JSDOM(html, {
     url: "https://epic-wallet.test/#/historial",
@@ -212,8 +227,7 @@ async function montar({ apiGet, apiPostHistorico = async () => ({}), apiPostCate
   globalThis.document = dom.window.document;
   globalThis.HTMLElement = dom.window.HTMLElement;
   globalThis.CustomEvent = dom.window.CustomEvent;
-  // `window.confirm` no existe en jsdom: por defecto, "aceptar".
-  dom.window.confirm = () => true;
+
 
   const resolverGet = (path) => {
     if (path === "/months") return structuredClone(MESES_DE_PRUEBA);
@@ -276,8 +290,76 @@ function lineas(dom) {
   return [...dom.window.document.querySelectorAll("#historico-lineas .hist-linea-wrap")];
 }
 
-function selectDe(fila) {
-  return fila.querySelector("[data-cat-select]");
+/* --- los dos selectores propios de esta pantalla (F21-T03) ---------
+   El mes y la categoría de cada línea ya no son controles del sistema:
+   son botones que abren `#hoja-selector`. Elegir algo es "tocar el
+   botón, tocar la fila", y es así como lo hacen estas funciones. */
+
+function comboDe(fila) {
+  return fila.querySelector("[data-cat-combo]");
+}
+
+/** Lo que muestra el botón de categoría de una línea. */
+function categoriaDe(fila) {
+  return comboDe(fila).querySelector(".combo-txt")?.textContent ?? "";
+}
+
+/** Las filas que ofrece el selector abierto. */
+function filasDelSelector(dom) {
+  return [...dom.window.document.querySelectorAll("#selector-lista .sel-row")];
+}
+
+async function tocarEnSelector(dom, texto) {
+  const fila = filasDelSelector(dom).find((f) => f.querySelector("b")?.textContent === texto);
+  assert.ok(fila, `no aparece «${texto}» en el selector`);
+  fila.click();
+  await esperar();
+}
+
+/** Abre el selector de una línea y elige esa categoría. */
+async function elegirEnLinea(dom, fila, nombre) {
+  comboDe(fila).click();
+  await esperar();
+  await tocarEnSelector(dom, nombre);
+}
+
+/** Abre el selector de una línea y toca «Nueva categoría». */
+async function nuevaEnLinea(dom, fila) {
+  comboDe(fila).click();
+  await esperar();
+  await tocarEnSelector(dom, "Nueva categoría");
+}
+
+/** Cómo se llama un mes en la lista, a partir de su "AAAA-MM". Se
+ * calcula igual que lo hace el módulo, para no escribir doce nombres. */
+function nombreDeMes(iso) {
+  const [a, m] = iso.split("-").map(Number);
+  const texto = new Intl.DateTimeFormat("es-AR", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(a, m - 1, 1)));
+  return texto.charAt(0).toUpperCase() + texto.slice(1);
+}
+
+/** Contesta la hoja de confirmación propia (F21-T03): tiene que estar
+ * abierta, o la prueba falla acá. */
+async function responder(dom, si) {
+  await esperar();
+  assert.equal(
+    $(dom, "hoja-confirmar").classList.contains("abierta"),
+    true,
+    "tenía que preguntar antes de reemplazar el mes",
+  );
+  $(dom, si ? "confirmar-si" : "confirmar-no").click();
+  await esperar();
+}
+
+/** Abre el selector de mes y elige ese "AAAA-MM". */
+async function elegirMes(dom, iso) {
+  $(dom, "historico-periodo").click();
+  await esperar();
+  await tocarEnSelector(dom, nombreDeMes(iso));
 }
 function importeDe(fila) {
   return fila.querySelector("[data-cat-importe]");
@@ -500,22 +582,33 @@ describe("abrir la hoja de carga", () => {
     await esperar();
 
     assert.equal($(dom, "hoja-historico").classList.contains("abierta"), true);
-    assert.equal($(dom, "historico-periodo").value, "");
+    assert.equal(
+      $(dom, "historico-periodo").querySelector(".combo-txt").textContent,
+      "Elegí el mes",
+    );
     assert.equal(lineas(dom).length, 1);
-    assert.equal(selectDe(lineas(dom)[0]).value, "");
+    assert.equal(categoriaDe(lineas(dom)[0]), "Elegí una categoría");
   });
 
-  test("cada línea ofrece las categorías activas, de ingreso y de egreso, agrupadas", async () => {
+  test("cada línea ofrece las categorías activas, de ingreso y de egreso", async () => {
     const { dom } = await montar();
     entrarA(dom, "historial");
     await esperar();
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    const select = selectDe(lineas(dom)[0]);
-    assert.match(select.innerHTML, /<optgroup label="Ingresos">[\s\S]*Sueldo/);
-    assert.match(select.innerHTML, /<optgroup label="Egresos">[\s\S]*Alquiler/);
-    assert.doesNotMatch(select.innerHTML, /Mascota/); // está archivada
+    comboDe(lineas(dom)[0]).click();
+    await esperar();
+
+    const filas = filasDelSelector(dom);
+    const nombres = filas.map((f) => f.querySelector("b").textContent);
+    // Ingresos primero, egresos después, y «Nueva categoría» última:
+    // la naturaleza va en la segunda línea de cada fila, no como
+    // título de un grupo.
+    assert.deepEqual(nombres, ["Sueldo", "Alquiler", "Nueva categoría"]);
+    assert.equal(filas[0].querySelector(".row-main span").textContent, "Ingreso");
+    assert.equal(filas[1].querySelector(".row-main span").textContent, "Egreso");
+    assert.ok(!nombres.includes("Mascota"), "la archivada no se ofrece");
   });
 
   test("+ Agregar categoría suma una línea más, una vez elegida la anterior", async () => {
@@ -525,7 +618,7 @@ describe("abrir la hoja de carga", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    cambiar(selectDe(lineas(dom)[0]), "2");
+    await elegirEnLinea(dom, lineas(dom)[0], "Alquiler");
     $(dom, "historico-agregar-linea").click();
     assert.equal(lineas(dom).length, 2);
   });
@@ -537,7 +630,7 @@ describe("abrir la hoja de carga", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    cambiar(selectDe(lineas(dom)[0]), "2"); // Alquiler
+    await elegirEnLinea(dom, lineas(dom)[0], "Alquiler"); // Alquiler
     tipear(importeDe(lineas(dom)[0]), "50000");
     assert.equal($(dom, "historico-total-egresos").textContent, "$50.000");
 
@@ -565,7 +658,7 @@ describe('"+ Agregar categoría" se bloquea con una línea incompleta', () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    cambiar(selectDe(lineas(dom)[0]), "2");
+    await elegirEnLinea(dom, lineas(dom)[0], "Alquiler");
     assert.equal($(dom, "historico-agregar-linea").disabled, false);
   });
 
@@ -576,8 +669,8 @@ describe('"+ Agregar categoría" se bloquea con una línea incompleta', () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    cambiar(selectDe(lineas(dom)[0]), "2");
-    cambiar(selectDe(lineas(dom)[0]), "__nueva__");
+    await elegirEnLinea(dom, lineas(dom)[0], "Alquiler");
+    await nuevaEnLinea(dom, lineas(dom)[0]);
     assert.equal($(dom, "historico-agregar-linea").disabled, true);
   });
 
@@ -602,12 +695,12 @@ describe("precargar un mes que ya tiene datos", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    cambiar($(dom, "historico-periodo"), "2026-09"); // es el mes id=6, ya histórico
+    await elegirMes(dom, "2026-09"); // es el mes id=6, ya histórico
     await esperar();
 
     assert.ok(llamadas.apiGet.some((a) => a[0] === "/months/6"));
     assert.equal(lineas(dom).length, 1);
-    assert.equal(selectDe(lineas(dom)[0]).value, "1"); // Sueldo
+    assert.equal(categoriaDe(lineas(dom)[0]), "Sueldo");
     assert.equal($(dom, "historico-total-ingresos").textContent, "$500.000");
   });
 
@@ -618,13 +711,13 @@ describe("precargar un mes que ya tiene datos", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    cambiar(selectDe(lineas(dom)[0]), "2"); // Alquiler, a medio llenar
-    cambiar($(dom, "historico-periodo"), "2024-01"); // no existe en /months
+    await elegirEnLinea(dom, lineas(dom)[0], "Alquiler"); // Alquiler, a medio llenar
+    await elegirMes(dom, "2024-01"); // no existe en /months
     await esperar();
 
     assert.ok(!llamadas.apiGet.some((a) => /^\/months\/\d+$/.test(a[0])), "no pidió ningún detalle");
     assert.equal(lineas(dom).length, 1);
-    assert.equal(selectDe(lineas(dom)[0]).value, "2"); // sigue como estaba
+    assert.equal(categoriaDe(lineas(dom)[0]), "Alquiler"); // sigue como estaba
   });
 });
 
@@ -636,10 +729,10 @@ describe("los totales se suman solos, nunca se escriben a mano", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    cambiar(selectDe(lineas(dom)[0]), "1"); // Sueldo, ingreso
+    await elegirEnLinea(dom, lineas(dom)[0], "Sueldo"); // Sueldo, ingreso
     tipear(importeDe(lineas(dom)[0]), "500000");
     $(dom, "historico-agregar-linea").click();
-    cambiar(selectDe(lineas(dom)[1]), "2"); // Alquiler, egreso
+    await elegirEnLinea(dom, lineas(dom)[1], "Alquiler"); // Alquiler, egreso
     tipear(importeDe(lineas(dom)[1]), "320000");
 
     assert.equal($(dom, "historico-total-ingresos").textContent, "$500.000");
@@ -654,10 +747,10 @@ describe("los totales se suman solos, nunca se escriben a mano", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    cambiar(selectDe(lineas(dom)[0]), "1");
+    await elegirEnLinea(dom, lineas(dom)[0], "Sueldo");
     tipear(importeDe(lineas(dom)[0]), "100000");
     $(dom, "historico-agregar-linea").click();
-    cambiar(selectDe(lineas(dom)[1]), "2");
+    await elegirEnLinea(dom, lineas(dom)[1], "Alquiler");
     tipear(importeDe(lineas(dom)[1]), "400000");
 
     assert.equal($(dom, "historico-total-ahorro").textContent, "−$300.000");
@@ -670,10 +763,10 @@ describe("los totales se suman solos, nunca se escriben a mano", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    cambiar(selectDe(lineas(dom)[0]), "2");
+    await elegirEnLinea(dom, lineas(dom)[0], "Alquiler");
     tipear(importeDe(lineas(dom)[0]), "30000");
     $(dom, "historico-agregar-linea").click();
-    cambiar(selectDe(lineas(dom)[1]), "2");
+    await elegirEnLinea(dom, lineas(dom)[1], "Alquiler");
     tipear(importeDe(lineas(dom)[1]), "20000");
 
     assert.equal($(dom, "historico-total-egresos").textContent, "$50.000");
@@ -689,7 +782,7 @@ describe("crear una categoría nueva sin salir de la hoja", () => {
     await esperar();
 
     const fila = lineas(dom)[0];
-    cambiar(selectDe(fila), "__nueva__");
+    await nuevaEnLinea(dom, fila);
 
     assert.equal(fila.querySelector("[data-modo='elegir']").hidden, true);
     assert.equal(fila.querySelector("[data-modo='crear']").hidden, false);
@@ -703,7 +796,7 @@ describe("crear una categoría nueva sin salir de la hoja", () => {
     await esperar();
 
     const fila = lineas(dom)[0];
-    cambiar(selectDe(fila), "__nueva__");
+    await nuevaEnLinea(dom, fila);
     fila.querySelector("[data-nueva-crear]").click();
     await esperar();
 
@@ -719,7 +812,7 @@ describe("crear una categoría nueva sin salir de la hoja", () => {
     await esperar();
 
     const fila = lineas(dom)[0];
-    cambiar(selectDe(fila), "__nueva__");
+    await nuevaEnLinea(dom, fila);
     tipear(fila.querySelector("[data-nueva-nombre]"), "Gimnasio");
     fila.querySelector("[data-nueva-tipo='income']").click(); // elegida Ingreso
     fila.querySelector("[data-nueva-crear]").click();
@@ -729,7 +822,7 @@ describe("crear una categoría nueva sin salir de la hoja", () => {
     assert.equal(llamadas.invalidacionesCategorias, 1);
     assert.equal(fila.querySelector("[data-modo='elegir']").hidden, false);
     assert.equal(fila.querySelector("[data-modo='crear']").hidden, true);
-    assert.match(selectDe(fila).innerHTML, /selected/);
+    assert.equal(categoriaDe(fila), "Gimnasio", "queda elegida en la línea");
 
     // Ya se puede escribir el importe y que cuente como ingreso.
     tipear(importeDe(fila), "15000");
@@ -744,7 +837,7 @@ describe("crear una categoría nueva sin salir de la hoja", () => {
     await esperar();
 
     const fila = lineas(dom)[0];
-    cambiar(selectDe(fila), "__nueva__");
+    await nuevaEnLinea(dom, fila);
     fila.querySelector("[data-nueva-cancelar]").click();
 
     assert.equal(llamadas.apiPost.length, 0);
@@ -761,7 +854,7 @@ describe("guardar la carga", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    cambiar(selectDe(lineas(dom)[0]), "2");
+    await elegirEnLinea(dom, lineas(dom)[0], "Alquiler");
     tipear(importeDe(lineas(dom)[0]), "300000");
 
     enviar(dom, "form-historico");
@@ -778,11 +871,11 @@ describe("guardar la carga", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    tipear($(dom, "historico-periodo"), "2025-06");
-    cambiar(selectDe(lineas(dom)[0]), "1"); // Sueldo, ingreso
+    await elegirMes(dom, "2025-06");
+    await elegirEnLinea(dom, lineas(dom)[0], "Sueldo"); // Sueldo, ingreso
     tipear(importeDe(lineas(dom)[0]), "500000");
     $(dom, "historico-agregar-linea").click();
-    cambiar(selectDe(lineas(dom)[1]), "2"); // Alquiler, egreso
+    await elegirEnLinea(dom, lineas(dom)[1], "Alquiler"); // Alquiler, egreso
     tipear(importeDe(lineas(dom)[1]), "300000");
 
     enviar(dom, "form-historico");
@@ -813,8 +906,8 @@ describe("guardar la carga", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    tipear($(dom, "historico-periodo"), "2025-06");
-    cambiar(selectDe(lineas(dom)[0]), "1");
+    await elegirMes(dom, "2025-06");
+    await elegirEnLinea(dom, lineas(dom)[0], "Sueldo");
     tipear(importeDe(lineas(dom)[0]), "500000");
     $(dom, "historico-agregar-linea").click(); // línea en blanco, sin tocar
 
@@ -831,11 +924,11 @@ describe("guardar la carga", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    tipear($(dom, "historico-periodo"), "2025-06");
-    cambiar(selectDe(lineas(dom)[0]), "2");
+    await elegirMes(dom, "2025-06");
+    await elegirEnLinea(dom, lineas(dom)[0], "Alquiler");
     tipear(importeDe(lineas(dom)[0]), "30000");
     $(dom, "historico-agregar-linea").click();
-    cambiar(selectDe(lineas(dom)[1]), "2");
+    await elegirEnLinea(dom, lineas(dom)[1], "Alquiler");
     tipear(importeDe(lineas(dom)[1]), "20000");
 
     enviar(dom, "form-historico");
@@ -860,13 +953,12 @@ describe("guardar la carga", () => {
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    tipear($(dom, "historico-periodo"), "2026-10");
-    cambiar(selectDe(lineas(dom)[0]), "1");
+    await elegirMes(dom, "2026-10");
+    await elegirEnLinea(dom, lineas(dom)[0], "Sueldo");
     tipear(importeDe(lineas(dom)[0]), "100000");
 
-    // `window.confirm` está doblado para aceptar (ver `montar`).
     enviar(dom, "form-historico");
-    await esperar();
+    await responder(dom, true);
 
     assert.equal(intentos, 2);
     assert.equal(llamadas.toasts.length, 1);
@@ -878,19 +970,17 @@ describe("guardar la carga", () => {
         throw new ApiError({ code: "CONFLICT", message: "Ese mes ya tiene movimientos." });
       },
     });
-    dom.window.confirm = () => false;
-
     entrarA(dom, "historial");
     await esperar();
     $(dom, "btn-cargar-historico").click();
     await esperar();
 
-    tipear($(dom, "historico-periodo"), "2026-10");
-    cambiar(selectDe(lineas(dom)[0]), "1");
+    await elegirMes(dom, "2026-10");
+    await elegirEnLinea(dom, lineas(dom)[0], "Sueldo");
     tipear(importeDe(lineas(dom)[0]), "100000");
 
     enviar(dom, "form-historico");
-    await esperar();
+    await responder(dom, false);
 
     assert.equal(llamadas.apiPost.length, 1, "no reintenta tras cancelar");
     assert.equal($(dom, "hoja-historico").classList.contains("abierta"), true);

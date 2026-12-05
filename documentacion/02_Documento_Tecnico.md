@@ -1437,6 +1437,25 @@ La maciza es la **segunda superficie sólida del sistema**, después de la héro
 
 > **Las dos formas anteriores.** Hasta F20-T01 eran cuatro tarjetas de color sólido con texto blanco y el signo pesos de fondo; competían con la héroe y se invirtieron a material teñido. En F20-T03 el tinte subió al 18% y cada una recibió un color propio —verde, naranja, pizarra, azul— para distinguirse entre sí. Duró un día: la pantalla no tiene más color que el naranja y cuatro superficies pastel quedaban como manchas. Gustavo eligió esta variante entre tres, el 2026-11-28, en `mockups/07_Mockup_Cuatro_Tarjetas.html`. Lo que se ganó: el color sale entero de la paleta y la pantalla pasó de cuatro bloques iguales a una jerarquía de dos y dos.
 
+### 13.4.3 Los controles propios · F21-T03
+
+La aplicación delegaba al sistema operativo justo los controles que más se tocan. En un teléfono, un `<select>` abierto es una rueda del sistema con su tipografía y sus colores encima de la aplicación, y `<input type="date">` es su calendario. Nueve lugares dejaron de hacerlo, con tres piezas nuevas:
+
+| Pieza | Qué es | Dónde |
+|---|---|---|
+| `components/selector.js` | Un `<button class="combo">` —hundido, como todo lo que se elige— que abre `#hoja-selector`, **una sola hoja compartida por los siete selectores**, con las opciones como filas de `components/rows.js`. Buscador desde **once** opciones. `role="listbox"`, flechas, Inicio/Fin, Enter, Escape, y al abrir el foco cae en la opción **elegida**, no en la primera. Fila «Nueva…» siempre última y fuera del filtro, que se vuelve `Crear «lo escrito»` cuando el filtro no encuentra nada | categoría y fecha del alta, filtro de Movimientos, comparación por ítem, tipo de inversión, mes del histórico y categoría de cada línea del histórico |
+| `components/fecha.js` | Tres píldoras —Hoy · Ayer · Otro día— y, sólo al tocar la tercera, la rejilla del mes. El caso normal son **cero** toques. Dos reglas de negocio viven acá: no hay días futuros (General §12.1) y «hoy» es hoy en Buenos Aires, calculado por quien llama | fecha del alta de movimiento |
+| `components/confirmar.js` | `#hoja-confirmar`, también compartida. `await confirmar({...})` devuelve `true`/`false` y **nunca queda colgada**: cerrar por la X, el velo o Escape es `false`. Los botones dicen qué hacen («Vender», «Reemplazar»), no «Aceptar», y el foco arranca en el que cancela | vender una posición, reemplazar un mes histórico |
+
+Y dos cambios en piezas que ya estaban:
+
+- **`toast()` acepta una acción.** Con `accion: {texto, alTocar}` agrega un botón y vive **6 s** en lugar de 2,6: 2,6 alcanzan para leer «movimiento borrado», no para decidir, encontrar el botón y tocarlo. `.toast` lleva `pointer-events: none` para que vacío no tape la pantalla, así que el aviso con acción se los devuelve mientras se ve.
+- **`components/sheet.js` apila en vez de contar.** Era un contador de hojas abiertas; ahora es una pila, porque hay tres cosas que dependen de cuál está arriba: Escape cierra sólo la de arriba (cerraba las dos), `inert` sigue puesto en el fondo mientras quede alguna abierta (cerrar el selector destapaba la aplicación detrás del formulario) y el velo se apaga con la última.
+
+**Qué se sigue delegando, y no se toca:** el teclado (`inputmode`), el gestor de contraseñas (`autocomplete`), el scroll y el botón «atrás». Son cosas que el sistema hace mejor.
+
+**Reversibilidad en lugar de confirmación** (`epic-wallet-ux` §7): lo que se puede deshacer se hace y se ofrece «Deshacer»; lo que no, se pregunta antes. Borrar un movimiento es lo primero —el «deshacer» vuelve a crearlo con los mismos datos; el id es nuevo y eso no cambia nada de lo que se ve—. Vender y reemplazar un mes son lo segundo.
+
 ### 13.5 Puntos de corte
 
 Mobile-first: el CSS base es el de teléfono y todo lo demás se agrega con `min-width`.

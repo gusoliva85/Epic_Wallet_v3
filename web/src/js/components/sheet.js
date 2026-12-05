@@ -30,15 +30,26 @@ const ENFOCABLES = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(",");
 
-/* Cuántas hojas hay abiertas. El scroll se bloquea con la primera y se
-   suelta con la última: si cada hoja lo manejara por su cuenta, abrir
-   un detalle desde dentro de otra hoja soltaría el scroll al cerrar la
-   de arriba. */
-let abiertas = 0;
+/* Las hojas abiertas, de abajo hacia arriba. Es una PILA y no un
+   contador porque hay tres cosas que dependen de cuál está arriba y de
+   cuáles siguen abiertas debajo:
+
+   - el scroll del fondo se bloquea con la primera y se suelta con la
+     última (si cada hoja lo manejara sola, abrir un detalle desde
+     dentro de otra soltaría el scroll al cerrar la de arriba);
+   - `inert` tiene que seguir puesto en el fondo mientras quede alguna
+     abierta, y sacado de las que están abiertas debajo;
+   - Escape cierra SÓLO la de arriba.
+
+   Hasta F21-T03 era un contador y las dos últimas no funcionaban: con
+   el selector abierto encima del alta de movimiento, Escape cerraba las
+   dos y cerrar el selector dejaba la aplicación de atrás tocable otra
+   vez por detrás del formulario. */
+const pila = [];
 let scrollGuardado = 0;
 
 function bloquearFondo() {
-  if (abiertas++ > 0) return;
+  if (pila.length > 1) return;
 
   scrollGuardado = window.scrollY;
 
@@ -53,8 +64,7 @@ function bloquearFondo() {
 }
 
 function soltarFondo() {
-  if (--abiertas > 0) return;
-  abiertas = 0;
+  if (pila.length > 0) return;
 
   document.body.style.position = "";
   document.body.style.top = "";
@@ -65,12 +75,20 @@ function soltarFondo() {
 }
 
 /** Deja fuera del alcance del teclado y del lector todo lo que no sea
-    la hoja. Es lo que hace que `aria-modal` no sea una promesa vacía. */
-function aislarFondo(hoja, fondo, aislar) {
+    una hoja abierta. Es lo que hace que `aria-modal` no sea una promesa
+    vacía. Se recalcula entero en cada apertura y en cada cierre, a
+    partir de la pila: así una hoja que se cierra no le saca el `inert`
+    al fondo si abajo quedó otra abierta. */
+function aislarFondo(fondo) {
+  const hay = pila.length > 0;
   for (const nodo of document.body.children) {
-    if (nodo === hoja || nodo === fondo) continue;
-    if (aislar) nodo.setAttribute("inert", "");
-    else nodo.removeAttribute("inert");
+    if (nodo === fondo || pila.includes(nodo)) {
+      nodo.removeAttribute("inert");
+    } else if (hay) {
+      nodo.setAttribute("inert", "");
+    } else {
+      nodo.removeAttribute("inert");
+    }
   }
 }
 
@@ -98,7 +116,9 @@ export function crearHoja(hoja, { disparador, fondo, alAbrir, alCerrar } = {}) {
   }
 
   function atraparFoco(ev) {
-    if (ev.key !== "Tab" || !estaAbierta()) return;
+    // Igual que Escape: con dos hojas abiertas el ciclo del Tab es el
+    // de la de arriba, no los dos a la vez.
+    if (ev.key !== "Tab" || pila[pila.length - 1] !== hoja) return;
 
     const lista = enfocables();
     if (!lista.length) {
@@ -126,13 +146,14 @@ export function crearHoja(hoja, { disparador, fondo, alAbrir, alCerrar } = {}) {
     if (estaAbierta()) return;
 
     devolverFocoA = document.activeElement;
+    pila.push(hoja);
     bloquearFondo();
 
     hoja.classList.add("abierta");
     velo.classList.add("abierto");
     hoja.setAttribute("aria-hidden", "false");
     disparador?.setAttribute("aria-expanded", "true");
-    aislarFondo(hoja, velo, true);
+    aislarFondo(velo);
 
     // El primer elemento accionable, no la hoja: así quien navega con
     // teclado entra directo en el contenido.
@@ -143,11 +164,17 @@ export function crearHoja(hoja, { disparador, fondo, alAbrir, alCerrar } = {}) {
   function cerrar() {
     if (!estaAbierta()) return;
 
+    const i = pila.lastIndexOf(hoja);
+    if (i !== -1) pila.splice(i, 1);
+
     hoja.classList.remove("abierta");
-    velo.classList.remove("abierto");
+    // El velo se apaga sólo cuando no queda ninguna: con el selector
+    // abierto encima del alta, cerrar el de arriba no destapa la
+    // aplicación.
+    if (pila.length === 0) velo.classList.remove("abierto");
     hoja.setAttribute("aria-hidden", "true");
     disparador?.setAttribute("aria-expanded", "false");
-    aislarFondo(hoja, velo, false);
+    aislarFondo(velo);
     soltarFondo();
 
     // Se devuelve el foco ANTES de que termine la transición: si no,
@@ -174,7 +201,9 @@ export function crearHoja(hoja, { disparador, fondo, alAbrir, alCerrar } = {}) {
   // En `document` y no en la hoja: con el foco devuelto al disparador o
   // perdido, un oyente puesto en la hoja no recibe la tecla.
   document.addEventListener("keydown", (ev) => {
-    if (ev.key === "Escape") cerrar();
+    // Sólo la de arriba: con dos abiertas, Escape cerraba las dos de
+    // una tecla, porque cada hoja tiene su propio oyente en `document`.
+    if (ev.key === "Escape" && pila[pila.length - 1] === hoja) cerrar();
   });
   document.addEventListener("keydown", atraparFoco);
 
@@ -183,5 +212,5 @@ export function crearHoja(hoja, { disparador, fondo, alAbrir, alCerrar } = {}) {
 
 /** Para las pruebas: cuántas hojas se consideran abiertas. */
 export function hojasAbiertas() {
-  return abiertas;
+  return pila.length;
 }

@@ -692,6 +692,19 @@ El estado va en una `.pill` **con su texto** («Faltan 3 días», «Vencido hace
 - **`.toggle`** interruptor de encendido. Tres cosas lo definen: el pulgar se desliza con una curva con rebote, **se estira mientras se mantiene apretado** (`:active`, como un control físico que cede antes de soltar) y **el color del surco es una capa `::after` con opacidad**, no el `background` del botón — un degradado no se puede interpolar, así que puesto como fondo el color saltaba de golpe mientras el pulgar se deslizaba con todo el cuidado del mundo.
 - **`.cfg-row`**, **`.kv`**, **`.mini`**, **`.ghost-note`**.
 
+### Los controles propios · F21-T03
+
+Nueve lugares usaban controles del sistema operativo. Ya no. Lo que entra en su lugar es parte del sistema y se usa **así**, sin inventarle variantes:
+
+- **`.combo`** es el campo cerrado de un selector: **hundido**, como todo lo que se elige, con la marca de la opción a la izquierda y una flecha propia a la derecha (nunca la del sistema: `select.inp` lleva `appearance: none` como red por si queda alguno). Lo arma `components/selector.js`, que abre **`#hoja-selector`** —una sola hoja compartida por los siete— con las opciones como `.row`. Buscador (`.buscador`) desde **once** opciones, la fila «Nueva…» (`.sel-nueva`) siempre última, y teclado completo. **Un `<select>` nuevo no se escribe**: se llama `crearSelector`.
+- **`.dias`** es la rejilla de números: 1 a 31 para el día de vencimiento, y la del mes dentro de `components/fecha.js`. Va en un **surco** (`.dias.surco`, sobre `--switch-bg`/`--switch-in`) y **el elegido es la única pieza levantada** adentro — es la gramática de §3 aplicada a un grupo: el campo es donde se elige, el elegido es lo que se tocó. Un día futuro va `:disabled` **de verdad**, no mudo: un botón que se ve tocable y no responde parece que la aplicación se colgó.
+- **`.pildoras`** es una fila de `.chip`, y la elegida es `.chip.solid`. Para listas cortas de valores (el aviso de un vencimiento: 1, 2, 3, 5, 7, 10 días).
+- **`.fecha-chips` + `.fecha-rejilla`** es el selector de fecha: Hoy · Ayer · Otro día, y la rejilla **sólo** si se toca la tercera. El caso normal son cero toques.
+- **`#hoja-confirmar`** (`components/confirmar.js`) reemplaza a `window.confirm()`. **Sólo para lo que no se puede deshacer.** Los botones dicen qué hacen —«Vender», «Reemplazar»—, nunca «Aceptar», el peligroso va a la derecha con `.btn--peligro`, y el foco arranca en el que cancela.
+- **`.toast` con acción** (`toast(msg, { accion })`): un botón «Deshacer» y **6 s** de vida en lugar de 2,6. Es lo que va **en lugar** de preguntar, cuando la acción se puede revertir.
+
+> **Dos cosas que ya se hicieron mal una vez.** (1) `.toast` lleva `pointer-events: none` para que vacío no tape la pantalla: el aviso con acción tiene que devolvérselos, o el botón se ve y no se puede tocar. (2) Con dos hojas abiertas —el selector encima del alta— Escape cerraba las dos y cerrar la de arriba destapaba la aplicación: `components/sheet.js` lleva una **pila**, no un contador.
+
 ## 9 · Gráficos
 
 SVG generado por JavaScript, `viewBox` para escalar, colores por **variable CSS** (`fill="var(--inc)"`) para heredar el tema sin redibujar. Ningún gráfico tiene sentido sin su pie de cifras.

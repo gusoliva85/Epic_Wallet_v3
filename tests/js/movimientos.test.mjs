@@ -51,6 +51,16 @@ function htmlDeLaVista() {
   return html.slice(desde, hasta);
 }
 
+/** Una hoja, recortada del mismo `index.html` que se publica. */
+function htmlDeLaHoja(id) {
+  const html = readFileSync(INDEX, "utf8");
+  const ancla = html.indexOf(`id="${id}"`);
+  assert.notEqual(ancla, -1, `no se encuentra #${id} en index.html`);
+  const desde = html.lastIndexOf("<aside", ancla);
+  const hasta = html.indexOf("</aside>", ancla) + "</aside>".length;
+  return html.slice(desde, hasta);
+}
+
 async function cargarConDobles() {
   let codigo = readFileSync(resolve(RAIZ, "web", "src", "js", "movimientos.js"), "utf8");
   codigo = codigo
@@ -88,6 +98,17 @@ async function cargarConDobles() {
       'import { abrirEdicion, EVENTO_CREADO } from "./alta-movimiento.js";',
       "const abrirEdicion = (...a) => globalThis.__espia.abrirEdicion(...a);\n" +
         'const EVENTO_CREADO = "movimiento:creado";',
+    )
+    // El selector propio del filtro de categoría va real (F21-T03):
+    // elegir una categoría es tocar el botón y después tocar una fila,
+    // y es eso lo que prueba el filtro.
+    .replace(
+      'import { crearSelector } from "./components/selector.js";',
+      `import { crearSelector } from "file:///${resolve(RAIZ, "web", "src", "js", "components", "selector.js").replace(/\\/g, "/")}?t=${Math.random()}";`,
+    )
+    .replace(
+      'import { iconoDeCategoria } from "./categorias-iconos.js";',
+      `import { iconoDeCategoria } from "file:///${resolve(RAIZ, "web", "src", "js", "categorias-iconos.js").replace(/\\/g, "/")}";`,
     );
 
   const unico = `\n// ${Math.random()}\n`;
@@ -145,10 +166,16 @@ async function montar({
   apiGet = async (path) =>
     structuredClone(path === "/categories" ? CATEGORIAS : MOVIMIENTOS),
 } = {}) {
-  const dom = new JSDOM(`<!doctype html><html><body>${htmlDeLaVista()}</body></html>`, {
-    url: "https://epic-wallet.test/#/movimientos",
-    pretendToBeVisual: true,
-  });
+  const dom = new JSDOM(
+    // `#hoja-selector` y el velo: el filtro de categoría abre una hoja
+    // de verdad desde F21-T03.
+    `<!doctype html><html><body>${htmlDeLaVista()}${htmlDeLaHoja("hoja-selector")}` +
+      `<div class="fondo-hoja" id="fondo-hoja"></div></body></html>`,
+    {
+      url: "https://epic-wallet.test/#/movimientos",
+      pretendToBeVisual: true,
+    },
+  );
   ventanas.push(dom.window);
 
   globalThis.window = dom.window;
@@ -391,8 +418,13 @@ describe("filtros", () => {
     $(dom, "mov-filtro-tipo").querySelector('[data-tipo="expense"]').click();
     await esperar();
 
-    /** @type {HTMLSelectElement} */ ($(dom, "mov-categoria")).value = "2";
-    $(dom, "mov-categoria").dispatchEvent(new dom.window.Event("change", { bubbles: true }));
+    $(dom, "mov-categoria").click();
+    await esperar();
+    const fila = [...dom.window.document.querySelectorAll("#selector-lista .sel-row")].find(
+      (f) => f.querySelector("b")?.textContent === "Alquiler",
+    );
+    assert.ok(fila, "la categoría tiene que aparecer en el selector");
+    fila.click();
     await esperar();
 
     const ultimo = llamadas.apiGet.at(-1)[0];

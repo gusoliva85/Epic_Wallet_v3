@@ -24,6 +24,13 @@ import { icono } from "../iconos.js";
 /** Cuánto se queda un mensaje en pantalla. Tabla del mockup. */
 export const DURACION = 2600;
 
+/** Cuánto se queda uno que trae un botón · F21-T03. 2,6 s alcanzan
+ * para leer «movimiento borrado», no para decidir si se quería borrar,
+ * encontrar el botón y tocarlo con el pulgar. Seis segundos es lo que
+ * usan los avisos con acción de Material y lo que aguanta sin tapar la
+ * pantalla. */
+export const DURACION_CON_ACCION = 6000;
+
 /** Lo que tarda en desvanecerse. Tiene que coincidir con el CSS, o el
     siguiente mensaje entra encima del que todavía se está yendo. */
 export const SALIDA = 300;
@@ -54,35 +61,53 @@ function siguiente() {
   }
 
   mostrando = true;
-  const { mensaje, severidad } = cola.shift();
+  const { mensaje, severidad, accion } = cola.shift();
   const sev = ICONOS[severidad] ? severidad : "ok";
 
-  caja.className = `toast t-${sev}`;
+  caja.className = `toast t-${sev}${accion ? " con-accion" : ""}`;
   caja.innerHTML =
     `<span class="toast-ico" aria-hidden="true">` +
     `<svg viewBox="0 0 24 24">${icono(ICONOS[sev])}</svg></span>` +
-    `<span>${esc(mensaje)}</span>`;
+    `<span>${esc(mensaje)}</span>` +
+    (accion ? `<button class="toast-accion" type="button">${esc(accion.texto)}</button>` : "");
+
+  if (accion) {
+    // El mensaje se va en cuanto se toca: dejarlo en pantalla después
+    // de deshacer haría dudar de si se deshizo.
+    caja.querySelector(".toast-accion")?.addEventListener("click", () => {
+      clearTimeout(temporizador);
+      caja.classList.remove("visible");
+      temporizador = setTimeout(siguiente, SALIDA);
+      accion.alTocar();
+    });
+  }
 
   // En el frame siguiente: puesta junto con el contenido, la clase no
   // da transición y el mensaje aparece de golpe.
   requestAnimationFrame(() => caja.classList.add("visible"));
 
-  temporizador = setTimeout(() => {
-    caja.classList.remove("visible");
-    // Se espera a que termine de irse antes de sacar el siguiente de
-    // la cola, o los dos se cruzan en pantalla.
-    temporizador = setTimeout(siguiente, SALIDA);
-  }, DURACION);
+  temporizador = setTimeout(
+    () => {
+      caja.classList.remove("visible");
+      // Se espera a que termine de irse antes de sacar el siguiente de
+      // la cola, o los dos se cruzan en pantalla.
+      temporizador = setTimeout(siguiente, SALIDA);
+    },
+    accion ? DURACION_CON_ACCION : DURACION,
+  );
 }
 
 /**
  * Muestra un mensaje breve.
  *
  * @param {string} mensaje
- * @param {{severidad?: "ok"|"warn"|"pend"|"crit"|"info"}} opciones
+ * @param {{severidad?: "ok"|"warn"|"pend"|"crit"|"info",
+ *          accion?: {texto: string, alTocar: () => void}}} opciones
+ *        `accion` agrega un botón —«Deshacer»— y le da seis segundos
+ *        de vida en lugar de 2,6 (F21-T03).
  */
-export function toast(mensaje, { severidad = "ok" } = {}) {
-  cola.push({ mensaje, severidad });
+export function toast(mensaje, { severidad = "ok", accion } = {}) {
+  cola.push({ mensaje, severidad, accion });
   if (!mostrando) siguiente();
 }
 
