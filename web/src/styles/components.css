@@ -2197,6 +2197,98 @@
   opacity: 0.7;
 }
 
+/* ---- el tipo del movimiento · F21-T04a ----
+   Dos piezas de media hoja cada una. NO es un conmutador: no hay surco
+   ni pastilla que viaje, así que `components/switch.js` no lo toca y la
+   clase `activa` la escribe `alta-movimiento.js`.
+
+   POR QUÉ NO EL CONMUTADOR. Elegir entre Egreso e Ingreso es lo primero
+   que se hace en el alta y define el signo de todo el movimiento; en un
+   `.view-switch` de 40 px con letra de 13 pesaba menos en pantalla que
+   el campo de la categoría. Pedido de Gustavo el 2026-12-05: «ese
+   espacio grande lo dividiría en 2 botones».
+
+   LA ELEGIDA ES MACIZA, con la regla de las cuatro tarjetas del tablero
+   (F20-T06): `--card-entra` —carbón en claro, pizarra en oscuro— y el
+   texto en `--on-card-maciza`. Hundirla sería decir «acá se escribe»,
+   que es lo que no es (§3 de la skill). Las dos son material levantado
+   mientras no están elegidas.
+
+   46 px Y NO MÁS, y la flecha al costado y no arriba: con el icono
+   encima de la palabra son dos renglones y la pieza se va a 71 px. El
+   piso son 44 —mínimo táctil— así que esto es lo más fino que se puede
+   hacer. Segunda vuelta del mockup, versión A. */
+
+.tipo-mov {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.tipo-mov button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 10px;
+  border: 1px solid var(--borde-pieza);
+  border-radius: var(--radius-sm);
+  /* El MISMO color que la hoja en la que está apoyada, no `--surf-2`:
+     una pieza levantada que contrasta con su fondo deja de leerse como
+     relieve y vuelve a ser una tarjeta pegada encima (Identidad). */
+  background: var(--glass-shell-bg);
+  box-shadow:
+    var(--glass-in),
+    var(--sh-sm);
+  color: var(--color-ink-2);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.18s var(--ease),
+    color 0.18s var(--ease),
+    box-shadow 0.18s var(--ease);
+}
+
+/* La flecha dice para dónde va la plata antes de que se lea la palabra:
+   abajo el egreso, arriba el ingreso. */
+.tipo-mov button svg {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.tipo-mov button.activa {
+  background: var(--card-entra);
+  color: var(--on-card-maciza);
+  box-shadow:
+    var(--card-maciza-in),
+    4px 4px 9px var(--card-entra-sh-lo),
+    -3px -3px 7px var(--card-entra-sh-hi);
+}
+
+/* Apretada se hunde, como todo botón del sistema. */
+.tipo-mov button:active {
+  box-shadow: var(--hundido-sm);
+}
+
+.tipo-mov button.activa:active {
+  box-shadow:
+    var(--card-maciza-in),
+    inset 3px 3px 7px var(--card-entra-sh-lo);
+}
+
+.tipo-mov button:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
 /* ---- conmutador de vistas ----
    Píldoras dentro de un surco hundido, igual que las pestañas de la
    barra superior. */

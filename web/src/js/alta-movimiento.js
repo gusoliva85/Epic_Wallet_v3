@@ -54,7 +54,6 @@
 
 import { api, ApiError } from "./api.js";
 import { toast } from "./components/toast.js";
-import { activar } from "./components/switch.js";
 import { crearHoja } from "./components/sheet.js";
 import { invalidarMeses } from "./cache-meses.js";
 import { categorias as categoriasCacheadas, activas as activasCacheadas } from "./cache-categorias.js";
@@ -169,12 +168,18 @@ function pintarCategorias(tipo) {
   selectorCategoria?.recargar();
 }
 
+/* El tipo NO es un `.view-switch` desde F21-T04a: son dos piezas de
+   media hoja y no hay pastilla que viaje, así que `components/switch.js`
+   —que es el dueño de todos los conmutadores— no entra acá. La clase
+   `activa` de este grupo la escribe esta función y nadie más. */
 function marcarTipoActivo(tipo) {
-  const hoja = $("hoja-movimiento");
-  const boton = hoja?.querySelector(`.view-switch button[data-tipo="${tipo}"]`);
-  // `activar` es el único que escribe la clase `activa` de un
-  // conmutador y el que mueve la pastilla (components/switch.js).
-  activar(boton);
+  const grupo = $("hoja-movimiento")?.querySelector(".tipo-mov");
+  if (!grupo) return;
+  for (const boton of grupo.querySelectorAll("button[data-tipo]")) {
+    const esta = boton.dataset.tipo === tipo;
+    boton.classList.toggle("activa", esta);
+    boton.setAttribute("aria-pressed", String(esta));
+  }
 }
 
 function elegirTipo(tipo) {
@@ -183,7 +188,7 @@ function elegirTipo(tipo) {
 }
 
 function tipoElegido() {
-  const activo = $("hoja-movimiento")?.querySelector(".view-switch button.activa");
+  const activo = $("hoja-movimiento")?.querySelector(".tipo-mov button.activa");
   return activo?.dataset.tipo ?? "expense";
 }
 
@@ -481,7 +486,7 @@ export function arrancar() {
     },
   });
 
-  for (const b of hoja.querySelectorAll(".view-switch button[data-tipo]")) {
+  for (const b of hoja.querySelectorAll(".tipo-mov button[data-tipo]")) {
     b.addEventListener("click", () => elegirTipo(b.dataset.tipo));
   }
 

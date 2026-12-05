@@ -1778,15 +1778,38 @@
         <form id="form-movimiento" novalidate>
           <div class="campo">
             <label id="movimiento-tipo-etiqueta">Tipo</label>
+            <!-- Dos piezas de media hoja cada una, no el conmutador chico
+                 (F21-T04a). Elegir el tipo es LO PRIMERO que se hace y
+                 define el signo de todo el movimiento: en un conmutador de
+                 40 px pesaba menos que el campo de la categoría. La elegida
+                 es MACIZA, con la regla de las cuatro tarjetas del tablero
+                 (F20-T06), y la flecha va al costado de la palabra para que
+                 la pieza entre en 46 px — mockup `13_Mockup_Tipo_Bajo.html`,
+                 versión A, elegida por Gustavo el 2026-12-05.
+                 NO es un `.view-switch`: no tiene pastilla que viaje, así
+                 que `components/switch.js` no lo toca. -->
             <div
-              class="view-switch"
+              class="tipo-mov"
               role="group"
               aria-labelledby="movimiento-tipo-etiqueta"
             >
-              <button type="button" data-tipo="expense" class="activa">
+              <button
+                type="button"
+                data-tipo="expense"
+                class="activa"
+                aria-pressed="true"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 5v14M6 13l6 6 6-6" />
+                </svg>
                 Egreso
               </button>
-              <button type="button" data-tipo="income">Ingreso</button>
+              <button type="button" data-tipo="income" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 19V5M6 11l6-6 6 6" />
+                </svg>
+                Ingreso
+              </button>
             </div>
           </div>
 

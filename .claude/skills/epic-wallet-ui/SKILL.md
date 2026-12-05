@@ -704,6 +704,8 @@ Nueve lugares usaban controles del sistema operativo. Ya no. Lo que entra en su 
 - **`#hoja-confirmar`** (`components/confirmar.js`) reemplaza a `window.confirm()`. **Sólo para lo que no se puede deshacer.** Los botones dicen qué hacen —«Vender», «Reemplazar»—, nunca «Aceptar», el peligroso va a la derecha con `.btn--peligro`, y el foco arranca en el que cancela.
 - **`.toast` con acción** (`toast(msg, { accion })`): un botón «Deshacer» y **6 s** de vida en lugar de 2,6. Es lo que va **en lugar** de preguntar, cuando la acción se puede revertir.
 
+- **`.tipo-mov`** es la elección de naturaleza del alta: **dos piezas de media hoja cada una**, 46 px, con la flecha al costado de la palabra. La elegida es **maciza** con la regla de §8 (`--card-entra` / `--on-card-maciza`), la otra es material levantado **del mismo color que la hoja** —si contrasta, deja de ser relieve y es una tarjeta pegada encima—. **No es un `.view-switch`**: no tiene surco ni pastilla que viaje, así que `components/switch.js` no lo toca y la clase `activa` la escribe la pantalla. Es el patrón para toda elección **binaria y de peso** —la que define el signo de lo que viene después—; para filtrar una lista sigue estando el conmutador. **El alto no baja de 44 px** (§5): con el icono arriba de la palabra son dos renglones y la pieza se va a 71, que es lo que Gustavo rechazó («no vamos a robar espacio», 2026-12-05).
+
 **Dos sombras que no son relieve.** Hay tres piezas donde las dos sombras de §3 **no** van, y tienen token propio:
 
 | Token | Pieza | Por qué una sola sombra |
