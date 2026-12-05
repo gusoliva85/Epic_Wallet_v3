@@ -1,0 +1,690 @@
+<!doctype html>
+<html lang="es">
+  <meta charset="utf-8" />
+  <title>Epic Wallet · configurar un vencimiento (F21-T05a)</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <link
+    rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+  />
+  <style>
+    /* ======================================================================
+       EL SELECTOR DE TIPO DEL ALTA · tres versiones contra el estado de hoy
+
+       QUÉ SE QUIERE RESOLVER. En «Nuevo movimiento», elegir entre Egreso e
+       Ingreso es lo PRIMERO que se hace y es la decisión que cambia el signo
+       de todo lo que viene después. Hoy se hace en un conmutador de 40 px de
+       alto con letra de 13 px, el mismo control que en otras pantallas filtra
+       una lista. Pedido textual de Gustavo (2026-12-05): «ese espacio grande
+       lo dividiría en 2 botones, uno que diga ingreso y otro egreso, y que te
+       ocupe bastante».
+
+       TODO lo demás de esta página es EXACTAMENTE el sistema publicado: los
+       tokens salen de `web/src/styles/tokens.css` sin tocar un valor y el
+       relieve va hacia afuera salvo donde entra la mano (F20-T04). Ninguna
+       versión inventa un color: el verde del ingreso y el naranja del egreso
+       son los que ya usa toda la aplicación.
+
+       CÓMO LEERLO. Cada versión se muestra dentro de la hoja del alta, con el
+       importe y la categoría alrededor, porque lo que se está decidiendo es
+       la PROPORCIÓN de esta pieza contra el resto del formulario. La página
+       entera está dos veces, en claro y en oscuro; el oscuro no es un filtro,
+       son los valores reales del bloque `html[data-theme="dark"]`.
+       ====================================================================== */
+
+    .tema {
+      --bg-1: #edebe7;
+      --bg-2: #e9e7e2;
+      --surf: #f4f3f0;
+      --surf-2: #e9e7e2;
+      --sh-lo: rgba(148, 144, 136, 0.5);
+      --sh-hi: #ffffff;
+      --ink: #23262b;
+      --ink-2: #4c5058;
+      --ink-3: #656970;
+      --ink-4: #878b93;
+      --acc: #1f2227;
+      --acc-2: #0d0f12;
+      --on-acc: #f7f6f4;
+      --inc: #0e7c5a;
+      --egr: #bf400d;
+      --sig: #d9480f;
+      --line: rgba(88, 92, 100, 0.18);
+      --line-2: rgba(88, 92, 100, 0.11);
+      --glass-in: inset 1px 1px 0 rgba(255, 253, 248, 0.75);
+      --switch-bg: #e5e3de;
+      --switch-in: inset 0 0 0 1px rgba(88, 92, 100, 0.09);
+      --accent-ring: rgba(31, 34, 39, 0.26);
+      --hero: #1f2227;
+      --on-hero: #fbfaf8;
+      --card-maciza-in: inset 1px 1px 0 rgba(255, 255, 255, 0.18);
+      --acc-sh-lo: rgba(12, 58, 46, 0.42);
+      --acc-sh-hi: var(--sh-hi);
+      /* La ficha elegida de la V2 es una pieza GRANDE, no un chip de 33 px:
+         sigue la regla de las tarjetas macizas (F20-T06), no la del acento.
+         En claro, azabache; en oscuro, PIZARRA —el mismo `--card-entra`—,
+         porque el pewter del acento, en una pieza de medio ancho, queda
+         como la superficie más brillante de la pantalla. */
+      --elegida: #1f2227;
+      --on-elegida: #ffffff;
+      --sig-sh-lo: rgba(110, 35, 5, 0.45);
+      --sig-sh-hi: rgba(255, 178, 140, 0.45);
+    }
+    .tema.oscuro {
+      --bg-1: #13151a;
+      --bg-2: #15181c;
+      --surf: #191c21;
+      --surf-2: #14171b;
+      --sh-lo: rgba(0, 0, 0, 0.7);
+      --sh-hi: rgba(86, 94, 104, 0.3);
+      --ink: #e7e9ec;
+      --ink-2: #b9bfc6;
+      --ink-3: #9aa1a9;
+      --ink-4: #767d85;
+      --acc: #8d949d;
+      --acc-2: #a7aeb6;
+      --on-acc: #14171b;
+      --inc: #a7aeb6;
+      --egr: #ff6a1f;
+      --sig: #ff6a1f;
+      --line: rgba(231, 233, 236, 0.12);
+      --line-2: rgba(231, 233, 236, 0.07);
+      --glass-in: inset 1px 1px 0 rgba(203, 209, 215, 0.14);
+      --switch-bg: #101317;
+      --switch-in: inset 0 0 0 1px rgba(231, 233, 236, 0.06);
+      --accent-ring: rgba(141, 148, 157, 0.36);
+      --hero: #c4511a;
+      --on-hero: #fffaf6;
+      --acc-sh-lo: rgba(0, 0, 0, 0.6);
+      --acc-sh-hi: rgba(203, 209, 215, 0.22);
+      --elegida: #39414a;
+      --on-elegida: #ffffff;
+    }
+
+    /* las sombras, derivadas: ningún componente conoce el tema */
+    .tema {
+      --sh-sm: 4px 4px 9px var(--sh-lo), -4px -4px 9px var(--sh-hi);
+      --sh-md: 6px 6px 14px var(--sh-lo), -6px -6px 14px var(--sh-hi);
+      --sh-lg: 9px 9px 20px var(--sh-lo), -8px -8px 18px var(--sh-hi);
+      --hundido: inset 5px 5px 11px var(--sh-lo), inset -5px -5px 11px var(--sh-hi);
+      --hundido-sm: inset 3px 3px 7px var(--sh-lo), inset -3px -3px 7px var(--sh-hi);
+      --r-card: 19px;
+      --r-sheet: 27px;
+      --r-sm: 14px;
+      --r-row: 14px;
+      --r-btn: 12px;
+      --r-chip: 11px;
+      --r-pill: 9px;
+      --font-d: "Outfit", system-ui, sans-serif;
+      --font-b: "Inter", system-ui, sans-serif;
+      --ease: cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+
+    * {
+      box-sizing: border-box;
+    }
+    html {
+      -webkit-text-size-adjust: 100%;
+    }
+    body {
+      margin: 0;
+      background: #e9e7e2;
+      color: #23262b;
+      font-family: "Inter", system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.55;
+    }
+
+    /* ---------------------------- la página ---------------------------- */
+    .intro {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 30px 18px 6px;
+    }
+    .intro h1 {
+      font-family: var(--font-d, "Outfit"), sans-serif;
+      font-size: 25px;
+      font-weight: 800;
+      margin: 0 0 10px;
+    }
+    .intro p {
+      margin: 0 0 10px;
+      color: #4c5058;
+    }
+    .intro code {
+      font-size: 13px;
+      background: #dedbd5;
+      padding: 1px 5px;
+      border-radius: 5px;
+    }
+
+    .tema {
+      padding: 26px 0 46px;
+      background: linear-gradient(170deg, var(--bg-1), var(--bg-2) 72%);
+      color: var(--ink);
+      font-family: var(--font-b);
+    }
+    .tema-rotulo {
+      max-width: 1180px;
+      margin: 0 auto 20px;
+      padding: 0 18px;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-4);
+    }
+
+    .tira {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 18px;
+      display: grid;
+      gap: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+      align-items: start;
+    }
+
+    .caso {
+      display: grid;
+      gap: 10px;
+    }
+    .caso > h3 {
+      margin: 0;
+      font-family: var(--font-d);
+      font-size: 14.5px;
+      font-weight: 700;
+    }
+    .caso > p {
+      margin: 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--ink-3);
+    }
+    .caso > p b {
+      color: var(--ink-2);
+    }
+
+    /* --------------------- la hoja del alta, en chico --------------------- */
+    .hoja {
+      padding: 16px 15px 18px;
+      border-radius: var(--r-sheet) var(--r-sheet) var(--r-sheet) var(--r-sheet);
+      background: var(--surf);
+      /* La sombra nueva de la hoja (F21-T03b): una sola, la que proyecta.
+         Antes era `--sh-lg` y su lado claro dejaba un halo blanco de 18 px
+         a lo largo del borde de arriba. */
+      box-shadow: var(--glass-in), 0 10px 30px var(--sh-lo);
+    }
+    .hoja > h2 {
+      margin: 0 0 14px;
+      font-family: var(--font-d);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .etq {
+      margin: 0 0 6px;
+      font-size: 10.5px
+      ;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-3);
+    }
+    .campo {
+      margin-bottom: 14px;
+    }
+    .inp {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 11px;
+      border: 1px solid transparent;
+      border-radius: var(--r-sm);
+      background: var(--surf-2);
+      box-shadow: var(--hundido-sm);
+      color: var(--ink);
+      font-family: var(--font-b);
+      font-size: 13px;
+    }
+    .inp.num {
+      font-family: var(--font-d);
+      font-size: 33px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      min-height: 60px;
+      padding: 4px 12px;
+    }
+    .combo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 11px;
+      border: 1px solid transparent;
+      border-radius: var(--r-sm);
+      background: var(--surf-2);
+      box-shadow: var(--hundido-sm);
+      color: var(--ink);
+      font-family: var(--font-b);
+      font-size: 13px;
+      text-align: left;
+      cursor: pointer;
+    }
+    .combo-marca {
+      display: grid;
+      place-items: center;
+      flex: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 9px;
+      background: color-mix(in srgb, var(--ink) 9%, transparent);
+    }
+    .combo-marca svg {
+      width: 15px;
+      height: 15px;
+      fill: none;
+      stroke: var(--ink-2);
+      stroke-width: 1.8;
+      stroke-linecap: round;
+    }
+    .combo-txt {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .combo-flecha {
+      flex: none;
+      width: 16px;
+      height: 16px;
+      fill: none;
+      stroke: var(--ink-4);
+      stroke-width: 1.9;
+      stroke-linecap: round;
+    }
+    /* ==================================================================
+       CONFIGURAR UN VENCIMIENTO · F21-T05a
+
+       QUÉ SE QUIERE RESOLVER. Al prender un vencimiento, el ítem se
+       abre y abajo aparecen dos ajustes: qué día del mes vence y
+       cuántos días antes avisar. Lo que hay hoy son tres bloques
+       apilados dentro de la tarjeta —una etiqueta en mayúsculas con su
+       control, otra etiqueta con seis píldoras, y el estado— y se lee
+       como un formulario metido adentro de una lista.
+
+       Pedido textual de Gustavo (2026-12-05): «no me gusta la estética
+       de cómo lo configurás… avisame antes no me convence este formato
+       que pusiste».
+
+       LO QUE NO SE NEGOCIA EN NINGUNA DE LAS TRES. El día se elige de
+       un toque y no de una rueda; el área táctil mínima son 44 px; la
+       rejilla de 31 días NO está abierta en reposo; y nada muestra un
+       color que no esté en los tokens.
+       ================================================================== */
+
+    /* ---------------------- la tarjeta del ítem ---------------------- */
+    .cg {
+      border-radius: var(--r-card);
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+    }
+    .cfg-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 12px;
+    }
+    .cfg-row b {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .cfg-row > div > span {
+      display: block;
+      margin-top: 2px;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    /* el interruptor, con la sombra recortada de F21-T03b */
+    .toggle {
+      position: relative;
+      flex: none;
+      width: 44px;
+      height: 26px;
+      border: 0;
+      border-radius: 99px;
+      background: var(--switch-bg);
+      box-shadow: var(--switch-in);
+      cursor: pointer;
+    }
+    .toggle::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: 99px;
+      background: linear-gradient(155deg, var(--acc), var(--acc-2));
+    }
+    .toggle::before {
+      content: "";
+      position: absolute;
+      z-index: 1;
+      top: 2px;
+      left: 20px;
+      width: 20px;
+      height: 20px;
+      border-radius: 99px;
+      background: var(--surf);
+      box-shadow: 1px 2px 3px rgba(118, 114, 106, 0.42);
+    }
+    .tema.oscuro .toggle::before {
+      box-shadow: 1px 2px 5px rgba(0, 0, 0, 0.5);
+    }
+
+    /* el pie de estado, igual en las tres */
+    .venc-estado {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-top: 2px;
+    }
+    .pill {
+      display: inline-grid;
+      place-items: center;
+      padding: 3px 8px;
+      border-radius: var(--r-pill);
+      background: color-mix(in srgb, var(--c) 15%, var(--surf));
+      color: color-mix(in srgb, var(--c) 80%, var(--ink));
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      --c: var(--ink-3);
+    }
+    .pill.aviso {
+      --c: var(--sig);
+    }
+    .venc-nota {
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+
+    /* las píldoras de acción, levantadas */
+    .chip {
+      display: inline-grid;
+      place-items: center;
+      padding: 7px 11px;
+      border: 0;
+      border-radius: var(--r-chip);
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink-2);
+      font-family: var(--font-b);
+      font-size: 11.5px;
+      font-weight: 600;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .chip.solid {
+      background: var(--acc);
+      color: var(--on-acc);
+      box-shadow: var(--glass-in), 3px 3px 8px var(--acc-sh-lo),
+        -2px -2px 6px var(--acc-sh-hi);
+    }
+
+    /* la rejilla de 31 días, en su surco */
+    .dias {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      background: var(--switch-bg);
+      box-shadow: var(--switch-in);
+      border-radius: var(--r-sm);
+      padding: 7px;
+    }
+    .dias button {
+      aspect-ratio: 1;
+      min-height: 38px;
+      border: 0;
+      border-radius: 10px;
+      background: none;
+      color: var(--ink-3);
+      font-family: var(--font-d);
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .dias button.elegido {
+      background: var(--surf);
+      color: var(--ink);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      font-weight: 700;
+    }
+
+    /* ============================ AHORA ============================ */
+    .ahora-detalle {
+      display: grid;
+      gap: 10px;
+      padding: 0 12px 12px;
+    }
+    .ahora-fila {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 44px;
+    }
+    .ahora-fila > .combo {
+      width: auto;
+      flex: none;
+      min-height: 0;
+      padding: 7px 10px;
+    }
+    .ahora-pildoras {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+    }
+    .ahora-pildoras .chip {
+      padding: 7px 9px;
+    }
+    .ahora-detalle.solo-estado {
+      padding-top: 10px;
+    }
+    .ahora-detalle.sin-aire {
+      padding-top: 0;
+    }
+    .venc-estado.crece {
+      flex: 1;
+    }
+    .chip.fijo {
+      flex: none;
+    }
+
+    /* ===================== V1 · UNA SOLA FRASE ===================== */
+    /* El ajuste deja de ser un formulario y pasa a ser la oración que
+       describe el vencimiento, con los dos números tocables. Cero
+       etiquetas en mayúsculas: la frase ya dice qué es cada cosa. */
+    .v1-frase {
+      padding: 2px 12px 12px;
+      font-size: 13.5px;
+      color: var(--ink-2);
+      line-height: 2.1;
+    }
+    .v1-dato {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      min-height: 34px;
+      padding: 0 10px;
+      border: 0;
+      border-radius: var(--r-chip);
+      background: var(--surf);
+      box-shadow: var(--glass-in), var(--sh-sm);
+      color: var(--ink);
+      font-family: var(--font-d);
+      font-size: 14px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+      vertical-align: middle;
+    }
+    .v1-dato svg {
+      width: 13px;
+      height: 13px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2.2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      color: var(--ink-4);
+    }
+    .v1-abierto {
+      margin: 8px 12px 0;
+    }
+
+    /* ================== V2 · DOS FILAS DE AJUSTE ================== */
+    /* Las dos cosas se eligen igual y se ven igual: etiqueta a la
+       izquierda, valor a la derecha, el valor abre su lista. Es la
+       misma fila que ya usa Ajustes en toda la aplicación, así que no
+       entra ni una forma nueva al sistema. */
+    .v2-filas {
+      padding: 0 12px 12px;
+    }
+    .v2-fila {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      min-height: 46px;
+      border-top: 1px solid var(--line-2);
+    }
+    .v2-fila p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--ink-2);
+    }
+    .v2-valor {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 0 8px 0 11px;
+      border: 0;
+      border-radius: var(--r-chip);
+      background: var(--surf-2);
+      box-shadow: var(--hundido-sm);
+      color: var(--ink);
+      font-family: var(--font-d);
+      font-size: 13.5px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      cursor: pointer;
+    }
+    .v2-valor svg {
+      width: 15px;
+      height: 15px;
+      flex: none;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      color: var(--ink-4);
+    }
+
+    /* ============ V3 · LA LISTA LIMPIA, Y UNA HOJA APARTE ============ */
+    /* La tarjeta no se abre nunca: muestra el resumen y un botón. Todo
+       el ajuste vive en una hoja inferior, donde hay aire de verdad. */
+    .v3-pie {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 12px 12px;
+    }
+    .v3-hoja {
+      margin-top: 14px;
+      padding: 16px 15px 18px;
+      border-radius: var(--r-sheet);
+      background: var(--surf);
+      box-shadow: var(--glass-in), 0 -8px 26px var(--sh-lo);
+    }
+    .tema.oscuro .v3-hoja {
+      box-shadow: var(--glass-in), 0 -8px 28px rgba(0, 0, 0, 0.62);
+    }
+    .v3-hoja > h4 {
+      margin: 0 0 3px;
+      font-family: var(--font-d);
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .v3-hoja > p.sub {
+      margin: 0 0 14px;
+      font-size: 11px;
+      color: var(--ink-3);
+    }
+    .v3-bloque {
+      margin-bottom: 14px;
+    }
+    .v3-bloque > p {
+      margin: 0 0 7px;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .v3-avisos {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .v3-guardar {
+      width: 100%;
+      min-height: 46px;
+      border: 0;
+      border-radius: var(--r-btn);
+      background: var(--acc);
+      color: var(--on-acc);
+      box-shadow: var(--glass-in), 4px 4px 10px var(--acc-sh-lo),
+        -3px -3px 8px var(--acc-sh-hi);
+      font-family: var(--font-b);
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* ------------------------------ la nota ------------------------------ */
+    .nota {
+      max-width: 1180px;
+      margin: 18px auto 0;
+      padding: 13px 15px;
+      border-radius: var(--r-sm);
+      background: var(--surf-2);
+      box-shadow: var(--hundido-sm);
+      font-size: 12.5px;
+      color: var(--ink-2);
+      line-height: 1.7;
+    }
+    .nota b {
+      color: var(--ink);
+    }
+    .nota code {
+      font-family: ui-monospace, monospace;
+      font-size: 11.5px;
+    }
+    .medida {
+      margin: 8px 0 0;
+      font-size: 10.5px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--ink-4);
+    }
+  </style>
+<body><div class="intro"><h1>Configurar un vencimiento</h1><p>Al prender un vencimiento, el ítem se abre y aparecen las dos cosas que hay que decidir: <b>qué día del mes vence</b> y <b>cuántos días antes avisar</b>. Lo que hay hoy no te gustó, y es justo: se lee como un formulario metido adentro de una lista.</p><p>Abajo, cómo está hoy y <b>tres maneras distintas</b> —no tres variaciones de la misma—, cada una en la tarjeta de «Alquiler» como se vería de verdad. Todo dos veces, en <b>claro</b> y en <b>oscuro</b>.</p><p>Elegí una y la implemento. Si de una te gusta algo y de otra algo más, decime cuál de cada una: se pueden mezclar.</p></div><section class="tema"><p class="tema-rotulo">Tema claro</p><div class="tira"><div class="caso"><h3>Ahora</h3><p>Dos etiquetas en <b>mayúsculas chiquitas</b> con su control cada una, más el pie de estado: tres bloques apilados adentro de una tarjeta que es un ítem de lista. Se lee como un formulario metido donde no va, y las seis píldoras del aviso parecen seis botones de acción, no un valor elegido.</p><div class="cg"><div class="cfg-row"><div><b>Alquiler</b><span>Vence el 10 · aviso 3 días antes</span></div><button class="toggle" role="switch" aria-checked="true"></button></div><div class="ahora-detalle"><div class="ahora-fila"><p class="etq">Día de vencimiento</p><button class="combo"><span class="combo-txt">Día 10</span><svg class="combo-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><div><p class="etq">Avisame antes</p><div class="ahora-pildoras"><button class="chip" type="button">1 día</button><button class="chip" type="button">2 días</button><button class="chip solid" type="button">3 días</button><button class="chip" type="button">5 días</button><button class="chip" type="button">7 días</button><button class="chip" type="button">10 días</button></div></div><div class="venc-estado"><span class="pill aviso">Faltan 5 días</span><span class="venc-nota">Estimado $48.300 · lo del mes pasado</span></div></div></div></div><div class="caso"><h3>V1 · Una sola frase</h3><p><b>Se va el formulario.</b> El ajuste es la oración que describe el vencimiento —«vence el día <b>10</b> y avisame <b>3 días</b> antes»— y lo único tocable son los dos números. Ni una etiqueta en mayúsculas: la frase ya dice qué es cada cosa. Tocando un número se abre su lista debajo (acá está abierta la del día, para que se vea). <b>Es la más baja de las tres</b> y la que menos se parece a un formulario.</p><div class="cg"><div class="cfg-row"><div><b>Alquiler</b><span>Vence el 10 · aviso 3 días antes</span></div><button class="toggle" role="switch" aria-checked="true"></button></div><p class="v1-frase">Vence el día <button class="v1-dato">10<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button> y avisame <button class="v1-dato">3 días<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button> antes.</p><div class="v1-abierto"><div class="dias" role="group" aria-label="Día de vencimiento"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button><button type="button">9</button><button type="button" class="elegido">10</button><button type="button">11</button><button type="button">12</button><button type="button">13</button><button type="button">14</button><button type="button">15</button><button type="button">16</button><button type="button">17</button><button type="button">18</button><button type="button">19</button><button type="button">20</button><button type="button">21</button><button type="button">22</button><button type="button">23</button><button type="button">24</button><button type="button">25</button><button type="button">26</button><button type="button">27</button><button type="button">28</button><button type="button">29</button><button type="button">30</button><button type="button">31</button></div></div><div class="ahora-detalle solo-estado"><div class="venc-estado"><span class="pill aviso">Faltan 5 días</span><span class="venc-nota">Estimado $48.300 · lo del mes pasado</span></div></div></div></div><div class="caso"><h3>V2 · Dos filas de ajuste</h3><p>Las dos cosas se eligen <b>igual y se ven igual</b>: etiqueta a la izquierda, el valor a la derecha, y el valor abre su lista en la hoja compartida que ya existe. Es exactamente la fila que usa Ajustes en toda la aplicación, así que <b>no entra ni una forma nueva al sistema</b>, y las seis píldoras desaparecen — con ellas se va el problema de que no entren a lo ancho. <b>Lo que cuesta</b>: elegir el aviso pasa de un toque a dos.</p><div class="cg"><div class="cfg-row"><div><b>Alquiler</b><span>Vence el 10 · aviso 3 días antes</span></div><button class="toggle" role="switch" aria-checked="true"></button></div><div class="v2-filas"><div class="v2-fila"><p>Día de vencimiento</p><button class="v2-valor">Día 10<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><div class="v2-fila"><p>Avisame antes</p><button class="v2-valor">3 días<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div></div><div class="ahora-detalle sin-aire"><div class="venc-estado"><span class="pill aviso">Faltan 5 días</span><span class="venc-nota">Estimado $48.300 · lo del mes pasado</span></div></div></div></div><div class="caso"><h3>V3 · La lista limpia, y una hoja aparte</h3><p>La tarjeta <b>no se abre nunca</b>: muestra el nombre, el estado y un botón «Ajustar». Todo lo demás vive en una hoja inferior, con aire de verdad y las preguntas escritas como preguntas. La lista de vencimientos queda siendo una lista —nombres e interruptores— y no se estira al prender uno. <b>Es la que mejor escala</b> cuando tengas quince categorías con vencimiento. <b>Lo que cuesta</b>: para cambiar un día hay que abrir una hoja.</p><div class="cg"><div class="cfg-row"><div><b>Alquiler</b><span>Vence el 10 · aviso 3 días antes</span></div><button class="toggle" role="switch" aria-checked="true"></button></div><div class="v3-pie"><div class="venc-estado crece"><span class="pill aviso">Faltan 5 días</span><span class="venc-nota">Estimado $48.300 · lo del mes pasado</span></div><button class="chip fijo" type="button">Ajustar</button></div></div><div class="v3-hoja"><h4>Vencimiento de Alquiler</h4><p class="sub">Vence el 10 de cada mes · aviso 3 días antes</p><div class="v3-bloque"><p>¿Qué día del mes vence?</p><div class="dias" role="group" aria-label="Día de vencimiento"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button><button type="button">9</button><button type="button" class="elegido">10</button><button type="button">11</button><button type="button">12</button><button type="button">13</button><button type="button">14</button><button type="button">15</button><button type="button">16</button><button type="button">17</button><button type="button">18</button><button type="button">19</button><button type="button">20</button><button type="button">21</button><button type="button">22</button><button type="button">23</button><button type="button">24</button><button type="button">25</button><button type="button">26</button><button type="button">27</button><button type="button">28</button><button type="button">29</button><button type="button">30</button><button type="button">31</button></div></div><div class="v3-bloque"><p>¿Cuántos días antes te aviso?</p><div class="v3-avisos"><button class="chip" type="button">1 día</button><button class="chip" type="button">2 días</button><button class="chip solid" type="button">3 días</button><button class="chip" type="button">5 días</button><button class="chip" type="button">7 días</button><button class="chip" type="button">10 días</button></div></div><button class="v3-guardar">Listo</button></div></div></div><p class="nota"><b>Lo que es igual en las tres:</b> el día se elige de un toque sobre la rejilla de 31 —no una rueda del sistema—, la rejilla <b>nunca</b> está abierta en reposo, el área táctil mínima son 44&nbsp;px y el pie de estado («Faltan 5 días» + el estimado) no se mueve de donde está. <b>Lo que decide la elección:</b> la V1 es la más chica y la que menos parece un formulario; la V2 es la más consistente con el resto de la aplicación; la V3 es la única que deja la lista quieta. <b>Ninguna inventa un color</b>: todo sale de <code>web/src/styles/tokens.css</code>.</p></section><section class="tema oscuro"><p class="tema-rotulo">Tema oscuro</p><div class="tira"><div class="caso"><h3>Ahora</h3><p>Dos etiquetas en <b>mayúsculas chiquitas</b> con su control cada una, más el pie de estado: tres bloques apilados adentro de una tarjeta que es un ítem de lista. Se lee como un formulario metido donde no va, y las seis píldoras del aviso parecen seis botones de acción, no un valor elegido.</p><div class="cg"><div class="cfg-row"><div><b>Alquiler</b><span>Vence el 10 · aviso 3 días antes</span></div><button class="toggle" role="switch" aria-checked="true"></button></div><div class="ahora-detalle"><div class="ahora-fila"><p class="etq">Día de vencimiento</p><button class="combo"><span class="combo-txt">Día 10</span><svg class="combo-flecha" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><div><p class="etq">Avisame antes</p><div class="ahora-pildoras"><button class="chip" type="button">1 día</button><button class="chip" type="button">2 días</button><button class="chip solid" type="button">3 días</button><button class="chip" type="button">5 días</button><button class="chip" type="button">7 días</button><button class="chip" type="button">10 días</button></div></div><div class="venc-estado"><span class="pill aviso">Faltan 5 días</span><span class="venc-nota">Estimado $48.300 · lo del mes pasado</span></div></div></div></div><div class="caso"><h3>V1 · Una sola frase</h3><p><b>Se va el formulario.</b> El ajuste es la oración que describe el vencimiento —«vence el día <b>10</b> y avisame <b>3 días</b> antes»— y lo único tocable son los dos números. Ni una etiqueta en mayúsculas: la frase ya dice qué es cada cosa. Tocando un número se abre su lista debajo (acá está abierta la del día, para que se vea). <b>Es la más baja de las tres</b> y la que menos se parece a un formulario.</p><div class="cg"><div class="cfg-row"><div><b>Alquiler</b><span>Vence el 10 · aviso 3 días antes</span></div><button class="toggle" role="switch" aria-checked="true"></button></div><p class="v1-frase">Vence el día <button class="v1-dato">10<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button> y avisame <button class="v1-dato">3 días<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button> antes.</p><div class="v1-abierto"><div class="dias" role="group" aria-label="Día de vencimiento"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button><button type="button">9</button><button type="button" class="elegido">10</button><button type="button">11</button><button type="button">12</button><button type="button">13</button><button type="button">14</button><button type="button">15</button><button type="button">16</button><button type="button">17</button><button type="button">18</button><button type="button">19</button><button type="button">20</button><button type="button">21</button><button type="button">22</button><button type="button">23</button><button type="button">24</button><button type="button">25</button><button type="button">26</button><button type="button">27</button><button type="button">28</button><button type="button">29</button><button type="button">30</button><button type="button">31</button></div></div><div class="ahora-detalle solo-estado"><div class="venc-estado"><span class="pill aviso">Faltan 5 días</span><span class="venc-nota">Estimado $48.300 · lo del mes pasado</span></div></div></div></div><div class="caso"><h3>V2 · Dos filas de ajuste</h3><p>Las dos cosas se eligen <b>igual y se ven igual</b>: etiqueta a la izquierda, el valor a la derecha, y el valor abre su lista en la hoja compartida que ya existe. Es exactamente la fila que usa Ajustes en toda la aplicación, así que <b>no entra ni una forma nueva al sistema</b>, y las seis píldoras desaparecen — con ellas se va el problema de que no entren a lo ancho. <b>Lo que cuesta</b>: elegir el aviso pasa de un toque a dos.</p><div class="cg"><div class="cfg-row"><div><b>Alquiler</b><span>Vence el 10 · aviso 3 días antes</span></div><button class="toggle" role="switch" aria-checked="true"></button></div><div class="v2-filas"><div class="v2-fila"><p>Día de vencimiento</p><button class="v2-valor">Día 10<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div><div class="v2-fila"><p>Avisame antes</p><button class="v2-valor">3 días<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button></div></div><div class="ahora-detalle sin-aire"><div class="venc-estado"><span class="pill aviso">Faltan 5 días</span><span class="venc-nota">Estimado $48.300 · lo del mes pasado</span></div></div></div></div><div class="caso"><h3>V3 · La lista limpia, y una hoja aparte</h3><p>La tarjeta <b>no se abre nunca</b>: muestra el nombre, el estado y un botón «Ajustar». Todo lo demás vive en una hoja inferior, con aire de verdad y las preguntas escritas como preguntas. La lista de vencimientos queda siendo una lista —nombres e interruptores— y no se estira al prender uno. <b>Es la que mejor escala</b> cuando tengas quince categorías con vencimiento. <b>Lo que cuesta</b>: para cambiar un día hay que abrir una hoja.</p><div class="cg"><div class="cfg-row"><div><b>Alquiler</b><span>Vence el 10 · aviso 3 días antes</span></div><button class="toggle" role="switch" aria-checked="true"></button></div><div class="v3-pie"><div class="venc-estado crece"><span class="pill aviso">Faltan 5 días</span><span class="venc-nota">Estimado $48.300 · lo del mes pasado</span></div><button class="chip fijo" type="button">Ajustar</button></div></div><div class="v3-hoja"><h4>Vencimiento de Alquiler</h4><p class="sub">Vence el 10 de cada mes · aviso 3 días antes</p><div class="v3-bloque"><p>¿Qué día del mes vence?</p><div class="dias" role="group" aria-label="Día de vencimiento"><button type="button">1</button><button type="button">2</button><button type="button">3</button><button type="button">4</button><button type="button">5</button><button type="button">6</button><button type="button">7</button><button type="button">8</button><button type="button">9</button><button type="button" class="elegido">10</button><button type="button">11</button><button type="button">12</button><button type="button">13</button><button type="button">14</button><button type="button">15</button><button type="button">16</button><button type="button">17</button><button type="button">18</button><button type="button">19</button><button type="button">20</button><button type="button">21</button><button type="button">22</button><button type="button">23</button><button type="button">24</button><button type="button">25</button><button type="button">26</button><button type="button">27</button><button type="button">28</button><button type="button">29</button><button type="button">30</button><button type="button">31</button></div></div><div class="v3-bloque"><p>¿Cuántos días antes te aviso?</p><div class="v3-avisos"><button class="chip" type="button">1 día</button><button class="chip" type="button">2 días</button><button class="chip solid" type="button">3 días</button><button class="chip" type="button">5 días</button><button class="chip" type="button">7 días</button><button class="chip" type="button">10 días</button></div></div><button class="v3-guardar">Listo</button></div></div></div><p class="nota"><b>Lo que es igual en las tres:</b> el día se elige de un toque sobre la rejilla de 31 —no una rueda del sistema—, la rejilla <b>nunca</b> está abierta en reposo, el área táctil mínima son 44&nbsp;px y el pie de estado («Faltan 5 días» + el estimado) no se mueve de donde está. <b>Lo que decide la elección:</b> la V1 es la más chica y la que menos parece un formulario; la V2 es la más consistente con el resto de la aplicación; la V3 es la única que deja la lista quieta. <b>Ninguna inventa un color</b>: todo sale de <code>web/src/styles/tokens.css</code>.</p></section></body></html>
