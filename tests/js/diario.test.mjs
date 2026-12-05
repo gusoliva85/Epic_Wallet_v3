@@ -16,12 +16,7 @@
 import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import {
-  dibujar,
-  geometriaDeDias,
-  contenidoDeLectura,
-  conectarLectura,
-} from "../../web/src/js/charts/diario.js";
+import { geometriaDeDias, contenidoDeLectura, conectarLectura } from "../../web/src/js/charts/diario.js";
 
 // 350ms/10px, los mismos valores que RETARDO_MANTENER/UMBRAL_MOVIMIENTO
 // en charts/diario.js — no se exportan (son detalle de implementación),
@@ -59,60 +54,12 @@ describe("geometriaDeDias", () => {
     assert.equal(geo.indiceDesdeX(1e6), 4);
   });
 
-  test("el ancho ya NO depende del modo: el día 9 cae en el mismo lugar en los tres", () => {
-    /* Hasta F21-T05, "ambos" reservaba 70 px a la derecha para el eje
-       del ahorro y los tres modos dibujaban con anchos distintos. Ese
-       eje se fue, así que el dibujo mide lo mismo siempre: `PASO` por
-       día. Importa porque al cambiar de modo el gráfico se repinta, y
-       con anchos distintos las barras se corrían de lugar. */
-    const dias = 10;
-    const x = (modo) => geometriaDeDias(dias, modo).x(9);
-    assert.equal(x("ambos"), x("egresos"));
-    assert.equal(x("ambos"), x("ingresos"));
-  });
-
-  test("el ancho es 18 px por día: ni un píxel de margen que descontar", () => {
-    // `PL` en 0 es lo que hace que el eje fijo y el dibujo compartan la
-    // misma cuenta. Si volviera a haber margen izquierdo acá, el eje
-    // quedaría desalineado de la grilla.
-    const geo = geometriaDeDias(31, "ambos");
-    assert.equal(geo.PL, 0);
-    assert.equal(geo.ancho, 31 * 18);
-  });
-});
-
-describe("el eje fijo y el dibujo comparten la escala", () => {
-  /* El eje de valores salió del dibujo y es otro `<svg>` (F21-T05), así
-     que ahora hay dos piezas que pueden desalinearse. Lo que protege
-     esto es que la CIFRA DEL AHORRO de la columna fija quede a la misma
-     altura que el punto del último día: si se corren, el número está
-     señalando un nivel que no es el de la línea, y eso no se ve mirando
-     la pantalla — se ve mal recién cuando alguien lo cree. */
-  test("la cifra del ahorro queda a la altura del punto de hoy", () => {
-    const html = dibujar(daily({ dias: 10 }), "ambos");
-
-    const yCifra = Number(
-      /class="axis-v"[^>]*y="([\d.]+)"[^>]*fill="var\(--color-sav\)"/.exec(html)[1],
-    );
-    const yPunto = Number(/class="areafill punto-brillante"[^>]*cy="([\d.]+)"/.exec(html)[1]);
-
-    // La cifra lleva +3,2 de corrección de línea base, que es lo que
-    // centra el texto contra su `y` (lo hace `grilla()` igual).
-    assert.ok(Math.abs(yCifra - 3.2 - yPunto) < 0.2, `${yCifra} contra ${yPunto}`);
-  });
-
-  test("el ahorro ya no tiene eje propio: ni una cifra pegada al borde derecho", () => {
-    const html = dibujar(daily({ dias: 10 }), "ambos");
-    const dibujo = html.slice(html.indexOf('class="chart-plot"'));
-    // En el dibujo no queda NINGUN texto en color de ahorro: la única
-    // cifra del ahorro vive en la columna fija.
-    assert.equal(/<text[^>]*fill="var\(--color-sav\)"/.test(dibujo), false);
-  });
-
-  test("en 'egresos' no hay línea de ahorro, así que tampoco su cifra", () => {
-    const html = dibujar(daily({ dias: 10 }), "egresos");
-    assert.equal(/fill="var\(--color-sav\)"/.test(html), false);
-    assert.equal(html.includes("pulso-ahorro"), false);
+  test("el modo 'ambos' deja menos ancho dibujable que 'egresos' — reserva el eje de la línea", () => {
+    const conLinea = geometriaDeDias(10, "ambos");
+    const sinLinea = geometriaDeDias(10, "egresos");
+    // Con menos ancho dibujable, el mismo día 9 (el último) cae más a
+    // la izquierda en "ambos" que en "egresos".
+    assert.ok(conLinea.x(9) < sinLinea.x(9));
   });
 });
 
@@ -147,8 +94,7 @@ describe("contenidoDeLectura", () => {
 });
 
 describe("conectarLectura", () => {
-  /** @param {number} dias los mismos que se le pasan a `conectarLectura` */
-  function montarSvg(dias = 10) {
+  function montarSvg() {
     const dom = new JSDOM(`<!doctype html><html><body></body></html>`, { pretendToBeVisual: true });
     // jsdom no implementa getBBox ni mide layout de verdad: se la
     // reemplaza por una caja de ancho fijo (220, bien ancha a
@@ -166,18 +112,10 @@ describe("conectarLectura", () => {
     };
     dom.window.SVGElement.prototype.setPointerCapture = () => {};
     const svg = dom.window.document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    /* EL `viewBox` DE PRUEBA TIENE QUE SER EL DE VERDAD. Desde F21-T05
-       el dibujo mide `PASO` por día —18— y no un lienzo fijo de 760, así
-       que un `viewBox` inventado hace que `conectarLectura` convierta un
-       `clientX` a una X de otra escala y los días no coincidan con lo
-       que dice `geometriaDeDias`. Se arma con la misma función que usa
-       la aplicación, así que no se pueden desalinear. */
-    const geo = geometriaDeDias(dias, "ambos");
-    svg.setAttribute("viewBox", `0 0 ${geo.ancho} 250`);
+    svg.setAttribute("viewBox", "0 0 760 262");
     // getBoundingClientRect también da 0×0 en jsdom: se simula un
     // ancho real para poder convertir un clientX en una X del viewBox.
-    // 1:1 con el `viewBox`, que es como se ve en un teléfono.
-    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: geo.ancho, height: 250 });
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 760, height: 262 });
     dom.window.document.body.append(svg);
     return { dom, svg };
   }
@@ -187,7 +125,7 @@ describe("conectarLectura", () => {
   }
 
   test("no rompe con un día (mes recién empezado)", () => {
-    const { svg } = montarSvg(1);
+    const { svg } = montarSvg();
     assert.doesNotThrow(() => conectarLectura(svg, daily({ dias: 1 }), "ambos"));
   });
 
@@ -279,7 +217,7 @@ describe("conectarLectura", () => {
 
   test("la etiqueta queda centrada en el día tocado, no en un punto fijo del gráfico", (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
-    const { dom, svg } = montarSvg(28);
+    const { dom, svg } = montarSvg();
     conectarLectura(svg, daily({ dias: 28 }), "ambos");
     const geo = geometriaDeDias(28, "ambos");
     const fondo = svg.querySelector(".lectura-fondo");
@@ -301,7 +239,7 @@ describe("conectarLectura", () => {
 
   test("tocar el primer día no deja la etiqueta recortada por el borde izquierdo del viewBox", (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
-    const { dom, svg } = montarSvg(28);
+    const { dom, svg } = montarSvg();
     conectarLectura(svg, daily({ dias: 28 }), "ambos");
     const geo = geometriaDeDias(28, "ambos");
     const fondo = svg.querySelector(".lectura-fondo");
@@ -314,7 +252,7 @@ describe("conectarLectura", () => {
 
   test("tocar el último día no deja la etiqueta recortada por el borde derecho del viewBox (el bug reportado)", (t) => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
-    const { dom, svg } = montarSvg(28);
+    const { dom, svg } = montarSvg();
     conectarLectura(svg, daily({ dias: 28 }), "ambos");
     const geo = geometriaDeDias(28, "ambos");
     const fondo = svg.querySelector(".lectura-fondo");
