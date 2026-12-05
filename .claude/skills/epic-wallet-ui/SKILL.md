@@ -723,6 +723,8 @@ Nueve lugares usaban controles del sistema operativo. Ya no. Lo que entra en su 
 
 > **Un eje que se desplaza con el dibujo no es un eje.** Si un gráfico hace scroll de costado —el diario, los dos de Historial—, su eje de valores va en un **`<svg>` aparte**, al lado del contenedor que se desplaza, nunca adentro: `position: sticky` no existe dentro de un `svg`, así que es la única forma. Los dos comparten la escala y el alto, y no el ancho. Y si un gráfico se desplaza, **arranca mostrando el final** —lo último cargado—, no el principio. Las dos cosas salieron de F21-T05.
 >
+> **UN COMENTARIO HTML VA ANTES DE LA ETIQUETA, NUNCA ENTRE `<div` y sus atributos.** Se publicó así en F21-T05 y rompió el gráfico del inicio: el navegador leyó el comentario como atributos y escribió el resto —`class="chart-wrap...`— como **texto a la vista**. No hay error en ninguna parte, ni en consola ni en el build; se ve sólo mirando la pantalla, y lo encontró Gustavo. Al explicar una clase en el HTML, el comentario va **arriba del `<div>`**.
+>
 > **Y nunca se saltea una categoría del eje.** Si no entran todas, lo que falta es ancho: se agranda el paso y se desplaza más. Un día sin su número es una barra sin referencia, y eso ya se rechazó tres veces (F06-T02, F20-T22, F21-T05).
 
 SVG generado por JavaScript, `viewBox` para escalar, colores por **variable CSS** (`fill="var(--inc)"`) para heredar el tema sin redibujar. Ningún gráfico tiene sentido sin su pie de cifras.

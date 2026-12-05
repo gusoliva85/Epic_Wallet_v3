@@ -380,10 +380,16 @@
                 Ahorro acumulado
               </span>
             </div>
+            <!-- Sin `chart-wrap--scroll`: desde F21-T05 el que se
+                 desplaza es `.chart-plot`, que está adentro, al lado de la
+                 columna fija del eje.
+
+                 UN COMENTARIO VA ANTES DE LA ETIQUETA, NUNCA ADENTRO. Este
+                 estuvo entre el `<div` y su `class` y rompió el gráfico en
+                 producción: el navegador lee el comentario como atributos y
+                 escribe el resto —`class="chart-wrap...`— como texto en la
+                 pantalla. No da error en ninguna parte. -->
             <div
-              <!-- Sin `chart-wrap--scroll`: desde F21-T05 el que se
-                   desplaza es `.chart-plot`, que está adentro, al lado de
-                   la columna fija del eje. -->
               class="chart-wrap chart-wrap--dias"
               id="grafico-diario"
             ></div>
