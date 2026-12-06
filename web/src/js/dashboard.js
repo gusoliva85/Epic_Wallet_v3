@@ -59,6 +59,7 @@ import {
   dibujar as dibujarGraficoDiario,
   MODOS as MODOS_DIARIO,
   conectarLectura,
+  enfocarUltimo,
 } from "./charts/diario.js";
 
 const $ = (id) => document.getElementById(id);
@@ -172,12 +173,19 @@ function pintarGrafico() {
     return;
   }
 
-  caja.innerHTML = dibujarGraficoDiario(dashboard.daily, modoDiario);
+  // El ancho de la tarjeta entra en el dibujo (F21-T05): con pocos días
+  // lo llena y no se desplaza, con un mes entero manda el piso por día.
+  caja.innerHTML = dibujarGraficoDiario(dashboard.daily, modoDiario, caja.clientWidth);
   // La lectura táctil (F06-T09) se conecta de nuevo en cada pintada:
   // el `<svg>` de arriba es nuevo cada vez (cambió el modo, el mes, o
   // se reintentó), así que no hay un `<svg>` viejo del que desprender
   // oyentes.
-  conectarLectura(caja.querySelector("svg"), dashboard.daily, modoDiario);
+  // El `<svg>` del DIBUJO, no el del eje fijo: desde F21-T05 el gráfico
+  // son dos hermanos y `querySelector("svg")` devolvía el eje.
+  conectarLectura(caja.querySelector(".trazo-diario"), dashboard.daily, modoDiario);
+  // Mostrando los últimos días del mes, que es lo que se quiere ver al
+  // abrir el tablero (F21-T05).
+  enfocarUltimo(caja);
 }
 
 function conectarModoDiario() {

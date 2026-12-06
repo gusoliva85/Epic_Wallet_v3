@@ -61,8 +61,45 @@ import {
   idUnico,
 } from "./svg.js";
 
-const ANCHO = 760;
-const ALTO = 300;
+/* EL DIBUJO SE MIDE EN PIXELES PRIMERO, Y DE AHI SALE EL `viewBox` (F21-T05).
+
+   Hasta F21-T05 el `<svg>` tenía 760 unidades de ancho —el eje de
+   valores adentro— y se estiraba para llenar su caja, con la altura
+   siguiendo al ancho. Ahora el eje vive aparte y fijo, y para que sus
+   cifras caigan a la altura de las barras los dos tienen que tener la
+   MISMA altura en píxeles: la del dibujo pasó a ser fija.
+
+   Con la altura fija, el ancho no puede estirarse libre: si se
+   estirara, el dibujo se deformaría —las letras salen aplastadas o
+   estiradas, porque `preserveAspectRatio="none"` escala cada eje por
+   su lado—. Así que el ancho se decide primero, en píxeles:
+
+     el que más dé entre LO QUE MIDE LA TARJETA y 19,5 px POR DIA
+
+   y el `viewBox` sale de dividirlo por el mismo factor que la altura
+   (276 / 285). Las dos escalas quedan iguales siempre: nada se
+   deforma, el texto mide lo que dice su token y las cifras del eje
+   caen donde tienen que caer.
+
+   Las consecuencias, que son las que se pidieron: un mes de 31 días
+   mide 605 px y se recorre de costado con los días a 19,5 px —antes
+   24—; un mes recién empezado entra entero en la tarjeta y no se
+   desplaza; y el conjunto mide 276 px de alto contra los 355 de antes.
+
+   El ancho en UNIDADES de un mes completo da 624, que es exactamente
+   el ancho dibujable que tenía el gráfico de 760 con sus dos márgenes
+   (760 − 66 − 70). O sea: el ancho de cada franja de día, el de cada
+   barra, el grosor de la línea y los radios siguen valiendo lo mismo
+   que antes. Eso es a propósito: cambiar el sistema de unidades
+   invalida de un saque todas las constantes de adentro, y eso ya se
+   intentó una vez (ver el registro de F21-T05 en el roadmap). */
+const ALTO = 285; // unidades; `components.css` lo renderiza a 276 px
+const ALTO_PX = 276;
+const FACTOR = ALTO_PX / ALTO; // 0,968: el mismo para los dos ejes
+const PX_POR_DIA = 19.5;
+const ANCHO_MINIMO_PX = 240; // una tarjeta angosta no achica más que esto
+const ANCHO_EJE = 62; // unidades; se renderiza a 60 px
+const ANCHO_EJE_PX = 60;
 /* LOS MARGENES SON LO QUE EL EJE NECESITA Y NI UN PUNTO MAS (F20-T13).
    Eran 96 de cada lado, y a 560 px de ancho en pantalla eso son 71 px
    de aire a la izquierda antes de que empiece el dibujo: "el margen
@@ -75,9 +112,7 @@ const ALTO = 300;
    con el respiro contra las barras quedan 66. Si algún día las cifras
    pasan de los miles de millones y la etiqueta crece, esto hay que
    volver a medirlo: el texto se superpondría con la primera barra. */
-const PL = 66; // margen izquierdo: el eje de valores diarios
-const PR_CON_LINEA = 70; // margen derecho: el eje del ahorro acumulado
-const PR_SIN_LINEA = 24; // sin ese eje, alcanza con un respiro chico
+const PL = 0; // el eje de valores salió afuera: el dibujo arranca en 0
 const PT = 20;
 const PB = 34;
 
@@ -94,10 +129,13 @@ function lineaDeAhorro(serie, iw, ih) {
   const y = eje.yDe;
   const x = (i) => PL + (iw * (i + 0.5)) / n;
 
-  const trazo = serie.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`).join(" ");
+  const trazo = serie
+    .map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(v).toFixed(1)}`)
+    .join(" ");
   const base = (PT + ih).toFixed(1);
   const area = `${trazo} L${x(n - 1).toFixed(1)} ${base} L${x(0).toFixed(1)} ${base} Z`;
   const ultimo = serie[n - 1];
+  const yUltimo = y(ultimo);
 
   // Línea de cero punteada sólo si el ahorro llegó a ser negativo
   // (Técnico §14.1): con el piso en cero, dibujarla sería repetir el
@@ -107,19 +145,20 @@ function lineaDeAhorro(serie, iw, ih) {
       ? `<line x1="${PL}" y1="${y(0).toFixed(1)}" x2="${(PL + iw).toFixed(1)}" y2="${y(0).toFixed(1)}" stroke="var(--color-ink-4)" stroke-width="1" stroke-dasharray="3 4" opacity=".6"/>`
       : "";
 
-  let ejeDerecho = "";
-  for (let i = 0; i <= 4; i++) {
-    const v = eje.ymin + (eje.rango * i) / 4;
-    ejeDerecho += `<text class="axis-v" x="${(PL + iw + 9).toFixed(1)}" y="${(y(v) + 3.4).toFixed(1)}" fill="var(--color-sav)" opacity=".8">${fmtK(v)}</text>`;
-  }
-  // Sin rótulo "AHORRO" arriba del eje derecho: la leyenda de la
-  // tarjeta ya nombra la serie con su trazo al lado, y acá, con el
-  // dibujo entrando entero en la pantalla, la palabra no tiene dónde
-  // caer — salía cortada contra el borde (F20-T02).
+  // SIN EJE DERECHO (F21-T05). Tenía cinco cifras repetidas del ahorro
+  // pegadas al borde: con el eje de valores fijo a la izquierda y la
+  // cifra de hoy en el punto, no agregaba nada y era lo primero que
+  // Gustavo pidió sacar. Lo que lo reemplaza es la GUIA PUNTEADA al
+  // nivel de hoy, que cruza el dibujo entero y llega hasta el eje
+  // fijo, donde está su cifra: la referencia se lee de un lado y el
+  // valor del otro, sin repetirse cinco veces.
+  const guia =
+    `<line class="guia-hoy" x1="${PL}" y1="${yUltimo.toFixed(1)}" x2="${(PL + iw).toFixed(1)}" y2="${yUltimo.toFixed(1)}" ` +
+    `stroke="var(--color-sav)" stroke-width="1.2" stroke-dasharray="4 5" opacity=".55"/>`;
 
   const idArea = idUnico("da");
 
-  return (
+  const trazoSvg =
     "<defs>" +
     `<linearGradient id="${idArea}" x1="0" y1="0" x2="0" y2="1">` +
     `<stop offset="0" stop-color="var(--color-sav)" stop-opacity=".32"/>` +
@@ -127,15 +166,42 @@ function lineaDeAhorro(serie, iw, ih) {
     "</linearGradient>" +
     "</defs>" +
     lineaCero +
+    guia +
     `<path class="areafill" d="${area}" fill="url(#${idArea})"/>` +
     `<path class="lineseries" d="${trazo}" stroke="var(--color-sav)" stroke-width="2.7"/>` +
     // El punto y la etiqueta quedan en el último día de la serie: hoy,
     // cuando se mira el mes actual. Es lo que distingue el día de hoy
-    // en el gráfico (criterio de aceptación de la tarea).
-    `<circle class="areafill punto-brillante" cx="${x(n - 1).toFixed(1)}" cy="${y(ultimo).toFixed(1)}" r="4.6" fill="var(--color-sav)" stroke="var(--color-bg-1)" stroke-width="2"/>` +
-    `<text class="axis-v" x="${(x(n - 1) - 7).toFixed(1)}" y="${(y(ultimo) - 13).toFixed(1)}" text-anchor="end" font-weight="700" fill="var(--color-sav)">${fmtK(ultimo)}</text>` +
-    ejeDerecho
-  );
+    // en el gráfico (criterio de aceptación de la tarea). El pulso va
+    // DEBAJO del punto y es apenas un halo que se abre y se va: lo
+    // pidió así, "muy suave y muy leve y muy poquito, como para que se
+    // entienda que el punto está ahí".
+    `<circle class="punto-pulso" cx="${x(n - 1).toFixed(1)}" cy="${yUltimo.toFixed(1)}" r="4.6" fill="var(--color-sav)"/>` +
+    `<circle class="areafill punto-brillante" cx="${x(n - 1).toFixed(1)}" cy="${yUltimo.toFixed(1)}" r="4.6" fill="var(--color-sav)" stroke="var(--color-bg-1)" stroke-width="2"/>` +
+    `<text class="axis-v" x="${(x(n - 1) - 7).toFixed(1)}" y="${(yUltimo - 13).toFixed(1)}" text-anchor="end" font-weight="700" fill="var(--color-sav)">${fmtK(ultimo)}</text>`;
+
+  // La cifra del eje FIJO, a la altura de la guía: es la única del
+  // ahorro que no se desplaza, así que es la que queda a la vista
+  // mientras se recorre el mes.
+  //
+  // VA EN UNA PILDORA LLENA, Y NO SUELTA COMO LAS OTRAS. El eje fijo
+  // es el de los importes del día; ésta es del ahorro acumulado, que
+  // tiene su propia escala. Suelta, se leía como un escalón más de la
+  // misma escalera y la escalera quedaba sin sentido ("$100k, $246k,
+  // $75k, $50k"). Llena y del color de la línea se lee por lo que es:
+  // la marca de dónde está esa línea.
+  //
+  // El ancho se estima por la cantidad de caracteres: no hay forma de
+  // medir texto desde una función pura. `fmtK` da como mucho siete
+  // ("−$1,35M"), y el tope deja la píldora adentro de la columna.
+  const cifra = fmtK(ultimo);
+  const anchoPildora = Math.min(ANCHO_EJE - 4, cifra.length * 6.4 + 11);
+  const ejeSvg =
+    `<rect class="pildora-ahorro" x="${(ANCHO_EJE - 2 - anchoPildora).toFixed(1)}" y="${(yUltimo - 8.5).toFixed(1)}" ` +
+    `width="${anchoPildora.toFixed(1)}" height="17" rx="5" fill="var(--color-sav)"/>` +
+    `<text class="axis-v" x="${(ANCHO_EJE - 2 - anchoPildora / 2).toFixed(1)}" y="${(yUltimo + 3.4).toFixed(1)}" ` +
+    `text-anchor="middle" font-weight="700" fill="var(--color-on-accent)">${cifra}</text>`;
+
+  return { trazo: trazoSvg, eje: ejeSvg, yUltimo };
 }
 
 /** Barras de ingresos y/o egresos, según el modo — con un degradé
@@ -157,7 +223,10 @@ function barras(daily, iw, ih, modo) {
   const mostrarIngreso = modo === "ambos" || modo === "ingresos";
   const mostrarEgreso = modo === "ambos" || modo === "egresos";
   const maximo = escalaRedonda(
-    Math.max(...(mostrarIngreso ? ingresos : [0]), ...(mostrarEgreso ? egresos : [0])),
+    Math.max(
+      ...(mostrarIngreso ? ingresos : [0]),
+      ...(mostrarEgreso ? egresos : [0]),
+    ),
   );
   const slot = iw / n;
   // Más gruesas que antes a propósito (Gustavo, F06-T02): con muchos
@@ -168,7 +237,14 @@ function barras(daily, iw, ih, modo) {
   // se veían idénticas — justo la distinción que center dinámico
   // necesita para leerse.
   const anchoSola = Math.max(4, Math.min(26, slot * 0.8)); // un solo tipo ese día: toda la franja
-  const anchoPar = Math.max(4, Math.min(14, slot * 0.62)); // los dos ese día: una al lado de la otra
+  // EL PAR TIENE QUE ENTRAR EN LA FRANJA (F21-T05). El tope de 14 es
+  // para franjas anchas; con 31 días la franja mide 20 unidades y dos
+  // barras de 14 más su separación daban 28: la del día de al lado se
+  // tocaba con la de este ("del día 1 al día 2 la barra de color
+  // naranja se choca una con la otra", Gustavo, 2026-12-04). El
+  // segundo tope lo resuelve: lo que mide la franja, menos el aire
+  // entre las dos, repartido en dos.
+  const anchoPar = Math.max(3, Math.min(14, (slot - 3) / 2)); // los dos ese día: una al lado de la otra
 
   const idIngreso = idUnico("bi");
   const idEgreso = idUnico("be");
@@ -196,8 +272,20 @@ function barras(daily, iw, ih, modo) {
     const hayEgreso = mostrarEgreso && egresos[i] > 0;
 
     if (hayIngreso && hayEgreso) {
-      salida += barra(cx, ingresos[i], `url(#${idIngreso})`, anchoPar, -anchoPar / 2 - 1.5);
-      salida += barra(cx, egresos[i], `url(#${idEgreso})`, anchoPar, anchoPar / 2 + 1.5);
+      salida += barra(
+        cx,
+        ingresos[i],
+        `url(#${idIngreso})`,
+        anchoPar,
+        -anchoPar / 2 - 1.5,
+      );
+      salida += barra(
+        cx,
+        egresos[i],
+        `url(#${idEgreso})`,
+        anchoPar,
+        anchoPar / 2 + 1.5,
+      );
     } else if (hayIngreso) {
       salida += barra(cx, ingresos[i], `url(#${idIngreso})`, anchoSola, 0);
     } else if (hayEgreso) {
@@ -207,46 +295,102 @@ function barras(daily, iw, ih, modo) {
   return { svg: salida, maximo };
 }
 
-/** El ancho dibujable según el modo: con línea de ahorro ("ambos")
- * reserva su eje derecho, sin ella alcanza con un respiro chico.
- * Una sola función para que `dibujar()` y `geometriaDeDias()` —la
- * lectura táctil, F06-T09— nunca puedan desalinearse entre sí. */
-function anchoDibujable(modo) {
-  return ANCHO - PL - (modo === "ambos" ? PR_CON_LINEA : PR_SIN_LINEA);
+/** El ancho del dibujo, en píxeles y en unidades, para `n` días dentro
+ * de una tarjeta de `anchoCaja` píxeles. Una sola función para que
+ * `dibujar()` y `geometriaDeDias()` —la lectura táctil, F06-T09— no
+ * puedan desalinearse entre sí: las dos tienen que estar de acuerdo en
+ * dónde cae cada día.
+ *
+ * Desde F21-T05 el modo ya no entra en la cuenta: no hay eje adentro
+ * del dibujo ni de un lado ni del otro, así que las franjas miden lo
+ * mismo en los tres modos — antes el margen derecho cambiaba con el
+ * modo y los días se corrían al cambiarlo. */
+function anchoDibujable(n, anchoCaja) {
+  // Lo que queda de la tarjeta después del eje fijo: el eje no se
+  // desplaza, así que ese ancho no es del dibujo.
+  const libre = (anchoCaja || 0) - ANCHO_EJE_PX;
+  const px = Math.max(libre, ANCHO_MINIMO_PX, n * PX_POR_DIA);
+  return { px, unidades: px / FACTOR };
 }
 
 /**
- * El gráfico diario completo: barras más, sólo en "ambos", la línea
- * de ahorro con su eje; y el eje de días abajo.
+ * El gráfico diario completo: DOS `<svg>` hermanos.
+ *
+ * El primero es el eje de valores y es FIJO (`position: sticky` en
+ * `components.css`): se queda a la izquierda mientras el segundo —el
+ * dibujo— se desplaza por los días del mes. Hasta F21-T05 era uno
+ * solo, y al recorrer el mes el eje se iba de la pantalla: "si quiero
+ * desplazarme por el gráfico no pierdo las referencias" (Gustavo,
+ * 2026-12-03).
+ *
+ * Los dos comparten `ALTO`, `PT` e `ih`, y `components.css` les fija
+ * la misma altura en píxeles: por eso una cifra del eje cae exactamente
+ * a la altura de la barra que le corresponde. Si alguien le cambia la
+ * altura a uno de los dos, hay que cambiársela al otro.
  *
  * @param {object} daily el campo `daily` de `GET /api/dashboard`
  * @param {"ambos"|"egresos"|"ingresos"} modo
+ * @param {number} anchoCaja lo que mide por dentro el `.chart-wrap`, en
+ *   píxeles: con pocos días el dibujo lo llena y no se desplaza; con un
+ *   mes entero manda el piso de 19,5 px por día y se desplaza.
  */
-export function dibujar(daily, modo = "ambos") {
+export function dibujar(daily, modo = "ambos", anchoCaja = 0) {
   const mostrarLinea = modo === "ambos";
-  const iw = anchoDibujable(modo);
+  const n = daily.income.length;
+  const ancho = anchoDibujable(n, anchoCaja);
+  const iw = ancho.unidades;
   const ih = ALTO - PT - PB;
   const dias = daily.income.map((_, i) => String(i + 1));
 
   const cuerpo = barras(daily, iw, ih, modo);
-  const linea = mostrarLinea ? lineaDeAhorro(daily.saving_cumulative.map(toNum), iw, ih) : "";
+  const linea = mostrarLinea
+    ? lineaDeAhorro(daily.saving_cumulative.map(toNum), iw, ih)
+    : null;
 
-  return (
-    etiquetaSvg(ANCHO, ALTO) +
-    grilla({ x: PL, y: PT, ancho: iw, alto: ih, maximo: cuerpo.maximo }) +
+  // El eje fijo: sus cifras salen de la MISMA cuenta que las líneas de
+  // la grilla del dibujo (`grilla`, con una mitad cada uno), así que no
+  // pueden quedar a distinta altura.
+  const eje =
+    `<svg class="eje-diario" viewBox="0 0 ${ANCHO_EJE} ${ALTO}" preserveAspectRatio="none" ` +
+    `aria-hidden="true" style="--escala-grafico:${(1 / FACTOR).toFixed(4)}">` +
+    grilla({
+      x: ANCHO_EJE,
+      y: PT,
+      ancho: 0,
+      alto: ih,
+      maximo: cuerpo.maximo,
+      lineas: false,
+      ocultarCercaDe: linea?.yUltimo ?? null,
+    }) +
+    (linea?.eje ?? "") +
+    "</svg>";
+
+  // El `style` del ancho se mete en el mismo atributo que ya trae
+  // `etiquetaSvg` (la escala del texto): dos `style` en una etiqueta y
+  // el navegador se queda sólo con el primero.
+  const trazo =
+    etiquetaSvg(iw, ALTO)
+      .replace("<svg viewBox", '<svg class="trazo-diario" viewBox')
+      .replace(
+        'style="--escala',
+        `style="width:${ancho.px.toFixed(1)}px;--escala`,
+      ) +
+    grilla({
+      x: PL,
+      y: PT,
+      ancho: iw,
+      alto: ih,
+      maximo: cuerpo.maximo,
+      rotulos: false,
+    }) +
     cuerpo.svg +
-    linea +
+    (linea?.trazo ?? "") +
     // TODOS LOS DIAS, SIEMPRE (Gustavo, F06-T02 y de vuelta en
     // F20-T22: "quiero que aparezcan todos los días, no quiero que
-    // salte de 1 a 5 a 9").
-    //
-    // El salteado existía porque en F20-T02 el gráfico había perdido
-    // su scroll lateral y un mes entero daba 7 px por día: los
-    // números se pisaban. Con el scroll de vuelta (F20-T07) el que
-    // decide si los 31 caben es el PISO DE ANCHO del contenedor,
-    // `.chart-wrap--dias` en `components.css`, que se subió a 900 px
-    // justo para esto. Si alguien baja ese piso, los días vuelven a
-    // amontonarse acá — están atados.
+    // salte de 1 a 5 a 9"). Lo que decide si los 31 caben con su
+    // número es el ancho FIJO del dibujo (`components.css`): a 605 px
+    // cada día tiene 19,5. Están atados: si alguien baja ese ancho,
+    // los números se vuelven a pisar acá.
     ejeDeCategorias(dias, {
       x: PL,
       ancho: iw,
@@ -254,8 +398,23 @@ export function dibujar(daily, modo = "ambos") {
       centradoEnSlot: true,
       todas: true,
     }) +
-    "</svg>"
-  );
+    "</svg>";
+
+  return eje + trazo;
+}
+
+/**
+ * Deja el gráfico mostrando los ULTIMOS días del mes, que es lo que se
+ * quiere ver al abrir el tablero: "que siempre esté por defecto
+ * mostrando lo último que está cargado" (Gustavo, 2026-12-03). Se
+ * llama después de pintar, con el contenedor que se desplaza.
+ *
+ * @param {HTMLElement|null} caja el `.chart-wrap` del gráfico diario
+ */
+export function enfocarUltimo(caja) {
+  if (!caja) return;
+  const sobra = caja.scrollWidth - caja.clientWidth;
+  if (sobra > 0) caja.scrollLeft = sobra;
 }
 
 // ===================================================================
@@ -304,18 +463,21 @@ const UMBRAL_MOVIMIENTO = 10; // px de tolerancia antes de esos 350ms
  * y las dos comparten `anchoDibujable()` para no poder desalinearse.
  *
  * @param {number} n cantidad de días (`daily.income.length`)
- * @param {"ambos"|"egresos"|"ingresos"} modo
+ * @param {number} anchoUnidades el ancho del dibujo EN UNIDADES, que es
+ *   el del `viewBox` del `<svg>` que dibujó `dibujar()` — varía con los
+ *   días del mes y con lo que mida la tarjeta.
  */
-export function geometriaDeDias(n, modo = "ambos") {
-  const iw = anchoDibujable(modo);
+export function geometriaDeDias(n, anchoUnidades) {
+  const iw = anchoUnidades;
   const slot = iw / n;
   return {
     PL,
     PT,
     alto: ALTO - PT - PB,
-    ancho: ANCHO,
+    ancho: iw,
     x: (i) => PL + slot * i + slot / 2,
-    indiceDesdeX: (xSvg) => Math.min(n - 1, Math.max(0, Math.floor((xSvg - PL) / slot))),
+    indiceDesdeX: (xSvg) =>
+      Math.min(n - 1, Math.max(0, Math.floor((xSvg - PL) / slot))),
   };
 }
 
@@ -332,7 +494,8 @@ export function contenidoDeLectura(daily, modo, i) {
   const lineas = [`Día ${String(i + 1).padStart(2, "0")}`];
   if (modo !== "egresos") lineas.push(`Ingreso ${fmtK(daily.income[i])}`);
   if (modo !== "ingresos") lineas.push(`Egreso ${fmtK(daily.expense[i])}`);
-  if (modo === "ambos") lineas.push(`Ahorro acum. ${fmtK(daily.saving_cumulative[i])}`);
+  if (modo === "ambos")
+    lineas.push(`Ahorro acum. ${fmtK(daily.saving_cumulative[i])}`);
   return lineas;
 }
 
@@ -353,7 +516,15 @@ const PAD_ETIQUETA = 7;
 export function conectarLectura(svg, daily, modo = "ambos") {
   const n = daily.income.length;
   if (!svg || n === 0) return;
-  const geo = geometriaDeDias(n, modo);
+  // El ancho sale del `viewBox` del propio `<svg>` que ya se dibujó:
+  // así la lectura no necesita volver a medir la tarjeta ni puede
+  // quedar en desacuerdo con el dibujo. El atributo como respaldo,
+  // para un DOM que no arme `viewBox.baseVal` (jsdom, en las pruebas).
+  const anchoUnidades =
+    svg.viewBox?.baseVal?.width ||
+    Number(String(svg.getAttribute("viewBox") || "").split(/\s+/)[2]) ||
+    0;
+  const geo = geometriaDeDias(n, anchoUnidades);
   // El documento del propio `svg` y no el `document` global: así
   // funciona igual si alguna vez el gráfico vive en otro documento
   // (una prueba con su propio DOM, por ejemplo) y no depende de un
@@ -494,7 +665,10 @@ export function conectarLectura(svg, daily, modo = "ambos") {
       return;
     }
     if (temporizador != null && inicio) {
-      const distancia = Math.hypot(ev.clientX - inicio.x, ev.clientY - inicio.y);
+      const distancia = Math.hypot(
+        ev.clientX - inicio.x,
+        ev.clientY - inicio.y,
+      );
       if (distancia > UMBRAL_MOVIMIENTO) {
         // Se movió antes de cumplirse la espera: es un scroll, no un
         // toque sostenido. Nunca se llamó `preventDefault` ni

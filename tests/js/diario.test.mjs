@@ -34,32 +34,39 @@ function daily({ dias = 5 } = {}) {
   };
 }
 
+// El ancho del dibujo EN UNIDADES, que es lo que recibe
+// `geometriaDeDias` desde F21-T05: antes recibía el modo, que ya no
+// cambia el ancho —el eje de valores salió afuera del dibujo—.
+const ANCHO_UNIDADES = 624;
+
 describe("geometriaDeDias", () => {
   test("x(i) ubica el día i al medio de su franja, de izquierda a derecha", () => {
-    const geo = geometriaDeDias(4, "ambos");
+    const geo = geometriaDeDias(4, ANCHO_UNIDADES);
     const xs = [0, 1, 2, 3].map(geo.x);
     assert.ok(xs[0] < xs[1] && xs[1] < xs[2] && xs[2] < xs[3], "los días tienen que ir en orden");
   });
 
   test("indiceDesdeX es la inversa de x(i): tocar el centro de un día da ESE día", () => {
-    const geo = geometriaDeDias(10, "ambos");
+    const geo = geometriaDeDias(10, ANCHO_UNIDADES);
     for (let i = 0; i < 10; i++) {
       assert.equal(geo.indiceDesdeX(geo.x(i)), i, `falló para el día ${i}`);
     }
   });
 
   test("una X antes del primer día o después del último se clava en los extremos, no rompe", () => {
-    const geo = geometriaDeDias(5, "ambos");
+    const geo = geometriaDeDias(5, ANCHO_UNIDADES);
     assert.equal(geo.indiceDesdeX(-1000), 0);
     assert.equal(geo.indiceDesdeX(1e6), 4);
   });
 
-  test("el modo 'ambos' deja menos ancho dibujable que 'egresos' — reserva el eje de la línea", () => {
-    const conLinea = geometriaDeDias(10, "ambos");
-    const sinLinea = geometriaDeDias(10, "egresos");
-    // Con menos ancho dibujable, el mismo día 9 (el último) cae más a
-    // la izquierda en "ambos" que en "egresos".
-    assert.ok(conLinea.x(9) < sinLinea.x(9));
+  test("un dibujo más ancho reparte los mismos días más separados", () => {
+    const angosto = geometriaDeDias(10, 300);
+    const ancho = geometriaDeDias(10, ANCHO_UNIDADES);
+    // Es lo que hace que un mes recién empezado entre en la tarjeta y
+    // uno completo se desplace: el ancho manda, los días se reparten.
+    assert.ok(ancho.x(9) > angosto.x(9));
+    assert.equal(ancho.indiceDesdeX(ancho.x(9)), 9);
+    assert.equal(angosto.indiceDesdeX(angosto.x(9)), 9);
   });
 });
 
@@ -112,10 +119,10 @@ describe("conectarLectura", () => {
     };
     dom.window.SVGElement.prototype.setPointerCapture = () => {};
     const svg = dom.window.document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.setAttribute("viewBox", "0 0 760 262");
+    svg.setAttribute("viewBox", `0 0 ${ANCHO_UNIDADES} 285`);
     // getBoundingClientRect también da 0×0 en jsdom: se simula un
     // ancho real para poder convertir un clientX en una X del viewBox.
-    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: 760, height: 262 });
+    svg.getBoundingClientRect = () => ({ left: 0, top: 0, width: ANCHO_UNIDADES, height: 285 });
     dom.window.document.body.append(svg);
     return { dom, svg };
   }
@@ -134,7 +141,7 @@ describe("conectarLectura", () => {
     const { dom, svg } = montarSvg();
     conectarLectura(svg, daily({ dias: 10 }), "ambos");
     const grupo = svg.querySelector(".lectura");
-    const geo = geometriaDeDias(10, "ambos");
+    const geo = geometriaDeDias(10, ANCHO_UNIDADES);
     const xUltimo = geo.x(9);
 
     svg.dispatchEvent(puntero(dom, "pointerdown", { clientX: xUltimo }));
@@ -198,7 +205,7 @@ describe("conectarLectura", () => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const { dom, svg } = montarSvg();
     conectarLectura(svg, daily({ dias: 10 }), "ambos");
-    const geo = geometriaDeDias(10, "ambos");
+    const geo = geometriaDeDias(10, ANCHO_UNIDADES);
 
     svg.dispatchEvent(puntero(dom, "pointerdown", { clientX: geo.x(0), clientY: 0 }));
     t.mock.timers.tick(RETARDO_MANTENER);
@@ -219,7 +226,7 @@ describe("conectarLectura", () => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const { dom, svg } = montarSvg();
     conectarLectura(svg, daily({ dias: 28 }), "ambos");
-    const geo = geometriaDeDias(28, "ambos");
+    const geo = geometriaDeDias(28, ANCHO_UNIDADES);
     const fondo = svg.querySelector(".lectura-fondo");
 
     svg.dispatchEvent(puntero(dom, "pointerdown", { clientX: geo.x(14), clientY: 0 }));
@@ -241,7 +248,7 @@ describe("conectarLectura", () => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const { dom, svg } = montarSvg();
     conectarLectura(svg, daily({ dias: 28 }), "ambos");
-    const geo = geometriaDeDias(28, "ambos");
+    const geo = geometriaDeDias(28, ANCHO_UNIDADES);
     const fondo = svg.querySelector(".lectura-fondo");
 
     svg.dispatchEvent(puntero(dom, "pointerdown", { clientX: geo.x(0), clientY: 0 }));
@@ -254,7 +261,7 @@ describe("conectarLectura", () => {
     t.mock.timers.enable({ apis: ["setTimeout"] });
     const { dom, svg } = montarSvg();
     conectarLectura(svg, daily({ dias: 28 }), "ambos");
-    const geo = geometriaDeDias(28, "ambos");
+    const geo = geometriaDeDias(28, ANCHO_UNIDADES);
     const fondo = svg.querySelector(".lectura-fondo");
 
     svg.dispatchEvent(puntero(dom, "pointerdown", { clientX: geo.x(27), clientY: 0 }));

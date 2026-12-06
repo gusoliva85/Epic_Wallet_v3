@@ -3194,30 +3194,70 @@ select.inp {
   }
 }
 
-/* ---- el diario tiene su propio piso, y es más alto (F20-T22) ----
-   Los seis meses son 6 columnas; el diario son 31. Con el piso de 560
-   compartido, cada día quedaba en 15 px: las barras se tocaban entre
-   sí y el eje tenía que saltear días para que los números no se
-   pisaran ("están todos los días muy encimados, uno al lado del otro",
-   Gustavo, 2026-11-29). A 900 px cada día tiene unos 24 y entran los
-   31 con su número.
+/* ---- el diario: dos piezas, una fija y una que se desplaza (F21-T05) ----
+   Referencia: `charts/diario.js`, que dibuja los dos `<svg>`.
 
-   EL PISO NO CAMBIA EL TAMAÑO DEL TEXTO. Esto contradice lo que decía
-   el comentario de arriba, y el que estaba desactualizado es ése:
-   desde que `ajustarEscala()` (F20-T13) mide el dibujo ya renderizado
-   y escribe `--escala-grafico` con `viewBox / ancho real`, el tamaño
-   en pantalla es el del token y nada más — el valor del atributo
-   `style` quedó como estimación para el primer cuadro. Lo que el piso
-   decide es cuánto se desplaza de costado, no de qué tamaño se ve la
-   letra.
+   El eje de valores se quedaba atrás al recorrer el mes y se perdía la
+   referencia. Ahora es un `<svg>` aparte, pegado con `sticky` al canto
+   izquierdo del contenedor que se desplaza, y el dibujo pasa por
+   detrás.
 
-   Las TRES clases en el selector: con dos empataba en especificidad
-   con el `min-width: 0` de la media query de 720 y el orden del
-   archivo decidía. Y acá no se libera en ningún ancho: el piso es un
-   piso, así que en una tarjeta más ancha que 900 el dibujo crece solo
-   y no se desplaza. */
-.chart-wrap.chart-wrap--scroll.chart-wrap--dias svg {
-  min-width: 900px;
+   LAS DOS MEDIDAS SON FIJAS Y TIENEN QUE SER LAS MISMAS DE ALTO. El
+   dibujo no se estira: 605 × 276 px en cualquier pantalla. Si se
+   estirara, su escala vertical cambiaría con el ancho y las cifras del
+   eje dejarían de caer a la altura de las barras — que es todo el
+   sentido de haberlo separado. 276 px de alto son 79 menos que los 355
+   de antes; el ancho lo decide `charts/diario.js` según los días del
+   mes, siempre con el mismo factor que la altura. */
+.chart-wrap--diario .eje-diario {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: 0 0 60px;
+  width: 60px;
+  height: 276px;
+  /* OPACO, Y HACE FALTA: el dibujo se desplaza por DEBAJO de esta
+     pieza, así que sin fondo propio las barras se verían cruzando las
+     cifras. Es el mismo color del bloque, así que no se ve como una
+     capa encima: se ve como el borde del bloque. */
+  background: var(--glass-shell-bg);
+}
+
+/* EL ANCHO LO PONE EL JAVASCRIPT, EN LINEA, y depende de cuántos días
+   tenga el mes y de cuánto mida la tarjeta (`charts/diario.js`): un mes
+   entero se desplaza, uno recién empezado entra. Acá sólo la altura,
+   que es fija y tiene que ser la misma que la del eje de la izquierda.
+   Los 276 px están atados a `ALTO_PX` de `charts/diario.js`: tocar uno
+   sin el otro deforma el dibujo. */
+.chart-wrap--diario .trazo-diario {
+  flex: 0 0 auto;
+  min-width: 0;
+  height: 276px;
+}
+
+/* El pulso del punto de hoy: un halo que se abre y se va. Apenas se
+   nota, y es a propósito —"muy suave y muy leve y muy poquito, como
+   para que se entienda que el punto está ahí" (Gustavo, 2026-12-04)—.
+   Va debajo del punto, que lo tapa casi entero en su tamaño chico.
+   `transform` y no `r`: el escalado por transformación está en todos
+   los navegadores desde siempre, animar `r` no. */
+.punto-pulso {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulsoPunto 2.8s var(--ease) infinite;
+  opacity: 0.3;
+}
+
+@keyframes pulsoPunto {
+  0% {
+    transform: scale(1);
+    opacity: 0.3;
+  }
+  70%,
+  100% {
+    transform: scale(1.9);
+    opacity: 0;
+  }
 }
 
 .chart-wrap svg {

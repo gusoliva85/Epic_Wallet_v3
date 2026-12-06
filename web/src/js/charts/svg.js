@@ -268,18 +268,44 @@ export function etiquetaSvg(ancho, alto) {
  * que usar el mismo rango, o la línea del cero de una no cae donde
  * las barras de la otra lo tienen.
  *
+ * `lineas` y `rotulos` permiten pedir una mitad sola: el gráfico diario
+ * dibuja las LINEAS dentro del `<svg>` que se desplaza y los ROTULOS en
+ * otro `<svg>` fijo a la izquierda, y las dos llamadas comparten esta
+ * cuenta para no poder desalinearse (F21-T05).
+ *
  * @param {{x:number, y:number, ancho:number, alto:number, maximo:number,
- *          minimo?:number, formatear?:(n:number)=>string, pasos?:number}} datos
+ *          minimo?:number, formatear?:(n:number)=>string, pasos?:number,
+ *          lineas?:boolean, rotulos?:boolean, ocultarCercaDe?:number|null}} datos
  */
-export function grilla({ x, y, ancho, alto, maximo, minimo = 0, formatear = fmtK, pasos = 4 }) {
+export function grilla({
+  x,
+  y,
+  ancho,
+  alto,
+  maximo,
+  minimo = 0,
+  formatear = fmtK,
+  pasos = 4,
+  lineas = true,
+  rotulos = true,
+  ocultarCercaDe = null,
+}) {
   const rango = maximo - minimo || 1;
   let salida = "";
   for (let i = 0; i <= pasos; i++) {
     const valor = minimo + (rango * i) / pasos;
     const posY = y + alto - (alto * (valor - minimo)) / rango;
-    salida +=
-      `<line class="gridline" x1="${x}" y1="${posY.toFixed(1)}" x2="${(x + ancho).toFixed(1)}" y2="${posY.toFixed(1)}"/>` +
-      `<text class="axis-v" x="${(x - 7).toFixed(1)}" y="${(posY + 3.2).toFixed(1)}" text-anchor="end">${esc(formatear(valor))}</text>`;
+    if (lineas) {
+      salida += `<line class="gridline" x1="${x}" y1="${posY.toFixed(1)}" x2="${(x + ancho).toFixed(1)}" y2="${posY.toFixed(1)}"/>`;
+    }
+    // `ocultarCercaDe` es para el eje fijo del gráfico diario: ahí, a la
+    // altura del ahorro de hoy, va su propia cifra. Dos textos a menos de
+    // 17 unidades se montan uno sobre otro, y el que tiene que ganar es
+    // el del ahorro — es el dato, no la referencia.
+    const choca = ocultarCercaDe != null && Math.abs(posY - ocultarCercaDe) < 17;
+    if (rotulos && !choca) {
+      salida += `<text class="axis-v" x="${(x - 7).toFixed(1)}" y="${(posY + 3.2).toFixed(1)}" text-anchor="end">${esc(formatear(valor))}</text>`;
+    }
   }
   return salida;
 }
