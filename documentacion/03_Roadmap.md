@@ -825,11 +825,14 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
 
 **La sesión de administrador es la única del proyecto que ve todas las cuentas.** Es la contracara de la regla que no se negocia. Vive en una función sola, explícita, que ningún otro módulo puede importar.
 
-- [ ] **F22-T01 · La columna, la cola y el portón**
+- [~] **F22-T01 · La columna, la cola y el portón**
   **Tipo:** Backend · base
   **Hacer:** una migración con (1) `profiles.is_admin boolean not null default false`, en `true` sólo en la fila de Gustavo; (2) la tabla `password_requests` (`user_id`, `created_at`, `state`, `attended_at`), con RLS como cualquier tabla de datos de usuario. Y la dependencia `AdminActual`: valida el token, lee el perfil y **contesta 404 —no 403— si no es admin**, para que la ruta no se delate.
   **Cómo se verifica:** con tu token, `/api/admin/ping` responde; con el token de otra cuenta, 404. Un test lo cubre.
   **Respaldo:** **sí** — toca la base. Antes del primer cambio.
+  **Hecho el 2026-12-06.** Migración `d9e5f1a2b3c4`, aplicada con respaldo previo (`respaldos/tarea/antes_de_F22-T01.dump`) y probada en los dos sentidos contra la base de pruebas. Suma `api/app/core/admin.py` (la dependencia), `api/app/routers/admin.py` (`/api/admin/ping`), `api/app/models/password_request.py` y el comando `python -m app.cli admin <correo> [--quitar]`.
+  **En la billetera no cambió nada:** ninguna pantalla, ningún endpoint existente, ninguna fila. La batería entera —588 pruebas— pasa.
+  **De paso quedó arreglado que `tests/api/` no corría en esta máquina:** faltaban `POSTGRES_PASSWORD` y `TEST_DATABASE_URL` en el `.env` de trabajo, así que las 300 y pico de pruebas de API se salteaban solas sin decir nada. Ahora corren contra una Postgres local en Docker.
 
 - [ ] **F22-T02 · Los números, sin los datos**
   **Tipo:** Backend
