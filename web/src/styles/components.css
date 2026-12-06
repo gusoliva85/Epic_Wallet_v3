@@ -5364,3 +5364,238 @@ select.inp {
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
+
+/* ============================================================
+   EL RECORRIDO DE AYUDA · F21-T06
+   Referencia: mockup 18, versión 3 (pantalla completa), con el
+   naranja en la dosis B.
+
+   PANTALLA COMPLETA Y NO UNA HOJA. Es la decisión de fondo: una
+   explicación de la pantalla no puede competir con la pantalla. Con un
+   modal centrado, en 390 px, el plano quedaba de 90 px y no se
+   entendía qué señalaba; con la hoja de siempre, la mitad de arriba
+   seguía mostrando el tablero del que se está hablando.
+
+   DÓNDE VA EL NARANJA. Tres lugares medidos, no decoración: la barra
+   de progreso, el anillo que señala la pieza del plano, y el botón.
+   Es la tercera excepción escrita a la regla de que el naranja es sólo
+   la señal —las otras dos son el botón flotante y el de ingreso—, y el
+   motivo es el mismo: acá el naranja ES la señal, apunta a la pieza de
+   la que habla la diapositiva.
+
+   El movimiento: cada pieza entra escalonada 60 ms después de la
+   anterior y el anillo late tres veces y se queda. `prefers-reduced-
+   motion` lo anula todo, como en el resto del sistema.
+   ============================================================ */
+
+.guia {
+  position: fixed;
+  inset: 0;
+  /* Encima de todo: de las dos barras (30 y 40), del botón de alta y
+     de las hojas (50). Por debajo de nada, porque mientras está
+     abierta es lo único que se toca. */
+  z-index: 85;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  /* El respiro de abajo incluye el de la pantalla del teléfono: sin
+     esto, en un iPhone el botón queda debajo de la barra del sistema. */
+  padding: calc(18px + env(safe-area-inset-top)) 18px
+    calc(20px + env(safe-area-inset-bottom));
+  background: var(--ambiente);
+
+  /* Los dos colores que usan los planos. Van acá y no en `tokens.css`
+     porque sólo existen dentro del recorrido: son un ROL ("la pieza de
+     la que hablo", "lo que hay dibujado encima de ella"), no un color
+     del sistema. */
+  --realce: var(--color-accent);
+  --sobre-realce: var(--color-on-accent);
+}
+
+/* Cerrada no existe: `display:none` y no `visibility`, para que el
+   plano de seis diapositivas no cueste nada mientras no se ve. */
+.guia:not(.abierta) {
+  display: none;
+}
+
+/* La barra de progreso. Pista hundida —es la gramática: una pista es
+   un surco— y relleno naranja. */
+.guia-barra {
+  flex: 0 0 auto;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--surf-2);
+  box-shadow: var(--hundido-sm);
+  overflow: hidden;
+}
+
+.guia-barra em {
+  display: block;
+  width: 16.7%;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--btn-naranja);
+  transition: width 0.42s var(--ease);
+}
+
+.guia-cuerpo {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  min-height: 0;
+}
+
+.guia-paso {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--color-ink-4);
+}
+
+.guia-titulo {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--color-ink);
+}
+
+/* El plano va en un surco: es lo único de la pantalla que no se toca,
+   y hundido lo dice sin necesidad de un borde. */
+.guia-plano {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surf-2);
+  box-shadow: var(--hundido-sm);
+}
+
+/* El plano llena el surco: la altura manda y el ancho sale del
+   viewBox (150 × 260). Con un ancho fijo de 150 px —lo que valía en el
+   mockup, donde el hueco era mucho más bajo— en un teléfono quedaba
+   una estampilla en medio de medio metro de surco. */
+.guia-plano .plano {
+  display: block;
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+.guia-texto {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-ink-2);
+}
+
+.guia-pie {
+  flex: 0 0 auto;
+}
+
+/* El botón: el mismo naranja y las mismas dos sombras de la señal que
+   el de ingreso. */
+.guia .btn--principal {
+  background: var(--btn-naranja);
+  color: var(--on-btn-naranja);
+  box-shadow:
+    var(--card-maciza-in),
+    4px 4px 10px var(--sig-sh-lo),
+    -3px -3px 8px var(--sig-sh-hi);
+}
+
+.guia .btn--principal:hover:not(:disabled) {
+  box-shadow:
+    var(--card-maciza-in),
+    var(--sh-md),
+    0 0 0 3px var(--ring-naranja);
+}
+
+.guia .btn--principal:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow:
+    inset 4px 4px 9px var(--sig-sh-lo),
+    inset -3px -3px 7px var(--sig-sh-hi);
+}
+
+/* El anillo que señala la pieza del plano. `transform-box: fill-box`
+   es imprescindible: sin él, el origen de la escala es el del SVG
+   entero y el anillo se va de la pantalla al latir. */
+.guia .anillo {
+  transform-box: fill-box;
+  transform-origin: center;
+  /* `both`: late tres veces y se QUEDA en el último fotograma. Sin
+     eso vuelve de golpe a opacidad 1 cuando termina. */
+  animation: anilloLate 2.2s var(--ease) 3 both;
+}
+
+@keyframes anilloLate {
+  0% {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  22%,
+  70% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.35;
+    transform: scale(1);
+  }
+}
+
+/* Cada pieza entra desde abajo, una después de la otra. Es lo que pidió
+   Gustavo el 2026-12-06: "dale un toquecito más de vida con algo". */
+@keyframes guiaEntra {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.guia-paso,
+.guia-titulo,
+.guia-plano,
+.guia-texto {
+  animation: guiaEntra 0.42s var(--ease) both;
+}
+
+.guia-paso {
+  animation-delay: 0.02s;
+}
+.guia-titulo {
+  animation-delay: 0.07s;
+}
+.guia-plano {
+  animation-delay: 0.13s;
+}
+.guia-texto {
+  animation-delay: 0.19s;
+}
+
+/* Desde 640 px la columna deja de crecer: un plano de teléfono
+   estirado a 900 px de ancho se ve como un error. */
+@media (min-width: 640px) {
+  .guia {
+    align-items: center;
+  }
+
+  .guia > * {
+    width: 100%;
+    max-width: 440px;
+  }
+}

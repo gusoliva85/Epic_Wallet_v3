@@ -763,7 +763,7 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **De paso, queda pendiente:** los dos gráficos de Historial arrastran de costado con seis y doce columnas y un piso de 560 px, y su eje se va de la pantalla igual que se iba el del diario. Seis columnas entran en un teléfono: bajar ese piso y mirarlo.
   **Respaldo:** no toca la base ni los datos — frontend.
 
-- [ ] **F21-T06 · La primera vez, y el «?» de cada pantalla**
+- [~] **F21-T06 · La primera vez, y el «?» de cada pantalla**
   **Tipo:** Frontend · **Ref:** `06_Mejoras_de_Experiencia.md` §4 R5, R6 · `epic-wallet-ux` §3, §10
   **T06 Y T07 SON LA MISMA PIEZA, y se juntan acá** (Gustavo, 2026-12-06: «la tarea 6 y la tarea 7 las veo más o menos similares… utilizás el mismo modelo, podés reutilizar lo del mensaje de bienvenida»). **Un solo recorrido de diapositivas**, usado de dos maneras:
   - **la primera vez**, se abre solo y recorre las seis pantallas de punta a punta;
@@ -776,7 +776,9 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **El botón naranja es la TERCERA excepción escrita** a «la señal es el egreso, la alerta, el vencimiento y borrar»: la primera es el botón flotante de alta, la segunda el del acceso (F20-T18), y el criterio de aquélla vale igual acá — una pantalla que no tiene ningún otro color, donde el azabache del botón repite el de los títulos. Mismos tokens (`--btn-naranja`, `--on-btn-naranja`, `--ring-naranja`) y mismas sombras de señal.
   **El movimiento:** cada diapositiva entra escalonada —paso, título, plano, texto, botón, 60 ms entre cada uno— y la barra de progreso avanza animada. `prefers-reduced-motion` lo apaga todo.
   **Segunda vuelta del mockup** (`18_Mockup_Recorrido_De_Ayuda.html`): la V3 tres veces, con el naranja en **tres dosis** — **A** sólo la barra y el botón; **B** más un anillo naranja que señala la pieza de la que habla el slide; **C** la pieza del plano pintada de naranja y el número del paso también.
-  **NADA SE IMPLEMENTA HASTA QUE ELIJA** (pedido textual: «me gustaría que veamos los modales, sí o sí, porque se puede hacer de muchas maneras diferentes»). Mockup `18_Mockup_Recorrido_De_Ayuda.html`, **con los seis slides de verdad y andando**, en los dos temas.
+  **ELIGIO LA DOSIS B** el 2026-12-06 («me gusta el B, está muy bueno. Quiero que ese sea el mensaje de inicio»): barra de progreso y botón naranjas, más el anillo naranja que señala la pieza de la que habla el slide. El número del paso queda en tinta, no en naranja.
+  **Hecho el 2026-12-06:** `web/src/js/guia.js` (las seis diapositivas y el recorrido), `web/src/js/guia-planos.js` (los seis planos), el bloque `.guia*` de `components.css`, el overlay y el botón «?» de `index.html`. El recorrido reusa `crearHoja`, así que trae foco atrapado, fondo inerte y Escape sin escribir nada nuevo. La constancia de «ya lo vio» va en `localStorage` **con el id de la cuenta adentro**: dos personas en el mismo teléfono tienen cada una su recorrido.
+  **Falta de esta tarea:** los estados vacíos.
   **Y los estados vacíos**, que venían de T06 y se quedan acá: donde se puede hacer algo, el vacío trae su acción adentro. «Sin gastos este mes» describe; «Cargá tu primer gasto» enseña.
   **Cómo se verifica:** crear una cuenta de prueba y **no hacer nada más**: el recorrido se abre solo y se entiende sin explicación. Terminarlo: no vuelve. Tocar el «?» de Movimientos: abre el slide de Movimientos. En la cuenta de Gustavo, que ya tiene todo, no se abre solo nunca. **La cuenta de prueba se borra en la misma tarea.**
   **Respaldo:** no toca la base ni los datos — frontend. *(Guarda en `localStorage` que el recorrido ya se vio.)*

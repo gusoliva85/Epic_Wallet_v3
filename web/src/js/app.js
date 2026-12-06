@@ -8,5 +8,11 @@
    hace falta dar la orden de arranque. */
 
 import { arrancar } from "./router.js";
+import { conectar as conectarGuia } from "./guia.js";
 
 arrancar();
+
+/* El recorrido de ayuda (F21-T06), DESPUES de arrancar: lo primero que
+   hace es preguntarle al enrutador en que seccion estamos, para saber
+   que diapositiva abre el «?». */
+conectarGuia();
