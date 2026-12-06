@@ -846,10 +846,13 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **Cómo se verifica:** pedir con un correo que no existe contesta igual que con uno que sí. El enlace generado sirve una vez, caduca a los 30 minutos y tira las sesiones abiertas de esa cuenta.
   **Respaldo:** **sí**.
 
-- [ ] **F22-T04 · Cómo se ve: mockup antes de construir**
+- [~] **F22-T04 · Cómo se ve: mockup antes de construir**
   **Tipo:** Diseño
   **Hacer:** el mockup de las tres pantallas —entrar, la lista, el detalle de una cuenta— **en los dos temas y en los dos tamaños**: teléfono igual que la billetera, y escritorio de verdad, que no es la pantalla del teléfono estirada. Tres versiones, como siempre.
   **NADA SE CONSTRUYE HASTA QUE ELIJA.**
+  **Hecho el 2026-12-06:** `documentacion/mockups/19_Mockup_Administrador.html`, interactivo, con el **CSS compilado de la billetera**: las mismas tarjetas, las mismas filas, los mismos tokens. Selectores de versión, tema y tamaño; las tres pantallas a la vez.
+  **Las tres versiones no cambian el estilo, cambian el ORDEN y el PESO:** V1 «La billetera» (las mismas piezas que Inicio), V2 «Tablero» (seis indicadores, gráfico de altas, lista densa), V3 «Bandeja» (lo que hay que hacer arriba y grande, las cuentas abajo como consulta).
+  **Los datos del mockup son inventados**, incluidos los correos: el archivo se publica como enlace y los correos de las personas no salen del servidor. Las cantidades sí son las reales.
   **Respaldo:** no toca nada.
 
 - [ ] **F22-T05 · El front**
