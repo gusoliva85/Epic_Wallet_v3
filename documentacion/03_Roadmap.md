@@ -834,17 +834,23 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **En la billetera no cambió nada:** ninguna pantalla, ningún endpoint existente, ninguna fila. La batería entera —588 pruebas— pasa.
   **De paso quedó arreglado que `tests/api/` no corría en esta máquina:** faltaban `POSTGRES_PASSWORD` y `TEST_DATABASE_URL` en el `.env` de trabajo, así que las 300 y pico de pruebas de API se salteaban solas sin decir nada. Ahora corren contra una Postgres local en Docker.
 
-- [ ] **F22-T02 · Los números, sin los datos**
+- [~] **F22-T02 · Los números, sin los datos**
   **Tipo:** Backend
   **Hacer:** `GET /api/admin/usuarios` y `GET /api/admin/usuarios/{id}`: alta, último ingreso, fecha del último movimiento, cuántos movimientos, cuántos meses, cuántas categorías, activa o no, y si tiene un pedido de contraseña en cola. Más `GET /api/admin/resumen`: altas por mes, cuántos cargaron algo en los últimos 7 y 30 días, y el estado del respaldo que ya devuelve `/api/health`.
   **Cómo se verifica:** el test que busca `amount` y `description` en toda respuesta de administrador no encuentra ninguno.
   **Respaldo:** no toca datos — sólo lee.
+  **Hecho el 2026-12-06.** Quedó en **una sola llamada**, `GET /api/admin/tablero`, y no en tres: son tres cosas que se dibujan juntas, igual que `/api/dashboard`. Más `GET /api/admin/usuarios/{id}` y las dos que escriben, `.../activa` y `.../descartar`.
+  **El último ingreso sale de `max(refresh_tokens.created_at)`** y no de `profiles.last_login_at`, que no lo escribe nadie: así el administrador **no agrega ni una escritura** al camino de ingreso de la billetera.
+  **El barrido de aislamiento de F11 excluye `/api/admin/*`**, con el motivo escrito —ahí el id ajeno es el punto del endpoint— y `test_admin.py` paga la exclusión recorriendo todas las rutas con un token común: ninguna contesta otra cosa que 404, y todas el mismo cuerpo.
 
-- [ ] **F22-T03 · La contraseña: la cola y el botón**
+- [~] **F22-T03 · La contraseña: la cola y el botón**
   **Tipo:** Backend · el delicado
   **Hacer:** (1) `POST /api/auth/pedir-clave {email}` público: inserta un pedido y **siempre** contesta lo mismo, exista o no la cuenta; límite de intentos por IP y por correo. (2) `POST /api/admin/usuarios/{id}/clave-nueva`: hace lo que hoy hace `python -m app.cli recuperar`, marca el pedido atendido y devuelve el enlace **una sola vez**. No se guarda en ningún lado.
   **Cómo se verifica:** pedir con un correo que no existe contesta igual que con uno que sí. El enlace generado sirve una vez, caduca a los 30 minutos y tira las sesiones abiertas de esa cuenta.
   **Respaldo:** **sí**.
+  **Hecho el 2026-12-06**, los dos endpoints. El límite es **tres por hora y por origen**, en un diccionario en memoria (`api/app/core/limites.py`): a esta escala alcanza, y lo único que puede pasar de más es una fila en la cola.
+  **Pasado el límite se contesta `{"ok": true}` igual**, no un 429: frenar no puede ser una señal.
+  **LA PANTALLA DE LA BILLETERA NO SE HIZO.** El «¿Olvidaste tu contraseña?» del punto 2 de las decisiones toca la billetera, y la consigna de esta tanda fue no tocarla. El endpoint está y funciona; la pantalla espera que Gustavo diga.
 
 - [~] **F22-T04 · Cómo se ve: mockup antes de construir**
   **Tipo:** Diseño
@@ -855,16 +861,23 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **Los datos del mockup son inventados**, incluidos los correos: el archivo se publica como enlace y los correos de las personas no salen del servidor. Las cantidades sí son las reales.
   **Respaldo:** no toca nada.
 
-- [ ] **F22-T05 · El front**
+- [~] **F22-T05 · El front**
   **Tipo:** Frontend
   **Hacer:** `web-admin/` con entrar, la lista y el detalle, con el CSS compartido. En teléfono, tarjetas; en escritorio, tabla densa — el escritorio es donde esta pantalla se usa de verdad.
   **Respaldo:** no toca datos.
+  **Hecho el 2026-12-06, versión 1 del mockup**, con transiciones: las pantallas entran, las tarjetas y las filas escalonadas, y la hoja del detalle es la misma de la billetera.
+  **El CSS no se copia: se importa.** `web-admin/src/app.css` hace `@import` de los tres archivos de `web/src/styles/`, así que un token que cambie allá cambia acá en el próximo build. Propio son 140 líneas: medidas y tiempos, ningún color.
+  **Tres módulos de JavaScript también se comparten** —`sheet.js`, `format.js`, `tema.js`— vía `scripts/compartir-admin.mjs`, que los copia en cada build con un aviso de «no editar». El original sigue teniendo un solo dueño.
+  **Lo que es propio del administrador** —`api.js`, `vistas.js`, `tiempo.js`, `app.js`— no importa nada de la billetera: así no hubo que tocarla ni una línea para que esto exista.
+  **Cómo se verifica:** 25 pruebas nuevas de JavaScript sobre las vistas y las fechas. Que ningún dato entre sin `esc()`, que ninguna vista escriba un color a mano, y que las fechas se cuenten contra el día de Buenos Aires.
 
-- [ ] **F22-T06 · El sitio**
+- [~] **F22-T06 · El sitio**
   **Tipo:** Despliegue
   **Hacer:** el bloque de Caddy del subdominio, con sus cabeceras y su `Content-Security-Policy` propias, y el servicio que compila `web-admin`. Un `git pull && docker compose up -d` publica las dos cosas.
   **Cómo se verifica:** `https://admin.13-140-36-93.sslip.io` abre con certificado válido; la billetera sigue igual.
   **Respaldo:** no toca datos.
+  **Hecho el 2026-12-06.** El bloque queda **versionado** en `servidor/epicwallet-admin.caddy` y no sólo escrito en la documentación: es un archivo que se despliega, no una cita. Servicio `web-admin` en los dos composes, volumen `epicwallet_admin`.
+  **`/api/*` del subdominio va al MISMO contenedor de api.** No hay una api aparte: el portón vive adentro de esa, y duplicarla sería duplicar el camino a la base.
 
 ## Lo que NO entra, y por qué
 

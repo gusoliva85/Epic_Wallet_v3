@@ -1,0 +1,23 @@
+/* ============================================================
+   EPIC WALLET · ADMINISTRADOR · hoja de entrada
+   Se compila con `npm run build:admin` a web-admin/public/app.css
+
+   LOS TRES ARCHIVOS DE ESTILO SON LOS DE LA BILLETERA, importados
+   desde su lugar. No son una copia: si alguien cambia un token en
+   `web/src/styles/tokens.css`, el administrador cambia con él en el
+   próximo build. Una copia se habría despegado en la primera semana.
+
+   Lo único propio es `styles/admin.css`, y es corto a propósito:
+   todo lo que se pueda resolver con una clase que ya existe se
+   resuelve con esa clase.
+   ============================================================ */
+
+@import "tailwindcss";
+
+@import "../../web/src/styles/tokens.css";
+@import "../../web/src/styles/base.css";
+@import "../../web/src/styles/components.css";
+@import "./styles/admin.css";
+
+@source "../index.html";
+@source "../src/js/**/*.js";

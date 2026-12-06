@@ -7,13 +7,15 @@
   "author": "Gustavo Oliva <gusoliva85@gmail.com>",
   "license": "UNLICENSED",
   "scripts": {
-    "build": "tailwindcss -i web/src/app.css -o web/public/app.css --minify",
+    "build": "npm run build:web && npm run build:admin",
     "dev": "node scripts/dev-css.mjs",
     "build:debug": "tailwindcss -i web/src/app.css -o web/public/app.css",
     "size": "node scripts/css-size.mjs",
     "dev:tailwind": "tailwindcss -i web/src/app.css -o web/public/app.css --watch",
     "test": "node --test --test-force-exit \"tests/js/*.test.mjs\"",
-    "capturas": "node scripts/capturas.mjs"
+    "capturas": "node scripts/capturas.mjs",
+    "build:web": "tailwindcss -i web/src/app.css -o web/public/app.css --minify",
+    "build:admin": "node scripts/compartir-admin.mjs && tailwindcss -i web-admin/src/app.css -o web-admin/public/app.css --minify"
   },
   "devDependencies": {
     "@tailwindcss/cli": "^4.0.0",

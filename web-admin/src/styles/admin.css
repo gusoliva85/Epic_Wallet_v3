@@ -1,0 +1,194 @@
+/* ============================================================
+   EPIC WALLET · ADMINISTRADOR · lo único propio
+   Referencia: `documentacion/03_Roadmap.md` · F22-T05
+
+   TODO LO DEMÁS SALE DE components.css. Acá sólo entra lo que la
+   billetera no tiene porque no lo necesita: el padding de abajo sin
+   barra inferior, la transición entre las dos pantallas, y el campo
+   de sólo lectura del enlace.
+
+   Ningún color escrito a mano: los cuatro valores de abajo son
+   medidas y tiempos. Si una pieza nueva pareciera necesitar un color,
+   la respuesta es que sale de `tokens.css` o no va.
+   ============================================================ */
+
+/* La billetera reserva 104 px abajo para la barra de seis posiciones.
+   Acá no hay barra inferior: el administrador tiene dos pantallas y
+   se mueve entre ellas tocando una fila. */
+.app--admin {
+  padding-bottom: calc(26px + env(safe-area-inset-bottom));
+  max-width: 1100px;
+}
+
+/* ---------- entrar ---------- */
+
+/* El envoltorio del login ocupa la pantalla entera y centra la
+   tarjeta: sin barra superior ni navegación, no hay nada más. */
+.entrada {
+  min-height: 100svh;
+  display: grid;
+  place-items: center;
+  padding: 24px max(16px, env(safe-area-inset-left))
+    calc(24px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-right));
+}
+
+.entrada .acceso-card {
+  animation: admin-entra 0.5s var(--ease) both;
+}
+
+/* ---------- el paso de una pantalla a la otra ---------- */
+
+/* Las dos pantallas viven en el mismo documento y se turnan. El
+   `hidden` lo pone el JavaScript; la animación es lo único que las
+   distingue de un corte seco. */
+.pantalla[hidden] {
+  display: none;
+}
+
+.pantalla.activa {
+  animation: admin-entra 0.42s var(--ease) both;
+}
+
+@keyframes admin-entra {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Las tarjetas del resumen entran escalonadas, como en Inicio. El
+   retraso lo escribe el JavaScript en `--i`. */
+.kpi-grid--admin > * {
+  animation: admin-entra 0.5s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+
+/* Las filas de cuentas, lo mismo pero más corto: son muchas y un
+   escalonado largo se siente lento. */
+.rows--admin > * {
+  animation: admin-entra 0.34s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+
+/* ---------- la fila que está pidiendo contraseña ---------- */
+
+/* El único realce propio. No agrega color: toma el de la señal, que
+   ya es el de «vencimiento» y «alerta» en la billetera. */
+.row--pide {
+  box-shadow:
+    var(--glass-in),
+    var(--sh-sm),
+    inset 3px 0 0 var(--color-crit);
+}
+
+/* ---------- el enlace de contraseña ---------- */
+
+/* Sale una vez y se copia. Se parte en varias líneas a propósito: un
+   campo de una línea con un enlace de 90 caracteres no deja ver si se
+   copió el enlace entero o la mitad. */
+.enlace-copiable {
+  display: block;
+  width: 100%;
+  padding: 11px 13px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--surf-2);
+  box-shadow: var(--hundido-sm);
+  color: var(--color-ink-2);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1.5;
+  word-break: break-all;
+  text-align: left;
+}
+
+/* ---------- el aviso de que algo se hizo ---------- */
+
+/* Un renglón que aparece y se va solo. No es un toast de la
+   billetera: acá no hay ninguno, y uno solo no justifica el
+   componente. */
+.dicho {
+  min-height: 18px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-ok);
+  opacity: 0;
+  transition: opacity 0.22s var(--ease);
+}
+
+.dicho.visible {
+  opacity: 1;
+}
+
+.dicho[data-tono="mal"] {
+  color: var(--color-crit);
+}
+
+/* ---------- escritorio ---------- */
+
+/* Desde 960 px el resumen y la cola quedan a la izquierda y la lista
+   de cuentas a la derecha: es la pantalla que Gustavo va a usar de
+   verdad, y así entra todo sin scroll. */
+@media (min-width: 960px) {
+  /* DOS COLUMNAS Y NO CUATRO. `.kpi-grid` pasa a cuatro desde 640 px,
+     que es lo correcto cuando ocupa el ancho entero; acá vive dentro
+     de una columna de media pantalla y con cuatro cada tarjeta queda
+     de 120 px: «MOVIMIENTOS» se parte en cuatro renglones y la cifra
+     deja de leerse de un vistazo, que es para lo que está. */
+  .kpi-grid--admin {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin-columnas {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    gap: 14px;
+    align-items: start;
+  }
+
+  .admin-columnas > * {
+    display: grid;
+    gap: 14px;
+    align-content: start;
+  }
+}
+
+/* El bloque de botones dentro de una tarjeta. La billetera no lo
+   tiene porque sus tarjetas no llevan acciones adentro: las lleva la
+   hoja, que ya tiene su propio padding. */
+.hoja-acciones {
+  display: grid;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+
+/* El botón que atiende un pedido, dentro del aviso.
+
+   CHICO Y A LA DERECHA, no una barra de ancho completo. Con el botón
+   grande, dos pedidos en cola eran dos slabs oscuros que pesaban más
+   que el resto de la pantalla junta; y el aviso ya dice qué pasa, así
+   que el botón sólo tiene que estar ahí, no gritar. */
+.avisos .alert .btn {
+  grid-column: 2;
+  /* `width: auto` además de `justify-self`: `.btn` es de ancho
+     completo, y alinear al principio una pieza que mide 100% de su
+     columna no la achica ni un píxel. */
+  width: auto;
+  justify-self: start;
+  margin-top: 6px;
+  padding: 7px 15px;
+  min-height: 34px;
+  font-size: 12px;
+}
+
+/* Lo que todavía no tiene nada adentro no ocupa lugar. Sin esto, la
+   caja del enlace y el renglón de aviso dejan un hueco de 30 px al
+   pie de la tarjeta de contraseña antes de que se use. */
+.hoja-acciones > div:empty,
+.hoja-acciones > .dicho:not(.visible) {
+  display: none;
+}

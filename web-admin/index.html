@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+
+    <!-- Los mismos dos colores que la billetera, por el mismo motivo:
+         un `<meta>` no puede leer una variable CSS. Valen `--color-bg-1`
+         en cada tema. -->
+    <meta
+      name="theme-color"
+      content="#edebe7"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#13151a"
+      media="(prefers-color-scheme: dark)"
+    />
+
+    <title>Administración · Epic Wallet</title>
+    <meta name="color-scheme" content="light dark" />
+
+    <!-- NO LLEVA MANIFEST NI SERVICE WORKER, Y ES A PROPÓSITO. Esto no
+         se instala en el teléfono ni se guarda para andar sin red: es
+         una pantalla que se abre cuando hace falta. Un service worker
+         acá sólo serviría para dejar datos viejos en pantalla. -->
+    <meta name="robots" content="noindex, nofollow" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="/public/app.css" />
+
+    <!-- Bloqueante y sin `type="module"`, igual que en la billetera:
+         el tema tiene que quedar aplicado antes del primer pintado o
+         hay un fogonazo blanco. Es el mismo archivo, compartido. -->
+    <script src="/src/js/compartido/tema.js"></script>
+  </head>
+
+  <body>
+    <!-- ============================================================
+         PANTALLA 1 · entrar
+         La misma cuenta de siempre. El `ping` de la API decide si
+         pasa: si la cuenta no es de administrador, la respuesta es un
+         404 y acá se muestra «esta cuenta no tiene acceso».
+         ============================================================ -->
+    <div class="entrada pantalla" id="pantalla-entrar">
+      <main class="acceso-card shell" aria-labelledby="entrar-titulo">
+        <div class="acceso-marca">
+          <span class="acceso-sello" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3l7 3v5.5c0 4.2-3 7.6-7 8.5-4-.9-7-4.3-7-8.5V6l7-3z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          </span>
+          <span class="acceso-nombre" id="entrar-titulo">Epic Wallet</span>
+        </div>
+        <p class="acceso-bajada">Administración.</p>
+
+        <form id="form-entrar" novalidate>
+          <div class="campo">
+            <label for="correo">Correo</label>
+            <input
+              class="inp"
+              id="correo"
+              name="correo"
+              type="email"
+              autocomplete="username"
+              required
+            />
+          </div>
+          <div class="campo">
+            <label for="clave">Contraseña</label>
+            <input
+              class="inp"
+              id="clave"
+              name="clave"
+              type="password"
+              autocomplete="current-password"
+              required
+            />
+          </div>
+          <button class="btn btn--principal" type="submit" id="btn-entrar">
+            Entrar
+          </button>
+          <!-- `aria-live`: quien usa lector de pantalla tiene que
+               enterarse de que el login falló sin ir a buscarlo. -->
+          <p class="dicho" id="error-entrar" role="status" aria-live="polite"></p>
+        </form>
+
+        <p class="acceso-pie">
+          Tu misma cuenta de siempre. Si no es de administrador, no pasa de acá.
+        </p>
+      </main>
+    </div>
+
+    <!-- ============================================================
+         PANTALLA 2 · el tablero
+         ============================================================ -->
+    <div class="app app--admin pantalla" id="pantalla-tablero" hidden>
+      <header class="topbar shell">
+        <div class="marca-app">
+          <span class="marca-sello" aria-hidden="true">
+            <svg viewBox="0 0 24 24">
+              <path d="M12 3l7 3v5.5c0 4.2-3 7.6-7 8.5-4-.9-7-4.3-7-8.5V6l7-3z" />
+              <path d="M9 12l2 2 4-4" />
+            </svg>
+          </span>
+          <div class="marca-texto"><b>Administración</b></div>
+        </div>
+        <div class="acciones">
+          <button
+            class="boton-icono"
+            type="button"
+            id="btn-tema"
+            aria-label="Cambiar de tema"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z" />
+            </svg>
+          </button>
+          <button
+            class="boton-icono"
+            type="button"
+            id="btn-salir"
+            aria-label="Salir"
+          >
+            <svg viewBox="0 0 24 24">
+              <path d="M15 5h4v14h-4" />
+              <path d="M11 8l-4 4 4 4M7 12h9" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="view activa">
+        <div class="admin-columnas">
+          <div>
+            <div class="kpi-grid kpi-grid--admin" id="resumen"></div>
+            <div id="cola"></div>
+          </div>
+          <div>
+            <article class="card shell">
+              <div class="card-head">
+                <div>
+                  <h2>Cuentas</h2>
+                  <p>Quién entró, cuándo y cuánto cargó.</p>
+                </div>
+              </div>
+              <div class="rows rows--admin" id="cuentas"></div>
+            </article>
+          </div>
+        </div>
+      </main>
+    </div>
+
+    <!-- La hoja del detalle. Es la misma pieza de la billetera, con
+         el mismo `sheet.js`: en el teléfono sube desde abajo, desde
+         900 px es un cajón lateral.
+
+         NO LLEVA `hidden`: `.hoja` vive siempre en el documento,
+         corrida fuera de la pantalla, y `sheet.js` la trae con la
+         clase `.abierta`. Con `hidden` no habría transición. -->
+    <div class="fondo-hoja" id="fondo-hoja"></div>
+    <aside
+      class="hoja hoja--cajon"
+      id="hoja"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="hoja-titulo"
+      aria-hidden="true"
+    >
+      <div class="hoja-cabeza">
+        <h2 id="hoja-titulo"></h2>
+        <button class="hoja-cerrar" type="button" data-cerrar aria-label="Cerrar">
+          <svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></svg>
+        </button>
+      </div>
+      <div class="hoja-cuerpo" id="hoja-cuerpo"></div>
+    </aside>
+
+    <script type="module" src="/src/js/app.js"></script>
+  </body>
+</html>

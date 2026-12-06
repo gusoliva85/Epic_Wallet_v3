@@ -95,6 +95,21 @@ services:
     volumes:
       - web_dist:/destino
 
+  # Lo mismo para el administrador, que es otro sitio: otro dominio,
+  # otro volumen, otra pagina. Comparte con la billetera los tres
+  # archivos de estilo y tres modulos de JavaScript, y nada mas.
+  #
+  # NO SE PUBLICA SOLO. La billetera no tiene ningun enlace a esto:
+  # se entra por el subdominio y nada mas.
+  web-admin:
+    build:
+      context: .
+      dockerfile: web-admin/Dockerfile
+    restart: "no"
+    volumes:
+      - admin_dist:/destino
+
 volumes:
   db_data:
   web_dist:
+  admin_dist:

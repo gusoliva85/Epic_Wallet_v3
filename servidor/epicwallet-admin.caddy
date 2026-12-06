@@ -1,0 +1,68 @@
+# ============================================================
+#  Epic Wallet · Administracion
+#
+#  Va en /opt/edge/conf.d/ del servidor, al lado de
+#  epicwallet.caddy. Un archivo por sitio: reiniciar uno no toca
+#  al otro.
+#
+#  POR QUE UN SUBDOMINIO Y NO UNA RUTA DE LA BILLETERA
+#  Porque la consigna era que no se pueda llegar desde la
+#  billetera. Con /admin bastaria con que alguien escribiera la
+#  ruta; con otro dominio, el HTML del administrador no esta en el
+#  sitio de la billetera y no hay nada que adivinar. Ademas la
+#  billetera conserva su CSP tal como esta: no hay que abrirle
+#  nada para que convivan.
+#
+#  sslip.io resuelve cualquier subdominio: admin.13-140-36-93
+#  .sslip.io ya apunta a 13.140.36.93 sin registrar nada. Caddy
+#  pide su propio certificado para este nombre.
+# ============================================================
+admin.13-140-36-93.sslip.io {
+	encode gzip zstd
+
+	handle /api/* {
+		header Cache-Control "no-store, max-age=0"
+		# El MISMO contenedor de api que la billetera. No hay una api
+		# aparte: el porton del administrador vive adentro de esa, y
+		# duplicarla seria duplicar el camino a la base.
+		reverse_proxy epicwallet-api:8000
+	}
+
+	# El CSS y los modulos se publican siempre con el mismo nombre,
+	# sin huella en la URL: sin esta cabecera Chrome aplica su
+	# caching heuristico y se queda con el JavaScript viejo. Es el
+	# mismo problema que dejo la billetera rota el 2026-11-28.
+	@aplicacion path / /index.html /src/* /public/*
+	header @aplicacion Cache-Control "no-cache"
+
+	handle {
+		root * /srv/epicwallet-admin
+		# Una sola pagina y ningun hash: todo lo que no sea un archivo
+		# cae en index.html.
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		# La misma politica que la billetera: todo de casa, salvo las
+		# fuentes de Google. `connect-src 'self'` alcanza porque la api
+		# se sirve por este mismo dominio, arriba.
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+		# Que ningun buscador lo indexe. El <meta robots> ya lo dice;
+		# la cabecera lo dice tambien para lo que no es HTML.
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+
+	log {
+		output file /data/acceso-epicwallet-admin.log {
+			roll_size 10mb
+			roll_keep 5
+		}
+	}
+}

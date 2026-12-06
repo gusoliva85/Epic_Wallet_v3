@@ -23,6 +23,10 @@ services:
     volumes:
       - web_dist:/destino
 
+  web-admin:
+    volumes:
+      - admin_dist:/destino
+
 networks:
   default:
   edge:
@@ -35,3 +39,7 @@ volumes:
   # que adivinarlo.
   web_dist:
     name: epicwallet_web
+
+  # Lo mismo para el administrador.
+  admin_dist:
+    name: epicwallet_admin

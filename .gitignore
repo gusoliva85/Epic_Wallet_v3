@@ -97,3 +97,9 @@ $RECYCLE.BIN/
 # Datos financieros reales (histórico para cargar a mano, F08-T06):
 # nunca se versionan, es información personal de Gustavo, no documentación.
 documentacion/*.csv
+
+# Las piezas que el build le copia al administrador desde la
+# billetera (scripts/compartir-admin.mjs). Tienen un solo dueño, y
+# es el original: estas se regeneran en cada build.
+web-admin/src/js/compartido/
+web-admin/public/app.css
