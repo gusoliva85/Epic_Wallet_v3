@@ -3235,27 +3235,32 @@ select.inp {
   height: 276px;
 }
 
-/* El pulso del punto de hoy: un halo que se abre y se va. Apenas se
-   nota, y es a propósito —"muy suave y muy leve y muy poquito, como
-   para que se entienda que el punto está ahí" (Gustavo, 2026-12-04)—.
-   Va debajo del punto, que lo tapa casi entero en su tamaño chico.
+/* El pulso del punto de hoy: un halo que se abre y se va, como un
+   radar. Suave —"muy suave y muy leve y muy poquito, como para que se
+   entienda que el punto está ahí" (Gustavo, 2026-12-04)— pero tiene
+   que VERSE: en la primera versión llegaba a 1,9 veces el punto y
+   Gustavo lo dio por faltante (2026-12-06). Ahora llega a 2,8 y
+   arranca más opaco; sigue siendo un halo que se desvanece, no un
+   destello.
+
+   Va debajo del punto, que lo tapa entero en su tamaño chico.
    `transform` y no `r`: el escalado por transformación está en todos
    los navegadores desde siempre, animar `r` no. */
 .punto-pulso {
   transform-box: fill-box;
   transform-origin: center;
-  animation: pulsoPunto 2.8s var(--ease) infinite;
-  opacity: 0.3;
+  animation: pulsoPunto 2.4s var(--ease) infinite;
+  opacity: 0.42;
 }
 
 @keyframes pulsoPunto {
   0% {
     transform: scale(1);
-    opacity: 0.3;
+    opacity: 0.42;
   }
-  70%,
+  75%,
   100% {
-    transform: scale(1.9);
+    transform: scale(2.8);
     opacity: 0;
   }
 }

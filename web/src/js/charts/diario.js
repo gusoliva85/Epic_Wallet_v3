@@ -96,7 +96,23 @@ import {
 const ALTO = 285; // unidades; `components.css` lo renderiza a 276 px
 const ALTO_PX = 276;
 const FACTOR = ALTO_PX / ALTO; // 0,968: el mismo para los dos ejes
-const PX_POR_DIA = 19.5;
+/* 26 PX POR DIA, Y NO MENOS (Gustavo, 2026-12-06). Estuvo en 19,5 y a
+   esa altura un día con ingreso Y egreso no se distinguía del de al
+   lado: "no se entiende qué tiene el día 30, qué tiene el día 29".
+   Prefiere desplazar más y que cada día se lea: "no puede estar todo
+   encimado y que sea un lío para poder entenderlo". Un mes completo
+   mide 806 px. */
+const PX_POR_DIA = 26;
+/* EL HUECO ENTRE DIAS TIENE QUE SER MUCHO MAS GRANDE QUE EL DE ADENTRO
+   DEL DIA, o no se ve dónde termina un día y empieza el otro — que es
+   lo que Gustavo no podía leer el 2026-12-06: "no se entiende qué
+   tiene el día 30, qué tiene el día 29". Con el par ocupando el 68% de
+   la franja y apenas 0,8 de aire entre sus dos barras, quedan 8,6
+   unidades entre días contra 0,8 adentro: diez veces. Las dos barras
+   de un día se leen como un bloque de dos colores, y el número de
+   abajo cae justo en su medio. */
+const PROPORCION_PAR = 0.68;
+const SEPARACION_PAR = 0.8;
 const ANCHO_MINIMO_PX = 240; // una tarjeta angosta no achica más que esto
 const ANCHO_EJE = 62; // unidades; se renderiza a 60 px
 const ANCHO_EJE_PX = 60;
@@ -146,12 +162,10 @@ function lineaDeAhorro(serie, iw, ih) {
       : "";
 
   // SIN EJE DERECHO (F21-T05). Tenía cinco cifras repetidas del ahorro
-  // pegadas al borde: con el eje de valores fijo a la izquierda y la
-  // cifra de hoy en el punto, no agregaba nada y era lo primero que
-  // Gustavo pidió sacar. Lo que lo reemplaza es la GUIA PUNTEADA al
-  // nivel de hoy, que cruza el dibujo entero y llega hasta el eje
-  // fijo, donde está su cifra: la referencia se lee de un lado y el
-  // valor del otro, sin repetirse cinco veces.
+  // pegadas al borde y fue lo primero que Gustavo pidió sacar. Lo que
+  // lo reemplaza es la GUIA PUNTEADA al nivel de hoy, que cruza el
+  // dibujo entero: dice a qué altura está la línea sin escribir ningún
+  // número. El número está una sola vez, en el punto.
   const guia =
     `<line class="guia-hoy" x1="${PL}" y1="${yUltimo.toFixed(1)}" x2="${(PL + iw).toFixed(1)}" y2="${yUltimo.toFixed(1)}" ` +
     `stroke="var(--color-sav)" stroke-width="1.2" stroke-dasharray="4 5" opacity=".55"/>`;
@@ -179,29 +193,12 @@ function lineaDeAhorro(serie, iw, ih) {
     `<circle class="areafill punto-brillante" cx="${x(n - 1).toFixed(1)}" cy="${yUltimo.toFixed(1)}" r="4.6" fill="var(--color-sav)" stroke="var(--color-bg-1)" stroke-width="2"/>` +
     `<text class="axis-v" x="${(x(n - 1) - 7).toFixed(1)}" y="${(yUltimo - 13).toFixed(1)}" text-anchor="end" font-weight="700" fill="var(--color-sav)">${fmtK(ultimo)}</text>`;
 
-  // La cifra del eje FIJO, a la altura de la guía: es la única del
-  // ahorro que no se desplaza, así que es la que queda a la vista
-  // mientras se recorre el mes.
-  //
-  // VA EN UNA PILDORA LLENA, Y NO SUELTA COMO LAS OTRAS. El eje fijo
-  // es el de los importes del día; ésta es del ahorro acumulado, que
-  // tiene su propia escala. Suelta, se leía como un escalón más de la
-  // misma escalera y la escalera quedaba sin sentido ("$100k, $246k,
-  // $75k, $50k"). Llena y del color de la línea se lee por lo que es:
-  // la marca de dónde está esa línea.
-  //
-  // El ancho se estima por la cantidad de caracteres: no hay forma de
-  // medir texto desde una función pura. `fmtK` da como mucho siete
-  // ("−$1,35M"), y el tope deja la píldora adentro de la columna.
-  const cifra = fmtK(ultimo);
-  const anchoPildora = Math.min(ANCHO_EJE - 4, cifra.length * 6.4 + 11);
-  const ejeSvg =
-    `<rect class="pildora-ahorro" x="${(ANCHO_EJE - 2 - anchoPildora).toFixed(1)}" y="${(yUltimo - 8.5).toFixed(1)}" ` +
-    `width="${anchoPildora.toFixed(1)}" height="17" rx="5" fill="var(--color-sav)"/>` +
-    `<text class="axis-v" x="${(ANCHO_EJE - 2 - anchoPildora / 2).toFixed(1)}" y="${(yUltimo + 3.4).toFixed(1)}" ` +
-    `text-anchor="middle" font-weight="700" fill="var(--color-on-accent)">${cifra}</text>`;
-
-  return { trazo: trazoSvg, eje: ejeSvg, yUltimo };
+  // EL EJE FIJO NO REPITE LA CIFRA DEL AHORRO (Gustavo, 2026-12-06).
+  // La tuvo una vuelta, en una píldora a la altura de la guía: "si ya
+  // lo dice donde está el punto, que se vuelva a repetir a la
+  // izquierda no lo quiero". La guía punteada sola alcanza para leer a
+  // qué altura está la línea; el número está una vez, en el punto.
+  return { trazo: trazoSvg, yUltimo };
 }
 
 /** Barras de ingresos y/o egresos, según el modo — con un degradé
@@ -237,14 +234,19 @@ function barras(daily, iw, ih, modo) {
   // se veían idénticas — justo la distinción que center dinámico
   // necesita para leerse.
   const anchoSola = Math.max(4, Math.min(26, slot * 0.8)); // un solo tipo ese día: toda la franja
-  // EL PAR TIENE QUE ENTRAR EN LA FRANJA (F21-T05). El tope de 14 es
-  // para franjas anchas; con 31 días la franja mide 20 unidades y dos
-  // barras de 14 más su separación daban 28: la del día de al lado se
-  // tocaba con la de este ("del día 1 al día 2 la barra de color
-  // naranja se choca una con la otra", Gustavo, 2026-12-04). El
-  // segundo tope lo resuelve: lo que mide la franja, menos el aire
-  // entre las dos, repartido en dos.
-  const anchoPar = Math.max(3, Math.min(14, (slot - 3) / 2)); // los dos ese día: una al lado de la otra
+  // EL PAR OCUPA LO MISMO QUE UNA BARRA SOLA, y eso es lo que deja
+  // aire ENTRE DIAS. El tope de 14 es para franjas anchas; con 31 días
+  // la franja es chica y dos barras de 14 más su separación la
+  // desbordaban: la del día de al lado se tocaba con la de éste ("del
+  // día 1 al día 2 la barra de color naranja se choca una con la
+  // otra", Gustavo, 2026-12-04), y después, ya sin chocarse pero
+  // llenando la franja de punta a punta, seguía sin verse dónde
+  // terminaba un día y empezaba el otro ("no se entiende qué tiene el
+  // día 30, qué tiene el día 29", 2026-12-06).
+  //
+  // Con el par ocupando el mismo 80% que una barra sola, el 20% que
+  // queda es el mismo hueco en los dos casos: ahí se lee el día.
+  const anchoPar = Math.max(3, Math.min(14, (slot * PROPORCION_PAR - SEPARACION_PAR) / 2));
 
   const idIngreso = idUnico("bi");
   const idEgreso = idUnico("be");
@@ -272,20 +274,8 @@ function barras(daily, iw, ih, modo) {
     const hayEgreso = mostrarEgreso && egresos[i] > 0;
 
     if (hayIngreso && hayEgreso) {
-      salida += barra(
-        cx,
-        ingresos[i],
-        `url(#${idIngreso})`,
-        anchoPar,
-        -anchoPar / 2 - 1.5,
-      );
-      salida += barra(
-        cx,
-        egresos[i],
-        `url(#${idEgreso})`,
-        anchoPar,
-        anchoPar / 2 + 1.5,
-      );
+      salida += barra(cx, ingresos[i], `url(#${idIngreso})`, anchoPar, -anchoPar / 2 - SEPARACION_PAR / 2);
+      salida += barra(cx, egresos[i], `url(#${idEgreso})`, anchoPar, anchoPar / 2 + SEPARACION_PAR / 2);
     } else if (hayIngreso) {
       salida += barra(cx, ingresos[i], `url(#${idIngreso})`, anchoSola, 0);
     } else if (hayEgreso) {
@@ -353,16 +343,7 @@ export function dibujar(daily, modo = "ambos", anchoCaja = 0) {
   const eje =
     `<svg class="eje-diario" viewBox="0 0 ${ANCHO_EJE} ${ALTO}" preserveAspectRatio="none" ` +
     `aria-hidden="true" style="--escala-grafico:${(1 / FACTOR).toFixed(4)}">` +
-    grilla({
-      x: ANCHO_EJE,
-      y: PT,
-      ancho: 0,
-      alto: ih,
-      maximo: cuerpo.maximo,
-      lineas: false,
-      ocultarCercaDe: linea?.yUltimo ?? null,
-    }) +
-    (linea?.eje ?? "") +
+    grilla({ x: ANCHO_EJE, y: PT, ancho: 0, alto: ih, maximo: cuerpo.maximo, lineas: false }) +
     "</svg>";
 
   // El `style` del ancho se mete en el mismo atributo que ya trae

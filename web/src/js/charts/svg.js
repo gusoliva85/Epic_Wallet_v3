@@ -275,7 +275,7 @@ export function etiquetaSvg(ancho, alto) {
  *
  * @param {{x:number, y:number, ancho:number, alto:number, maximo:number,
  *          minimo?:number, formatear?:(n:number)=>string, pasos?:number,
- *          lineas?:boolean, rotulos?:boolean, ocultarCercaDe?:number|null}} datos
+ *          lineas?:boolean, rotulos?:boolean}} datos
  */
 export function grilla({
   x,
@@ -288,7 +288,6 @@ export function grilla({
   pasos = 4,
   lineas = true,
   rotulos = true,
-  ocultarCercaDe = null,
 }) {
   const rango = maximo - minimo || 1;
   let salida = "";
@@ -298,12 +297,7 @@ export function grilla({
     if (lineas) {
       salida += `<line class="gridline" x1="${x}" y1="${posY.toFixed(1)}" x2="${(x + ancho).toFixed(1)}" y2="${posY.toFixed(1)}"/>`;
     }
-    // `ocultarCercaDe` es para el eje fijo del gráfico diario: ahí, a la
-    // altura del ahorro de hoy, va su propia cifra. Dos textos a menos de
-    // 17 unidades se montan uno sobre otro, y el que tiene que ganar es
-    // el del ahorro — es el dato, no la referencia.
-    const choca = ocultarCercaDe != null && Math.abs(posY - ocultarCercaDe) < 17;
-    if (rotulos && !choca) {
+    if (rotulos) {
       salida += `<text class="axis-v" x="${(x - 7).toFixed(1)}" y="${(posY + 3.2).toFixed(1)}" text-anchor="end">${esc(formatear(valor))}</text>`;
     }
   }
