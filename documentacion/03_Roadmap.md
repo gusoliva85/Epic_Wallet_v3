@@ -809,6 +809,65 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
 
 ---
 
+# FASE 22 · El administrador
+
+**Decidida con Gustavo el 2026-12-06.** Una pantalla aparte, con su propia dirección, para ver **cómo va la aplicación** sin entrar en lo que cada persona carga.
+
+## Las tres decisiones que la definen
+
+1. **Vive en `admin.13-140-36-93.sslip.io`** — subdominio propio, certificado propio, bloque de Caddy propio. Verificado el 2026-12-06: `sslip.io` resuelve el subdominio sin registrar nada. **Mismo repositorio y mismo `docker compose`**, en `web-admin/`, **importando `tokens.css` y `components.css` del mismo origen, no copiados**: es lo único que garantiza que las dos pantallas no se despeguen. Desde la billetera no se llega: no hay enlace, no hay botón, no comparten dominio.
+2. **La persona puede pedir su contraseña nueva desde la billetera.** Un «¿Olvidaste tu contraseña?» que **no emite nada**: deja un pedido en una cola. El enlace lo genera Gustavo con un botón. Es el **primer endpoint público que escribe en la base** y por eso lleva límite de intentos y respuesta siempre idéntica, exista o no la cuenta.
+3. **El correo se muestra entero.** Elegido sobre enmascararlo: con pocos usuarios conocidos, saber a quién le estás dando una llave importa más.
+
+## Lo que el administrador NO puede hacer, y es una regla, no una omisión
+
+**Ningún endpoint de `/api/admin/*` sabe devolver un movimiento, un importe, una descripción ni un nombre de categoría.** Devuelve cuentas y fechas. No es que la pantalla no los muestre: es que la API no los tiene. Se prueba con un test que recorre toda respuesta de administrador buscando `amount` y `description`.
+
+**La sesión de administrador es la única del proyecto que ve todas las cuentas.** Es la contracara de la regla que no se negocia. Vive en una función sola, explícita, que ningún otro módulo puede importar.
+
+- [ ] **F22-T01 · La columna, la cola y el portón**
+  **Tipo:** Backend · base
+  **Hacer:** una migración con (1) `profiles.is_admin boolean not null default false`, en `true` sólo en la fila de Gustavo; (2) la tabla `password_requests` (`user_id`, `created_at`, `state`, `attended_at`), con RLS como cualquier tabla de datos de usuario. Y la dependencia `AdminActual`: valida el token, lee el perfil y **contesta 404 —no 403— si no es admin**, para que la ruta no se delate.
+  **Cómo se verifica:** con tu token, `/api/admin/ping` responde; con el token de otra cuenta, 404. Un test lo cubre.
+  **Respaldo:** **sí** — toca la base. Antes del primer cambio.
+
+- [ ] **F22-T02 · Los números, sin los datos**
+  **Tipo:** Backend
+  **Hacer:** `GET /api/admin/usuarios` y `GET /api/admin/usuarios/{id}`: alta, último ingreso, fecha del último movimiento, cuántos movimientos, cuántos meses, cuántas categorías, activa o no, y si tiene un pedido de contraseña en cola. Más `GET /api/admin/resumen`: altas por mes, cuántos cargaron algo en los últimos 7 y 30 días, y el estado del respaldo que ya devuelve `/api/health`.
+  **Cómo se verifica:** el test que busca `amount` y `description` en toda respuesta de administrador no encuentra ninguno.
+  **Respaldo:** no toca datos — sólo lee.
+
+- [ ] **F22-T03 · La contraseña: la cola y el botón**
+  **Tipo:** Backend · el delicado
+  **Hacer:** (1) `POST /api/auth/pedir-clave {email}` público: inserta un pedido y **siempre** contesta lo mismo, exista o no la cuenta; límite de intentos por IP y por correo. (2) `POST /api/admin/usuarios/{id}/clave-nueva`: hace lo que hoy hace `python -m app.cli recuperar`, marca el pedido atendido y devuelve el enlace **una sola vez**. No se guarda en ningún lado.
+  **Cómo se verifica:** pedir con un correo que no existe contesta igual que con uno que sí. El enlace generado sirve una vez, caduca a los 30 minutos y tira las sesiones abiertas de esa cuenta.
+  **Respaldo:** **sí**.
+
+- [ ] **F22-T04 · Cómo se ve: mockup antes de construir**
+  **Tipo:** Diseño
+  **Hacer:** el mockup de las tres pantallas —entrar, la lista, el detalle de una cuenta— **en los dos temas y en los dos tamaños**: teléfono igual que la billetera, y escritorio de verdad, que no es la pantalla del teléfono estirada. Tres versiones, como siempre.
+  **NADA SE CONSTRUYE HASTA QUE ELIJA.**
+  **Respaldo:** no toca nada.
+
+- [ ] **F22-T05 · El front**
+  **Tipo:** Frontend
+  **Hacer:** `web-admin/` con entrar, la lista y el detalle, con el CSS compartido. En teléfono, tarjetas; en escritorio, tabla densa — el escritorio es donde esta pantalla se usa de verdad.
+  **Respaldo:** no toca datos.
+
+- [ ] **F22-T06 · El sitio**
+  **Tipo:** Despliegue
+  **Hacer:** el bloque de Caddy del subdominio, con sus cabeceras y su `Content-Security-Policy` propias, y el servicio que compila `web-admin`. Un `git pull && docker compose up -d` publica las dos cosas.
+  **Cómo se verifica:** `https://admin.13-140-36-93.sslip.io` abre con certificado válido; la billetera sigue igual.
+  **Respaldo:** no toca datos.
+
+## Lo que NO entra, y por qué
+
+- **Borrar una cuenta.** Desactivar (`profiles.active = false`) es reversible; borrar no. Si alguna vez hace falta, es otra tarea y se piensa aparte.
+- **Ver los movimientos de alguien.** Es justamente lo que esta fase decide no poder hacer.
+- **Un segundo repositorio.** Duplica el despliegue y despega el CSS.
+
+---
+
 # Después del traslado
 
 Temas reales del documento general que no entran ahora. No tienen tareas detalladas a propósito: se detallan cuando les llegue el turno.
