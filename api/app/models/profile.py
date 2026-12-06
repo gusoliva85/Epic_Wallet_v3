@@ -69,6 +69,18 @@ class Profile(Base):
     # por la cascada.
     active: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default="true")
 
+    # EL PORTÓN DEL ADMINISTRADOR (F22-T01). En `true` en una sola
+    # fila, y se pone con `python -m app.cli admin <correo>`: no hay
+    # pantalla que lo cambie ni endpoint que lo escriba, así que la
+    # única forma de volverse administrador es entrar al servidor.
+    #
+    # Va acá y no en un rol de Postgres porque lo que decide no es qué
+    # puede hacer la conexión —eso lo sigue decidiendo RLS— sino qué
+    # puertas abre el token de esta persona.
+    is_admin: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, server_default="false"
+    )
+
     created_at: Mapped[dt.datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )

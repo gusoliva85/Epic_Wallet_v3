@@ -21,6 +21,7 @@ from .core.config import settings
 from .core.errors import registrar_manejadores
 from .core.security import current_user_id
 from .routers import (
+    admin,
     auth,
     categories,
     dashboard,
@@ -110,6 +111,14 @@ def crear_app() -> FastAPI:
     # nueva nace protegida sin que nadie tenga que acordarse. El olvido
     # más caro de una API es el endpoint al que no le pusieron el
     # guardia, y así ese olvido no es posible.
+    # El administrador cuelga aparte y con SU PROPIO guardia, que no es
+    # el de la sesión sino el de `is_admin`. No va dentro de `privado`
+    # porque entonces tendría dos dependencias haciendo lo mismo y la
+    # de adentro decidiría el código de respuesta: `privado` contesta
+    # 401 "hace falta iniciar sesión", y acá lo que corresponde es un
+    # 404 que no delate que la ruta existe. Ver `core/admin.py`.
+    app.include_router(admin.router, prefix="/api")
+
     privado = APIRouter(prefix="/api", dependencies=[Depends(current_user_id)])
     privado.include_router(me.router)
     privado.include_router(months.router)

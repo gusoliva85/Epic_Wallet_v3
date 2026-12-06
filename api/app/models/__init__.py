@@ -15,6 +15,7 @@ from .investment import Investment
 from .liability import Liability
 from .month import Month
 from .monthly_category_total import MonthlyCategoryTotal
+from .password_request import PasswordRequest
 from .password_reset import PasswordReset
 from .profile import Profile
 from .refresh_token import RefreshToken
@@ -29,6 +30,7 @@ __all__ = [
     "Liability",
     "Month",
     "MonthlyCategoryTotal",
+    "PasswordRequest",
     "PasswordReset",
     "Profile",
     "RefreshToken",
