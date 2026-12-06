@@ -76,16 +76,37 @@
               required
             />
           </div>
+          <!-- El ojo va DENTRO del campo, no al lado: al lado le
+               roba ancho al campo justo en el teléfono, que es donde
+               se escribe peor. -->
           <div class="campo">
             <label for="clave">Contraseña</label>
-            <input
-              class="inp"
-              id="clave"
-              name="clave"
-              type="password"
-              autocomplete="current-password"
-              required
-            />
+            <div class="campo-con-ojo">
+              <input
+                class="inp"
+                id="clave"
+                name="clave"
+                type="password"
+                autocomplete="current-password"
+                required
+              />
+              <button
+                class="ojo"
+                type="button"
+                id="btn-ojo"
+                aria-label="Mostrar la contraseña"
+                aria-pressed="false"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path
+                    class="ojo-ver"
+                    d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"
+                  />
+                  <circle class="ojo-ver" cx="12" cy="12" r="3.2" />
+                  <path class="ojo-tachado" d="M4 20L20 4" />
+                </svg>
+              </button>
+            </div>
           </div>
           <button class="btn btn--principal" type="submit" id="btn-entrar">
             Entrar

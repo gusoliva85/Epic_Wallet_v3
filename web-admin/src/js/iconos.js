@@ -16,4 +16,5 @@ export const ICONOS = {
   reloj: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.3l3.4 2"/>',
   grafico: '<path d="M3 17l5-6 4 3.5L21 6"/><path d="M15.5 6H21v5.5"/>',
   tilde: '<path d="M4.5 12.5l5 5 10-11"/>',
+  flecha: '<path d="M9 6l6 6-6 6"/>',
 };

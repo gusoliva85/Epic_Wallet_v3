@@ -20,6 +20,49 @@
   max-width: 1100px;
 }
 
+/* ---------- el sello de la marca ---------- */
+
+/* POR QUÉ ERA UN CUADRADO NEGRO. El dibujo de la billetera es un
+   sprite con degradados que vive en su `index.html`; el administrador
+   usa un escudo de trazo, y un `<path>` sin reglas se pinta RELLENO
+   de negro, no de trazo. El escudo relleno, sobre `--marca-fondo`,
+   que es casi negro en los dos temas, daba exactamente eso: una
+   pieza oscura y vacía.
+
+   La billetera no necesita estas reglas porque su sprite trae sus
+   propios `fill`. Las piezas de trazo del sistema las traen de su
+   componente (`.boton-icono svg`, `.kpi-ico svg`), y el sello no
+   tenía ninguna porque hasta ahora nunca llevó un icono de trazo.
+
+   Y el tamaño: el sprite trae su aire adentro del `viewBox` y por eso
+   llena la pieza; un icono de 24×24 estirado al 100% toca los cuatro
+   bordes. El 56% le devuelve ese aire. */
+.marca-sello svg,
+.acceso-sello svg {
+  width: 56%;
+  height: 56%;
+  fill: none;
+  stroke: var(--color-on-accent);
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* En oscuro `--color-on-accent` es casi negro —ahí la pieza de acento
+   es la superficie CLARA—, y el fondo del sello sigue siendo oscuro.
+   El trazo va en la tinta clara. */
+html[data-theme="dark"] .marca-sello svg,
+html[data-theme="dark"] .acceso-sello svg {
+  stroke: var(--color-ink);
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .marca-sello svg,
+  html:not([data-theme="light"]) .acceso-sello svg {
+    stroke: var(--color-ink);
+  }
+}
+
 /* ---------- entrar ---------- */
 
 /* El envoltorio del login ocupa la pantalla entera y centra la
@@ -34,6 +77,95 @@
 
 .entrada .acceso-card {
   animation: admin-entra 0.5s var(--ease) both;
+}
+
+/* `.campo` deja 14 px abajo, que alcanzan entre dos campos pero no
+   entre un campo y un botón de 48 px: ahí el botón se lee como si
+   fuera parte del campo. */
+.entrada #btn-entrar {
+  margin-top: 6px;
+}
+
+/* ---------- ver la contraseña ---------- */
+
+/* El ojo va encima del campo, en su esquina derecha, y el campo se
+   hace lugar con padding. Montarlo así y no en una fila de dos
+   columnas es lo que deja el campo del mismo ancho que el de arriba:
+   si fueran dos columnas, el de contraseña quedaría 44 px más corto
+   que el de correo y la tarjeta se vería torcida. */
+.campo-con-ojo {
+  position: relative;
+}
+
+.campo-con-ojo .inp {
+  padding-right: 48px;
+}
+
+.ojo {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: grid;
+  place-items: center;
+  /* 40 px y no 44: el campo mide 48 y el botón tiene que entrar
+     adentro. El área táctil real la da el `::after` de abajo, que sí
+     llega a los 44 del sistema sin agrandar la pieza que se ve. */
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-btn);
+  background: transparent;
+  color: var(--color-ink-3);
+  cursor: pointer;
+  transition:
+    color 0.18s var(--ease),
+    background 0.18s var(--ease);
+}
+
+.ojo::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+}
+
+.ojo:hover {
+  color: var(--color-ink);
+}
+
+.ojo:active {
+  background: var(--surf-2);
+}
+
+/* El mismo trazo que cualquier icono del sistema. Sin esto el
+   `<path>` se pinta RELLENO y el ojo es una mancha negra: es la misma
+   trampa que dejó el sello en un cuadrado oscuro, y la razón es que
+   estas reglas viven en cada componente y no en una regla global. */
+.ojo svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* La barra tachada se dibuja de un trazo cuando la contraseña está a
+   la vista: es la señal de que SE ESTÁ viendo, que es lo que hay que
+   poder mirar de reojo antes de que alguien pase por al lado. */
+.ojo .ojo-tachado {
+  stroke-dasharray: 23;
+  stroke-dashoffset: 23;
+  transition: stroke-dashoffset 0.26s var(--ease);
+}
+
+.ojo[aria-pressed="true"] {
+  color: var(--color-crit);
+}
+
+.ojo[aria-pressed="true"] .ojo-tachado {
+  stroke-dashoffset: 0;
 }
 
 /* ---------- el paso de una pantalla a la otra ---------- */
@@ -128,6 +260,24 @@
   color: var(--color-crit);
 }
 
+/* ---------- cómo se apilan los bloques ---------- */
+
+/* ESTO ES LO QUE FALTABA Y DEJÓ LA PANTALLA ENCIMADA. Las dos
+   columnas eran dos `<div>` pelados: adentro, el resumen, la cola, el
+   gráfico y las cuentas se apilaban pegados uno contra otro, sin un
+   milímetro entre ellos, y la pantalla se leía como un solo bloque.
+   El `gap` existía sólo de 960 px para arriba, que es justo donde no
+   se mira.
+
+   Va en el contenedor y no en cada tarjeta: una tarjeta no tiene por
+   qué saber qué viene abajo. */
+.admin-columnas,
+.admin-columnas > div {
+  display: grid;
+  gap: 14px;
+  align-content: start;
+}
+
 /* ---------- escritorio ---------- */
 
 /* Desde 960 px el resumen y la cola quedan a la izquierda y la lista
@@ -144,16 +294,8 @@
   }
 
   .admin-columnas {
-    display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-    gap: 14px;
     align-items: start;
-  }
-
-  .admin-columnas > * {
-    display: grid;
-    gap: 14px;
-    align-content: start;
   }
 }
 
@@ -166,29 +308,76 @@
   padding: 0 16px 16px;
 }
 
-/* El botón que atiende un pedido, dentro del aviso.
-
-   CHICO Y A LA DERECHA, no una barra de ancho completo. Con el botón
-   grande, dos pedidos en cola eran dos slabs oscuros que pesaban más
-   que el resto de la pantalla junta; y el aviso ya dice qué pasa, así
-   que el botón sólo tiene que estar ahí, no gritar. */
-.avisos .alert .btn {
-  grid-column: 2;
-  /* `width: auto` además de `justify-self`: `.btn` es de ancho
-     completo, y alinear al principio una pieza que mide 100% de su
-     columna no la achica ni un píxel. */
-  width: auto;
-  justify-self: start;
-  margin-top: 6px;
-  padding: 7px 15px;
-  min-height: 34px;
-  font-size: 12px;
+/* LA CABECERA DE LA COLA, EN UNA FILA. `.card-head` se apila en
+   columna hasta 720 px, que es lo correcto cuando a la derecha hay un
+   conmutador; acá a la derecha hay una píldora con un número, y
+   apilada quedaba suelta debajo del subtítulo, sin nada que la
+   explicara. Con dos piezas de altura distinta la fila entra sin
+   problema desde 360 px. */
+.cabecera-cola {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-/* Lo que todavía no tiene nada adentro no ocupa lugar. Sin esto, la
-   caja del enlace y el renglón de aviso dejan un hueco de 30 px al
-   pie de la tarjeta de contraseña antes de que se use. */
-.hoja-acciones > div:empty,
-.hoja-acciones > .dicho:not(.visible) {
-  display: none;
+/* El aviso de la cola, tocable entero.
+
+   `.alert` ya arma dos columnas —icono y texto—; acá se le suma una
+   tercera para la flecha, y nada más: el fondo, el canto de color y
+   la sombra son los de la pieza, sin tocar. */
+.aviso-tocable {
+  grid-template-columns: 26px 1fr 16px;
+  align-items: center;
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+  /* `.alert` no es un botón y por eso no trae estas tres. */
+  font: inherit;
+  color: inherit;
+  transition: transform 0.18s var(--ease);
+}
+
+.aviso-tocable:active {
+  transform: scale(0.985);
+}
+
+.aviso-texto {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* El renglón de abajo, con el tamaño que `.alert p` le da al suyo.
+   Acá es un `<span>` —adentro de un `<button>` no puede ir un `<p>`—
+   y por eso hay que repetirlo: el selector de la billetera busca un
+   párrafo y no lo encuentra. */
+.aviso-texto > span {
+  font-size: var(--text-sub);
+  line-height: 1.4;
+  color: var(--color-ink-3);
+}
+
+/* El correo no se parte en dos renglones: con uno largo, el aviso
+   crecía el doble y la cola dejaba de leerse de un vistazo. */
+.aviso-texto b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.aviso-flecha {
+  display: grid;
+  place-items: center;
+  color: var(--color-ink-4);
+}
+
+.aviso-flecha svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }

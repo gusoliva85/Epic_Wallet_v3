@@ -63,6 +63,29 @@ function decir(sel, texto, tono = "bien") {
    Entrar
    =================================================================== */
 
+/* Ver y no ver la contraseña.
+ *
+ * `aria-pressed` no es decoración: es lo que hace que un lector de
+ * pantalla diga «mostrar la contraseña, activado» en vez de leer un
+ * botón sin estado. El CSS también se cuelga de ese atributo, así que
+ * acá no hay ninguna clase que mantener en sincronía. */
+$("#btn-ojo").addEventListener("click", () => {
+  const campo = $("#clave");
+  const boton = $("#btn-ojo");
+  const viendo = campo.type === "text";
+
+  campo.type = viendo ? "password" : "text";
+  boton.setAttribute("aria-pressed", String(!viendo));
+  boton.setAttribute(
+    "aria-label",
+    viendo ? "Mostrar la contraseña" : "Ocultar la contraseña",
+  );
+  // El foco vuelve al campo, y al final de lo escrito: tocar el ojo
+  // es para seguir escribiendo, no para irse a otro lado.
+  campo.focus();
+  campo.setSelectionRange(campo.value.length, campo.value.length);
+});
+
 $("#form-entrar").addEventListener("submit", async (ev) => {
   ev.preventDefault();
   const boton = $("#btn-entrar");

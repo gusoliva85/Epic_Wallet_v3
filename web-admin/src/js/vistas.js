@@ -68,18 +68,26 @@ export function resumen(r) {
 
 /* ---------- la cola de contraseñas ---------- */
 
+/* EL AVISO ENTERO SE TOCA, y no lleva un botón adentro.
+ *
+ * Con un botón «Atender» colgando debajo del texto, cada pedido eran
+ * tres piezas —icono, texto, botón— apiladas con un hueco al costado,
+ * y dos pedidos en cola ocupaban media pantalla. Tocando el aviso se
+ * llega al mismo lugar con los mismos toques, y la pieza se lee igual
+ * que una fila de la lista de abajo: eso ya se sabe que se toca.
+ *
+ * Es un `<button>` y no un `<div>` con un `click`: así lo alcanza el
+ * tabulador y un lector de pantalla lo anuncia como lo que es. */
 function pedido(c) {
   return `
-<div class="alert cg a-pend" role="note">
-  <span class="alert-ico" role="img" aria-label="Pendiente">${svg("llave")}</span>
-  <div>
+<button class="alert cg a-pend aviso-tocable" type="button" data-abrir="${esc(c.id)}">
+  <span class="alert-ico" aria-hidden="true">${svg("llave")}</span>
+  <span class="aviso-texto">
     <b>${esc(c.email)}</b>
-    <p>Pidió poder cambiar su contraseña</p>
-  </div>
-  <button class="btn btn--principal" type="button" data-abrir="${esc(c.id)}">
-    Atender
-  </button>
-</div>`;
+    <span>Pidió poder cambiar su contraseña</span>
+  </span>
+  <span class="aviso-flecha" aria-hidden="true">${svg("flecha")}</span>
+</button>`;
 }
 
 /** La tarjeta de la cola. Devuelve cadena vacía si no hay nadie: un
@@ -89,7 +97,7 @@ export function cola(cuentas) {
   if (!piden.length) return "";
   return `
 <article class="card shell">
-  <div class="card-head">
+  <div class="card-head cabecera-cola">
     <div>
       <h2>Contraseñas en cola</h2>
       <p>Pidieron poder cambiarla.</p>
