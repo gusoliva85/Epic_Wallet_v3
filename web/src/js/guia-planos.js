@@ -149,11 +149,50 @@ const vencimientos = () => {
   return marco(topbar() + bloque(8, 32, P.w - 16, 34) + bloque(8, 72, P.w - 16, 138, { on: true }) + filas + botnav(3));
 };
 
+/* 5 · movimientos: la lista del mes */
+const movimientos = () => {
+  let filas = "";
+  for (let i = 0; i < 5; i++) {
+    const y = 86 + i * 24;
+    filas +=
+      `<circle cx="22" cy="${y + 9}" r="6" fill="var(--sobre-realce)" opacity=".5"/>` +
+      `<rect x="34" y="${y + 3}" width="${52 - (i % 3) * 8}" height="5" rx="2.5" fill="var(--sobre-realce)" opacity=".75"/>` +
+      `<rect x="34" y="${y + 12}" width="26" height="4" rx="2" fill="var(--sobre-realce)" opacity=".35"/>` +
+      `<rect x="${P.w - 56}" y="${y + 6}" width="${34 - (i % 2) * 8}" height="6" rx="3" fill="var(--sobre-realce)" opacity=".85"/>`;
+  }
+  return marco(
+    topbar() +
+      // La barra del mes y el buscador, que es lo que corona la lista.
+      bloque(8, 32, P.w - 16, 18) +
+      bloque(8, 56, P.w - 16, 20) +
+      `<circle cx="20" cy="66" r="4" fill="none" stroke="var(--color-ink-4)" stroke-width="1.4" opacity=".55"/>` +
+      `<path d="M23 69l4 4" stroke="var(--color-ink-4)" stroke-width="1.4" stroke-linecap="round" opacity=".55"/>` +
+      bloque(8, 82, P.w - 16, 128, { on: true }) +
+      filas +
+      botnav(1),
+  );
+};
+
+/* 8 · ajustes */
+const ajustes = () => {
+  let filas = "";
+  for (let i = 0; i < 5; i++) {
+    const y = 48 + i * 32;
+    filas +=
+      `<rect x="16" y="${y + 10}" width="${54 - (i % 3) * 10}" height="5" rx="2.5" fill="var(--sobre-realce)" opacity=".75"/>` +
+      `<rect x="16" y="${y + 19}" width="34" height="4" rx="2" fill="var(--sobre-realce)" opacity=".3"/>` +
+      `<path d="M${P.w - 26} ${y + 11}l6 5-6 5" fill="none" stroke="var(--sobre-realce)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" opacity=".6"/>`;
+  }
+  return marco(topbar() + bloque(8, 32, P.w - 16, 178, { on: true }) + filas + botnav(-1));
+};
+
 export const PLANOS = {
   inicio,
   masBoton,
   grafico,
   categorias,
+  movimientos,
   historial,
   vencimientos,
+  ajustes,
 };

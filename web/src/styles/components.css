@@ -5442,7 +5442,10 @@ select.inp {
   flex: 1;
   display: flex;
   flex-direction: column;
-  gap: 13px;
+  /* Centrado: con el plano acotado sobra alto, y el bloque entero
+     queda a media altura en vez de pegado arriba. */
+  justify-content: center;
+  gap: 14px;
   min-height: 0;
 }
 
@@ -5456,24 +5459,37 @@ select.inp {
   color: var(--color-ink-4);
 }
 
+/* El título manda: es lo primero que se lee y lo que dice de qué
+   trata la diapositiva. A 22 px no le ganaba al plano (Gustavo,
+   2026-12-06: "el título queda muy chico... no se distingue"). */
 .guia-titulo {
   margin: 0;
   font-family: var(--font-display);
-  font-size: 22px;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: 26px;
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -0.01em;
   color: var(--color-ink);
 }
 
 /* El plano va en un surco: es lo único de la pantalla que no se toca,
    y hundido lo dice sin necesidad de un borde. */
+/* El plano ILUSTRA, no protagoniza. Sin el tope de altura se comía la
+   pantalla y dejaba el texto apretado contra el botón, chiquito y
+   abajo de todo: "le das mucha entidad a la imagen y no se ve de qué
+   trata". Con 38vh queda del tamaño de un teléfono visto de lejos, que
+   es lo que tiene que ser. */
 .guia-plano {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
+  max-height: 38vh;
+  /* `center` y no el estirado de siempre: el surco se ajusta al plano
+     en vez de dejar dos palmos de material gris a los costados. */
+  align-self: center;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 14px;
+  padding: 14px 16px;
   border-radius: var(--radius-sm);
   background: var(--surf-2);
   box-shadow: var(--hundido-sm);
@@ -5491,15 +5507,21 @@ select.inp {
   max-height: 100%;
 }
 
+/* El texto es la explicación: se lee a tamaño de lectura, no de pie
+   de foto. */
 .guia-texto {
+  flex: 0 0 auto;
   margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15.5px;
+  line-height: 1.55;
   color: var(--color-ink-2);
 }
 
+/* Aire entre el texto y el botón: pegados, el texto parecía la
+   etiqueta del botón. */
 .guia-pie {
   flex: 0 0 auto;
+  margin-top: 4px;
 }
 
 /* El botón: el mismo naranja y las mismas dos sombras de la señal que

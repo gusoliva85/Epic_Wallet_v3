@@ -54,6 +54,13 @@ export const SLIDES = [
     plano: "categorias",
   },
   {
+    vista: "Movimientos",
+    titulo: "Todo lo del mes, uno por uno",
+    texto:
+      "Movimientos es la lista completa del mes, del último al primero. Buscás por nombre, filtrás por categoría, y tocando uno lo editás o lo borrás. Lo que cargás acá es lo que suman las tarjetas de Inicio.",
+    plano: "movimientos",
+  },
+  {
     vista: "Historial",
     titulo: "Comparar con los meses anteriores",
     texto:
@@ -67,20 +74,37 @@ export const SLIDES = [
       "Prendé las categorías que pagás todos los meses y decile qué día vencen. Te avisa antes, y deja de avisar sola en cuanto cargás un movimiento de esa categoría.",
     plano: "vencimientos",
   },
+  {
+    vista: "Ajustes",
+    titulo: "Lo que podés cambiar",
+    texto:
+      "Acá viven tus categorías —crearlas, renombrarlas, elegirles icono—, el tema claro u oscuro, tus datos de cuenta y el respaldo. Nada de lo que toques acá borra un movimiento.",
+    plano: "ajustes",
+  },
 ];
 
-/* Qué diapositiva abre el «?» en cada sección. Las que no están acá
-   caen en la primera: es el recorrido entero, que nunca está de más.
+/* QUÉ ABRE EL «?» EN CADA SECCIÓN, y es lo que lo distingue del
+   recorrido: no abre las ocho paradas en una, abre SÓLO las de esa
+   pantalla. Pedido de Gustavo el 2026-12-06: "si estoy en movimiento y
+   abro, quiero que me explique qué es lo que veo en movimiento. Con el
+   mismo modal, pero solamente con esas descripciones".
 
-   Inicio tiene tres diapositivas (tablero, gráfico, categorías) y el
-   «?» abre la primera: desde ahí se llega a las otras dos tocando
-   «Siguiente», que es justamente el recorrido. */
-const PRIMERA_DE = {
-  inicio: 0,
-  movimientos: 1,
-  historial: 4,
-  vencimientos: 5,
+   Inicio se lleva cuatro porque son cuatro piezas de la misma
+   pantalla: el tablero, el botón de cargar, el gráfico y las
+   categorías. Las demás, una cada una.
+
+   Cartera y Patrimonio no tienen diapositiva propia todavía: ahí el
+   «?» abre el recorrido entero, que nunca está de más. */
+const GRUPOS = {
+  inicio: [0, 1, 2, 3],
+  movimientos: [4],
+  historial: [5],
+  vencimientos: [6],
+  config: [7],
 };
+
+/** El recorrido completo: las ocho, en orden. */
+const TODAS = SLIDES.map((_, i) => i);
 
 /* La constancia de que ya lo vio. Lleva el id de la cuenta adentro
    porque dos personas pueden usar el mismo teléfono y la segunda
@@ -111,7 +135,11 @@ function anotarQueLoVio(id) {
 // ===================================================================
 
 let hoja = null;
-let indice = 0;
+/* La secuencia en curso: qué diapositivas de `SLIDES` se están
+   mostrando y en cuál estamos. Con el recorrido entero son las ocho;
+   con el «?» de Movimientos, una sola. */
+let secuencia = TODAS;
+let paso = 0;
 let usuario = null;
 let ruta = "inicio";
 
@@ -121,15 +149,15 @@ function pintar() {
   const boton = document.getElementById("guia-siguiente");
   if (!cuerpo || !barra || !boton) return;
 
-  const s = SLIDES[indice];
-  const ultima = indice === SLIDES.length - 1;
+  const s = SLIDES[secuencia[paso]];
+  const ultima = paso === secuencia.length - 1;
 
-  barra.style.width = `${((indice + 1) / SLIDES.length) * 100}%`;
+  barra.style.width = `${((paso + 1) / secuencia.length) * 100}%`;
 
   // Los textos son nuestros, no del servidor: van literales. Si algún
   // día salen de la API, pasan por `esc()`.
   cuerpo.innerHTML =
-    `<span class="guia-paso"><b>${indice + 1}</b> de ${SLIDES.length} · ${s.vista}</span>` +
+    `<span class="guia-paso"><b>${paso + 1}</b> de ${secuencia.length} · ${s.vista}</span>` +
     `<h2 class="guia-titulo" id="guia-titulo">${s.titulo}</h2>` +
     `<div class="guia-plano">${PLANOS[s.plano]()}</div>` +
     `<p class="guia-texto">${s.texto}</p>`;
@@ -137,26 +165,38 @@ function pintar() {
   boton.textContent = ultima ? "Cerrar" : "Siguiente";
 }
 
-/** Abre el recorrido en la diapositiva `desde` (0 por omisión). */
-export function abrir(desde = 0) {
+/**
+ * Abre el recorrido con las diapositivas que se le pasen.
+ * @param {number[]} cuales índices de `SLIDES`; por omisión, todas
+ */
+export function abrir(cuales = TODAS) {
   if (!hoja) return;
-  indice = Math.min(Math.max(desde, 0), SLIDES.length - 1);
+  secuencia = cuales.length ? cuales : TODAS;
+  paso = 0;
   pintar();
   hoja.abrir();
 }
 
+/** Las diapositivas que le tocan a una sección. */
+export function grupoDe(seccion) {
+  return GRUPOS[seccion] ?? TODAS;
+}
+
 /** «Siguiente», y en la última «Cerrar». */
 function siguiente() {
-  if (indice >= SLIDES.length - 1) {
+  if (paso >= secuencia.length - 1) {
     hoja?.cerrar();
     return;
   }
-  indice += 1;
+  paso += 1;
   pintar();
 }
 
 /* Se anota al CERRAR, no al llegar a la última: quien cierra con
-   Escape en la tercera tampoco quiere que vuelva a aparecer sola. */
+   Escape en la tercera tampoco quiere que vuelva a aparecer sola.
+
+   Lo anota también cuando lo abrió el «?»: si ya lo fue a buscar a
+   mano, el recorrido automático ya no le enseña nada. */
 function alCerrar() {
   if (usuario?.id) anotarQueLoVio(usuario.id);
 }
@@ -191,7 +231,8 @@ function revisarPrimeraVez() {
   pendiente = setTimeout(() => {
     const visible = !document.getElementById("acceso")?.hidden;
     if (debeAbrirseSolo(usuario, { accesoVisible: visible, abierta: hoja?.estaAbierta() })) {
-      abrir(0);
+      // La primera vez SIEMPRE son las ocho: es el paseo completo.
+      abrir(TODAS);
     }
   }, 700);
 }
@@ -204,9 +245,9 @@ export async function conectar() {
   hoja = crearHoja(nodo, { alCerrar });
   if (!hoja) return;
 
-  // El «?» no alterna: abre en la diapositiva de la pantalla donde
+  // El «?» no alterna: abre las diapositivas de la pantalla donde
   // estás. Por eso no se le pasa como `disparador` a `crearHoja`.
-  disparador?.addEventListener("click", () => abrir(PRIMERA_DE[ruta] ?? 0));
+  disparador?.addEventListener("click", () => abrir(grupoDe(ruta)));
   document.getElementById("guia-siguiente")?.addEventListener("click", siguiente);
 
   // En `document`: es donde `router.js` emite `epic:ruta`.

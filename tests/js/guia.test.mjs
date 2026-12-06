@@ -35,11 +35,11 @@ function almacen(inicial = {}) {
   };
 }
 
-describe("las seis diapositivas", () => {
+describe("las ocho diapositivas", () => {
   test("todas tienen vista, título, texto y un plano que existe", async () => {
     const { SLIDES } = await import(modulo("guia.js"));
     const { PLANOS } = await import(modulo("guia-planos.js"));
-    assert.equal(SLIDES.length, 6);
+    assert.equal(SLIDES.length, 8);
     for (const s of SLIDES) {
       assert.ok(s.vista && s.titulo && s.texto, "falta un texto");
       assert.equal(typeof PLANOS[s.plano], "function", `plano ${s.plano}`);
@@ -64,6 +64,50 @@ describe("los planos", () => {
       const anillos = (dibujar().match(/class="anillo"/g) ?? []).length;
       assert.equal(anillos, 1, `${nombre} tiene ${anillos} anillos`);
     }
+  });
+});
+
+describe("qué abre el «?» en cada pantalla", () => {
+  /* Es LA diferencia entre el «?» y el recorrido: el «?» no abre las
+     ocho paradas en una, abre sólo las de esa pantalla. */
+
+  test("Inicio abre sus cuatro: el tablero, cargar, el gráfico y las categorías", async () => {
+    const { grupoDe, SLIDES } = await import(modulo("guia.js"));
+    const g = grupoDe("inicio");
+    assert.deepEqual(g, [0, 1, 2, 3]);
+    assert.deepEqual(
+      g.map((i) => SLIDES[i].vista),
+      ["Inicio", "Cargar", "Inicio", "Inicio"],
+    );
+  });
+
+  test("cada una de las otras abre la suya, y sólo la suya", async () => {
+    const { grupoDe, SLIDES } = await import(modulo("guia.js"));
+    for (const [seccion, vista] of [
+      ["movimientos", "Movimientos"],
+      ["historial", "Historial"],
+      ["vencimientos", "Vencimientos"],
+      ["config", "Ajustes"],
+    ]) {
+      const g = grupoDe(seccion);
+      assert.equal(g.length, 1, `${seccion} abre ${g.length} diapositivas`);
+      assert.equal(SLIDES[g[0]].vista, vista);
+    }
+  });
+
+  test("una sección sin grupo propio abre el recorrido entero", async () => {
+    const { grupoDe, SLIDES } = await import(modulo("guia.js"));
+    for (const seccion of ["inversiones", "patrimonio", "cualquiera"]) {
+      assert.equal(grupoDe(seccion).length, SLIDES.length, seccion);
+    }
+  });
+
+  test("ninguna diapositiva queda fuera de todos los grupos", async () => {
+    const { grupoDe, SLIDES } = await import(modulo("guia.js"));
+    const cubiertas = new Set(
+      ["inicio", "movimientos", "historial", "vencimientos", "config"].flatMap(grupoDe),
+    );
+    assert.equal(cubiertas.size, SLIDES.length);
   });
 });
 
