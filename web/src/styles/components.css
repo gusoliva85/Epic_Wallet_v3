@@ -5450,6 +5450,12 @@ select.inp {
   grid-template-rows: auto auto 1fr auto;
   gap: 14px;
   min-height: 0;
+  /* TODO SOBRE EL MISMO EJE. El paso, el título, el plano y el texto
+     comparten el centro: así la diapositiva se lee como una sola
+     columna y no como tres bloques sueltos, uno a la izquierda y la
+     imagen en el medio. Pedido de Gustavo el 2026-12-06: "tratá de
+     alinearlo tanto de forma vertical como horizontal". */
+  text-align: center;
 }
 
 .guia-paso {
@@ -5476,6 +5482,10 @@ select.inp {
   /* Un respiro bajo el título: pegado al plano, los dos se leían como
      una sola mancha. */
   margin-bottom: 2px;
+  /* En pantallas anchas el título no se estira de punta a punta: un
+     renglón de 40 palabras no se lee. */
+  max-width: 24ch;
+  margin-inline: auto;
 }
 
 /* El plano va en un surco: es lo único de la pantalla que no se toca,
@@ -5490,7 +5500,7 @@ select.inp {
      surco se encogía a nada, porque su único contenido es un SVG cuyo
      alto sale del padre. `min()` es el tope: lo que sobre en pantallas
      altas no lo agranda. */
-  height: min(100%, 38vh);
+  height: 100%;
   /* `center` y no el estirado de siempre: el surco se ajusta al plano
      en vez de dejar dos palmos de material gris a los costados. */
   align-self: center;
@@ -5520,9 +5530,14 @@ select.inp {
    de foto. */
 .guia-texto {
   margin: 0;
+  max-width: 42ch;
+  margin-inline: auto;
   font-size: 16.5px;
   line-height: 1.6;
   color: var(--color-ink-2);
+  /* Un pelo de balance para que no quede un renglón de dos palabras
+     colgando al final de un párrafo centrado. */
+  text-wrap: balance;
 }
 
 /* Aire entre el texto y el botón: pegados, el texto parecía la
