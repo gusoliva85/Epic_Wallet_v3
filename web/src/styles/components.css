@@ -2264,6 +2264,17 @@
   stroke-linejoin: round;
 }
 
+/* LA ELEGIDA SE PINTA DEL COLOR DE LO QUE ES, no de un gris de "esto
+   está seleccionado" (Gustavo, 2026-12-06: "no quiero que el botón
+   cambie a botón gris… veo todo muy blanco y gris").
+
+   Son exactamente los dos colores de las tarjetas macizas del tablero
+   (F20-T06): el egreso lleva el naranja de «Sale» y el ingreso el
+   carbón de «Entra». Pintar las DOS de naranja sería usar la señal
+   —que en este sistema quiere decir egreso, alerta, vencimiento y
+   borrar, y nada más— para decir «elegido», y encima pintaría de color
+   de gasto el botón de ingreso. Así, el color dice qué elegiste, no
+   sólo que elegiste algo, y es el mismo que ya enseña el tablero. */
 .tipo-mov button.activa {
   background: var(--card-entra);
   color: var(--on-card-maciza);
@@ -2271,6 +2282,14 @@
     var(--card-maciza-in),
     4px 4px 9px var(--card-entra-sh-lo),
     -3px -3px 7px var(--card-entra-sh-hi);
+}
+
+.tipo-mov button.activa[data-tipo="expense"] {
+  background: var(--card-sale);
+  box-shadow:
+    var(--card-maciza-in),
+    4px 4px 9px var(--card-sale-sh-lo),
+    -3px -3px 7px var(--card-sale-sh-hi);
 }
 
 /* Apretada se hunde, como todo botón del sistema. */
@@ -2282,6 +2301,12 @@
   box-shadow:
     var(--card-maciza-in),
     inset 3px 3px 7px var(--card-entra-sh-lo);
+}
+
+.tipo-mov button.activa[data-tipo="expense"]:active {
+  box-shadow:
+    var(--card-maciza-in),
+    inset 3px 3px 7px var(--card-sale-sh-lo);
 }
 
 .tipo-mov button:focus-visible {
