@@ -26,6 +26,9 @@ COPY scripts/ ./scripts/
 # del proveedor de autenticación, porque el frontend las necesitaba
 # para hablarle. Ahora el login es nuestro y vive en el mismo origen:
 # no hay ninguna configuración que pasarle al navegador.
-RUN npm run build
+# `build:web` y no `build`: desde F22-T05, `npm run build` compila
+# además el administrador, y esta imagen no tiene `web-admin/` adentro
+# —ni tiene por qué—. Cada sitio compila el suyo.
+RUN npm run build:web
 
 CMD ["sh", "-c", "rm -rf /destino/* /destino/.[!.]* 2>/dev/null; cp -a /build/web/. /destino/"]
