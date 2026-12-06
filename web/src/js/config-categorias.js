@@ -9,10 +9,13 @@
    esa categoría (Regla 34), así que el selector se esconde al editar
    y `PATCH` ni siquiera acepta ese campo (Técnico F03-T08).
 
-   El selector de tipo es un `.view-switch`. `views/vistas.js` tiene un
-   delegado genérico que también le cambia la clase `activa` a
-   cualquier `.view-switch button` del documento, pero no alcanza con
-   eso solo: qué tipo quedó elegido es parte de lo que este archivo
+   El selector de tipo es un `.tipo-mov` —la misma pieza que el alta de
+   movimiento (F21-T04a), unificada el 2026-12-06— y este archivo es su
+   único dueño: `components/switch.js` sólo sabe de `.view-switch`.
+   Cuando era un `.view-switch`, `views/vistas.js` tenía además un
+   delegado genérico que le cambiaba la clase `activa` a cualquiera del
+   documento, y tampoco alcanzaba con eso: qué tipo quedó elegido es
+   parte de lo que este archivo
    necesita leer al guardar, así que tiene su propio oyente — sin él,
    probar esta pantalla sola (sin cargar `vistas.js`) no podría elegir
    un tipo, y el comportamiento de verdad dependería en secreto de que
@@ -26,7 +29,6 @@
 import { api, ApiError } from "./api.js";
 import { esc } from "./format.js";
 import { toast } from "./components/toast.js";
-import { activar } from "./components/switch.js";
 import { crearHoja } from "./components/sheet.js";
 import { bloqueCargando, error as estadoError, vacio } from "./components/estados.js";
 import { categorias as categoriasCacheadas, invalidarCategorias } from "./cache-categorias.js";
@@ -105,12 +107,23 @@ async function cargar() {
 //  La hoja de alta y edición
 // ===================================================================
 
+/* EL TIPO ES UN `.tipo-mov` Y ESTE ARCHIVO ES SU UNICO DUENO.
+   `components/switch.js` sólo sabe de `.view-switch`, que tiene una
+   pastilla que viaja; esta pieza no la tiene, así que marcar la
+   elegida es trabajo de acá. Es lo mismo que hace `alta-movimiento.js`
+   con el suyo: la misma pieza, en los dos lados, elegida igual. */
 function elegirTipo(tipo) {
-  activar($("hoja-categoria")?.querySelector(`.view-switch button[data-tipo="${tipo}"]`));
+  const grupo = $("hoja-categoria")?.querySelector(".tipo-mov");
+  if (!grupo) return;
+  for (const boton of grupo.querySelectorAll("button[data-tipo]")) {
+    const esta = boton.dataset.tipo === tipo;
+    boton.classList.toggle("activa", esta);
+    boton.setAttribute("aria-pressed", String(esta));
+  }
 }
 
 function tipoElegido() {
-  const activo = $("hoja-categoria")?.querySelector(".view-switch button.activa");
+  const activo = $("hoja-categoria")?.querySelector(".tipo-mov button.activa");
   return activo?.dataset.tipo ?? "expense";
 }
 
@@ -282,7 +295,7 @@ export function arrancar() {
 
   $("btn-nueva-categoria")?.addEventListener("click", () => abrirAlta(control));
 
-  for (const b of hoja.querySelectorAll(".view-switch button[data-tipo]")) {
+  for (const b of hoja.querySelectorAll(".tipo-mov button[data-tipo]")) {
     b.addEventListener("click", () => elegirTipo(b.dataset.tipo));
   }
 

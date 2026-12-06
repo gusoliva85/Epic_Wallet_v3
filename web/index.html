@@ -1306,14 +1306,33 @@
 
           <div class="campo" id="categoria-tipo-campo">
             <label id="categoria-tipo-etiqueta">Tipo</label>
+            <!-- La MISMA pieza que el tipo del alta de movimiento
+                 (`.tipo-mov`, F21-T04a), y en el mismo orden: es la misma
+                 decisión, así que se elige igual en los dos lados. Era un
+                 `.view-switch` chico; Gustavo pidió unificarlos el
+                 2026-12-06. NO es un `.view-switch`: no tiene pastilla que
+                 viaje, así que `components/switch.js` no lo toca. -->
             <div
-              class="view-switch"
+              class="tipo-mov"
               role="group"
               aria-labelledby="categoria-tipo-etiqueta"
             >
-              <button type="button" data-tipo="income">Ingreso</button>
-              <button type="button" data-tipo="expense" class="activa">
+              <button
+                type="button"
+                data-tipo="expense"
+                class="activa"
+                aria-pressed="true"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 5v14M6 13l6 6 6-6" />
+                </svg>
                 Egreso
+              </button>
+              <button type="button" data-tipo="income" aria-pressed="false">
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 19V5M6 11l6-6 6 6" />
+                </svg>
+                Ingreso
               </button>
             </div>
           </div>
