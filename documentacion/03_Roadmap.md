@@ -786,6 +786,15 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **Cómo se verifica:** crear una cuenta de prueba y **no hacer nada más**: el recorrido se abre solo y se entiende sin explicación. Terminarlo: no vuelve. Tocar el «?» de Movimientos: abre el slide de Movimientos. En la cuenta de Gustavo, que ya tiene todo, no se abre solo nunca. **La cuenta de prueba se borra en la misma tarea.**
   **Respaldo:** no toca la base ni los datos — frontend. *(Guarda en `localStorage` que el recorrido ya se vio.)*
 
+- [x] **F21-T07 · Traer lo que los otros cargaron en la versión anterior (06-dic)**
+  **Tipo:** Datos · **Ref:** el export que Gustavo dejó en `documentacion/Export Database/` (carpeta fuera de Git: ahí viven datos de personas)
+  **Hecho el 2026-12-06.** Pidió volcar a Contabo todo lo del export **menos lo suyo**, que lo carga acá.
+  **Qué había de verdad:** de los seis perfiles del export, **tres son personas** —Gustavo y dos más— y los otros tres son cuentas de prueba de la versión anterior, que **no se importan**.
+  **Qué cambió:** una sola cuenta. **+23 movimientos** (4 de noviembre, 19 de diciembre), **+1 mes** y los **17 totales por categoría** de sus dos meses. La otra persona no cargó nada desde el export anterior. Gustavo, intacto por orden expresa.
+  **LO QUE NO SE TOCÓ, Y ES LO QUE IMPORTA:** en Contabo hay **tres cuentas que no existen en el export**, gente que se registró directo acá, y una de ellas ya tiene veinte movimientos propios. Un import de «reemplazar todo» las habría borrado. Por eso el script es **sólo INSERT y UPDATE de filas de la cuenta que cambió**, sin un `DELETE` en ninguna línea, y empieza comprobando que la cuenta sea la que se cree.
+  **El procedimiento, que es lo que protege los datos:** respaldo verificado antes —en el servidor y en la carpeta de respaldos—, ensayo completo con `rollback` para ver que entrara limpio, `commit` recién después, y un segundo respaldo al terminar. El script y su generador quedan en la carpeta del export, fuera de Git.
+  **Cómo se verificó:** los totales guardados de cada mes coinciden al peso con la suma de los movimientos; ninguna fila quedó cruzada entre cuentas; las otras cinco cuentas tienen exactamente los mismos números que antes.
+
 - [ ] **F21-T08 · Una palabra por concepto, y los detalles sueltos**
   **Tipo:** Frontend · **Ref:** `06_Mejoras_de_Experiencia.md` §7 · `epic-wallet-ux` §8
   **Hacer:** (1) **Una categoría se llama «categoría» en Ajustes e «ítem» en Vencimientos y en «Comparación por ítem»**: queda **categoría** en todos lados. Y «mes actual» quiere decir dos cosas —el mes de hoy y el que estás mirando—: lo segundo pasa a **mes en pantalla**. (2) **El error de un formulario aparece arriba del botón**, no pegado al campo que lo causó: se mueve. (3) Las deudas chicas que arrastra el resumen 3.1: la tabla de meses toca los bordes a mitad de scroll, el icono de pollería, el camino inerte de `enlace-correo.js`.
