@@ -869,7 +869,9 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **El CSS no se copia: se importa.** `web-admin/src/app.css` hace `@import` de los tres archivos de `web/src/styles/`, así que un token que cambie allá cambia acá en el próximo build. Propio son 140 líneas: medidas y tiempos, ningún color.
   **Tres módulos de JavaScript también se comparten** —`sheet.js`, `format.js`, `tema.js`— vía `scripts/compartir-admin.mjs`, que los copia en cada build con un aviso de «no editar». El original sigue teniendo un solo dueño.
   **Lo que es propio del administrador** —`api.js`, `vistas.js`, `tiempo.js`, `app.js`— no importa nada de la billetera: así no hubo que tocarla ni una línea para que esto exista.
-  **Cómo se verifica:** 25 pruebas nuevas de JavaScript sobre las vistas y las fechas. Que ningún dato entre sin `esc()`, que ninguna vista escriba un color a mano, y que las fechas se cuenten contra el día de Buenos Aires.
+  **Cómo se verifica:** 29 pruebas nuevas de JavaScript sobre las vistas, las fechas y los estilos. Que ningún dato entre sin `esc()`, que ninguna vista escriba un color a mano, y que las fechas se cuenten contra el día de Buenos Aires.
+  **Corrección del 2026-12-06, después de verla en el celular:** la distribución estaba mal. (1) El `gap` entre bloques vivía sólo dentro de `@media (min-width: 960px)`, así que en el teléfono el resumen, la cola, el gráfico y las cuentas se apilaban pegados. (2) El sello de la marca era un cuadrado negro: **un `<path>` sin reglas se pinta relleno**, y el fondo del sello es casi negro en los dos temas — la billetera no lo sufre porque su sprite trae sus propios `fill`. Lo mismo el ojo nuevo. (3) Faltaba el botón de ver y no ver la contraseña. (4) El «Atender» de la cola colgaba debajo del texto: ahora el aviso entero se toca, con su flecha, como una fila.
+  **Las dos pruebas que se agregaron son de lo que se rompió:** que toda pieza de SVG propia declare `fill: none`, y que la separación entre bloques no vuelva a quedar encerrada en un `@media`.
 
 - [~] **F22-T06 · El sitio**
   **Tipo:** Despliegue
