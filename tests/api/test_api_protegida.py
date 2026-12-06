@@ -42,6 +42,10 @@ pytestmark = pytest.mark.api
 #   incluso con el token de acceso ya vencido. Si pidiera sesión, una
 #   sesión vencida no se podría cerrar.
 #
+# - `/api/auth/pedir-clave`: es un golpe en la puerta, no una llave.
+#   No devuelve ningún secreto y responde lo mismo exista o no la
+#   cuenta; lo protege el límite por origen, no una sesión (F22-T03).
+#
 # `PUT /api/auth/password` NO está acá: pide sesión por su cuenta, y el
 # barrido de abajo lo comprueba junto con todas las demás.
 PUBLICAS = {
@@ -51,6 +55,7 @@ PUBLICAS = {
     "/api/auth/refresh",
     "/api/auth/logout",
     "/api/auth/reset",
+    "/api/auth/pedir-clave",
 }
 
 METODOS_IGNORADOS = {"head", "options"}
@@ -245,6 +250,7 @@ def test_la_lista_de_publicas_no_crecio_sin_que_nadie_lo_note() -> None:
         "/api/auth/refresh",
         "/api/auth/logout",
         "/api/auth/reset",
+    "/api/auth/pedir-clave",
     } == PUBLICAS, "cambió la lista de rutas públicas; cada una tiene que justificarse"
 
 

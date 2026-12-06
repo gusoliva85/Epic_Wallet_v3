@@ -86,6 +86,23 @@ class CambioDeClave(_Base):
     new_password: str = Field(..., min_length=1, max_length=200)
 
 
+class PedidoDeClave(_Base):
+    """Lo único que se manda para pedir una contraseña nueva."""
+
+    email: str = Field(..., min_length=3, max_length=320)
+
+
+class PedidoAnotado(_Base):
+    """La respuesta, que es siempre la misma.
+
+    No dice si el correo existe ni si el pedido entró: eso convertiría
+    el endpoint en un probador de correos. Dice lo que la pantalla
+    tiene que mostrar, que es «avisamos» y nada más.
+    """
+
+    ok: bool = True
+
+
 class UsuarioDeLaSesion(_Base):
     id: str
     email: str

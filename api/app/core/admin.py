@@ -70,3 +70,26 @@ def admin_actual(
 #: no en cada función: una ruta nueva nace cerrada sin que nadie tenga
 #: que acordarse.
 AdminActual = Annotated[Usuario, Depends(admin_actual)]
+
+
+def sesion_de_admin(
+    admin: AdminActual,
+    db: Annotated[Session, Depends(get_session)],
+) -> Session:
+    """La sesión que ve todas las cuentas.
+
+    ES LA ÚNICA DEL PROYECTO QUE NO ACTIVA RLS, y por eso pide
+    `AdminActual` antes de existir: no se puede obtener esta sesión
+    sin haber pasado el portón, porque FastAPI resuelve primero la
+    dependencia de arriba. Un endpoint que la pida sin ser de
+    administrador ya contestó 404 antes de llegar al cuerpo.
+
+    Las consultas que corren acá están en `repos/admin.py`, y lo que
+    las hace tolerables es lo que devuelven: cuentas y fechas, nunca
+    un importe. Ese archivo lo explica.
+    """
+    return db
+
+
+#: Para los endpoints de `/api/admin/*` que miran más de una cuenta.
+SesionDeAdmin = Annotated[Session, Depends(sesion_de_admin)]

@@ -275,12 +275,19 @@ def test_la_lista_cubre_todos_los_endpoints_con_id(cliente, cuentas, datos: Dato
     agrega a `_endpoints_con_id`, el barrido pasaría en verde sin haber
     probado el endpoint nuevo — que es exactamente el agujero que esta
     tarea viene a cerrar.
+
+    ÚNICA EXCEPCIÓN: `/api/admin/*` (F22). Ese id no es el de un
+    recurso del que llama: es el de otra cuenta, y el endpoint existe
+    justamente para cruzarlas. Probarlo acá daría el resultado
+    contrario al que busca este archivo. Lo que sí hay que probar
+    —que una cuenta común reciba 404 en todas ellas— lo prueba
+    `test_admin.py`, y ahí el barrido también se arma del esquema.
     """
     spec = cliente.get("/api/openapi.json").json()
     del_esquema = {
         (metodo, ruta)
         for ruta, metodos in spec["paths"].items()
-        if "{" in ruta
+        if "{" in ruta and not ruta.startswith("/api/admin/")
         for metodo in metodos
         if metodo in {"get", "post", "put", "patch", "delete"}
     }

@@ -23,14 +23,19 @@ from __future__ import annotations
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.orm import Session
 
 from ..core.db import get_session
+from ..core.limites import Limitador
 from ..core.security import UsuarioActual
+from ..repos import admin as repo_admin
+from ..repos import auth as repo_auth
 from ..schemas.auth import (
     CambioDeClave,
     Credenciales,
+    PedidoAnotado,
+    PedidoDeClave,
     Renovacion,
     RespuestaDeSesion,
     Restablecimiento,
@@ -42,6 +47,11 @@ from ..services import sesiones
 router = APIRouter(prefix="/auth", tags=["sesión"])
 
 Db = Annotated[Session, Depends(get_session)]
+
+#: Tres pedidos de contraseña por hora y por dirección de origen.
+#: Tres es más que suficiente para alguien que se equivocó de correo,
+#: y corta en seco a quien quiera llenar la cola del administrador.
+_PEDIDOS = Limitador(cuantos=3, segundos=3600)
 
 
 def _respuesta(s: sesiones.Sesion) -> RespuestaDeSesion:
@@ -139,3 +149,41 @@ def cambiar_password(datos: CambioDeClave, usuario: UsuarioActual, db: Db) -> Re
     return _respuesta(
         sesiones.cambiar_clave(db, usuario, datos.current_password, datos.new_password)
     )
+
+
+@router.post(
+    "/pedir-clave",
+    response_model=PedidoAnotado,
+    summary="Avisar que no se puede entrar",
+)
+def pedir_clave(datos: PedidoDeClave, pedido: Request, db: Db) -> PedidoAnotado:
+    """Deja el aviso en la cola del administrador. **No emite nada.**
+
+    LA DISTINCIÓN QUE SOSTIENE TODO ESTO: un enlace de contraseña es
+    una llave, y por eso sólo lo emite el administrador adentro del
+    servidor; esto es un golpe en la puerta, y por eso puede venir de
+    afuera sin token. Quien llama acá no recibe ningún secreto: recibe
+    `{"ok": true}`, exista o no la cuenta.
+
+    De ahí salen las tres reglas:
+
+    1. **La respuesta es siempre la misma.** Si cambiara según el
+       correo, cualquiera podría averiguar quién tiene cuenta.
+    2. **Tres por hora y por origen.** Lo de arriba, sin esto, es un
+       botón para llenarle la cola a Gustavo.
+    3. **Un pendiente por cuenta.** Lo garantiza `anotar_pedido`: diez
+       clics son un aviso, no diez.
+
+    No manda ningún correo: no hay servidor de correo en el proyecto y
+    no se agrega uno para esto. El aviso aparece en la pantalla del
+    administrador y el enlace se entrega por donde ya se entregaba.
+    """
+    origen = pedido.client.host if pedido.client else "desconocido"
+    if not _PEDIDOS.permitido(origen):
+        return PedidoAnotado()
+
+    usuario = repo_auth.buscar_por_correo(db, datos.email)
+    if usuario is not None:
+        repo_admin.anotar_pedido(db, usuario.id)
+
+    return PedidoAnotado()

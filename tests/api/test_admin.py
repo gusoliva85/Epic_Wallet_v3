@@ -222,3 +222,219 @@ def test_las_rutas_de_admin_viven_todas_bajo_el_mismo_prefijo() -> None:
     for ruta in app.openapi()["paths"]:
         if "admin" in ruta:
             assert ruta.startswith("/api/admin/"), ruta
+
+
+# ===================================================================
+#  Lo que lee · F22-T02
+# ===================================================================
+
+
+def _anotar_pedido(uid: str) -> None:
+    """Un pedido de contraseña en la cola, puesto a mano.
+
+    El endpoint público que lo crea es F22-T03; acá hace falta la fila
+    para probar que el tablero la cuenta y que atenderla la cierra.
+    """
+    motor = motor_compartido()
+    with motor.begin() as con:
+        con.execute(text("reset role"))
+        con.execute(
+            text(
+                "insert into public.password_requests (user_id, state) "
+                "values (:id, 'pendiente')"
+            ),
+            {"id": uid},
+        )
+
+
+def _estados_de_pedidos(uid: str) -> list[str]:
+    motor = motor_compartido()
+    with motor.begin() as con:
+        con.execute(text("reset role"))
+        filas = con.execute(
+            text("select state from public.password_requests where user_id = :id"),
+            {"id": uid},
+        ).scalars()
+        return sorted(filas)
+
+
+def test_el_tablero_ve_todas_las_cuentas(jefe: Cuenta, comun: Cuenta) -> None:
+    """La única consulta del proyecto que cruza cuentas.
+
+    Todo lo demás filtra por `user_id`; esto tiene que ver a los dos,
+    porque si viera sólo al administrador la pantalla no serviría.
+    """
+    r = _cliente().get("/api/admin/tablero", headers=jefe.cabeceras)
+    assert r.status_code == 200
+    cuerpo = r.json()
+
+    ids = {c["id"] for c in cuerpo["cuentas"]}
+    assert {jefe.uid, comun.uid} <= ids
+    assert cuerpo["resumen"]["cuentas"] >= 2
+
+
+def test_el_tablero_cuenta_los_pedidos_en_cola(jefe: Cuenta, comun: Cuenta) -> None:
+    antes = _cliente().get("/api/admin/tablero", headers=jefe.cabeceras).json()
+    _anotar_pedido(comun.uid)
+    despues = _cliente().get("/api/admin/tablero", headers=jefe.cabeceras).json()
+
+    assert despues["resumen"]["pedidos"] == antes["resumen"]["pedidos"] + 1
+    fila = next(c for c in despues["cuentas"] if c["id"] == comun.uid)
+    assert fila["pide_clave"] is True
+
+
+def test_una_cuenta_sin_datos_no_miente_con_ceros(jefe: Cuenta, comun: Cuenta) -> None:
+    """Una cuenta recién creada tiene cero movimientos y ningún
+    último movimiento. Que `ultimo_movimiento` venga en `null` y no en
+    una fecha inventada es lo que hace legible la pantalla."""
+    r = _cliente().get(f"/api/admin/usuarios/{comun.uid}", headers=jefe.cabeceras)
+    assert r.status_code == 200
+    c = r.json()
+    assert c["movimientos"] == 0
+    assert c["meses"] == 0
+    assert c["ultimo_movimiento"] is None
+    assert c["activa"] is True
+    assert c["es_admin"] is False
+    # El trigger de alta le deja sus 21 categorías.
+    assert c["categorias"] > 0
+
+
+def test_una_cuenta_que_no_existe_da_404(jefe: Cuenta) -> None:
+    import uuid
+
+    r = _cliente().get(f"/api/admin/usuarios/{uuid.uuid4()}", headers=jefe.cabeceras)
+    assert r.status_code == 404
+
+
+def test_la_cuenta_comun_no_puede_mirar_a_nadie(comun: Cuenta, jefe: Cuenta) -> None:
+    """La prueba que importa: el aislamiento no se rompe por acá."""
+    for ruta in (
+        "/api/admin/tablero",
+        f"/api/admin/usuarios/{jefe.uid}",
+    ):
+        assert _cliente().get(ruta, headers=comun.cabeceras).status_code == 404
+
+
+# ===================================================================
+#  Las dos que escriben
+# ===================================================================
+
+
+def test_el_enlace_de_clave_sale_una_vez_y_cierra_el_pedido(
+    jefe: Cuenta, comun: Cuenta
+) -> None:
+    _anotar_pedido(comun.uid)
+
+    r = _cliente().post(
+        f"/api/admin/usuarios/{comun.uid}/clave-nueva", headers=jefe.cabeceras
+    )
+    assert r.status_code == 200
+    cuerpo = r.json()
+    assert cuerpo["email"] == comun.correo
+    assert cuerpo["minutos"] > 0
+    assert "token_hash=" in cuerpo["enlace"]
+    assert cuerpo["enlace"].startswith("https://")
+
+    assert _estados_de_pedidos(comun.uid) == ["atendido"]
+
+    # Y el tablero ya no lo muestra en cola.
+    fila = next(
+        c
+        for c in _cliente().get("/api/admin/tablero", headers=jefe.cabeceras).json()["cuentas"]
+        if c["id"] == comun.uid
+    )
+    assert fila["pide_clave"] is False
+
+
+def test_descartar_apaga_el_aviso_sin_emitir_nada(jefe: Cuenta, comun: Cuenta) -> None:
+    _anotar_pedido(comun.uid)
+
+    r = _cliente().post(
+        f"/api/admin/usuarios/{comun.uid}/descartar", headers=jefe.cabeceras
+    )
+    assert r.status_code == 200
+    assert r.json()["pide_clave"] is False
+    assert _estados_de_pedidos(comun.uid) == ["descartado"]
+
+
+def test_desactivar_y_volver_a_activar(jefe: Cuenta, comun: Cuenta) -> None:
+    cliente = _cliente()
+    apagada = cliente.post(
+        f"/api/admin/usuarios/{comun.uid}/activa",
+        json={"activa": False},
+        headers=jefe.cabeceras,
+    )
+    assert apagada.status_code == 200
+    assert apagada.json()["activa"] is False
+
+    prendida = cliente.post(
+        f"/api/admin/usuarios/{comun.uid}/activa",
+        json={"activa": True},
+        headers=jefe.cabeceras,
+    )
+    assert prendida.status_code == 200
+    assert prendida.json()["activa"] is True
+
+
+def test_el_administrador_no_se_puede_desactivar_a_si_mismo(jefe: Cuenta) -> None:
+    """Sería la única acción sin vuelta atrás de toda la pantalla."""
+    r = _cliente().post(
+        f"/api/admin/usuarios/{jefe.uid}/activa",
+        json={"activa": False},
+        headers=jefe.cabeceras,
+    )
+    assert r.status_code == 409
+
+    # Y sigue entrando.
+    assert _cliente().get("/api/admin/ping", headers=jefe.cabeceras).status_code == 200
+
+
+def test_las_dos_que_escriben_tampoco_las_puede_llamar_una_comun(
+    comun: Cuenta, jefe: Cuenta
+) -> None:
+    cliente = _cliente()
+    assert (
+        cliente.post(
+            f"/api/admin/usuarios/{jefe.uid}/clave-nueva", headers=comun.cabeceras
+        ).status_code
+        == 404
+    )
+    assert (
+        cliente.post(
+            f"/api/admin/usuarios/{jefe.uid}/activa",
+            json={"activa": False},
+            headers=comun.cabeceras,
+        ).status_code
+        == 404
+    )
+
+
+def test_ninguna_ruta_de_admin_se_le_escapa_a_una_cuenta_comun(
+    comun: Cuenta, jefe: Cuenta
+) -> None:
+    """El barrido que `test_aislamiento_f11.py` no puede hacer.
+
+    Ese archivo prueba que nadie alcance un recurso AJENO, y excluye
+    `/api/admin/*` porque ahí el id ajeno es el punto del endpoint.
+    La exclusión se paga acá: se recorren todas las rutas de
+    administrador que hay registradas —del esquema, no de una lista— y
+    con el token de una cuenta común ninguna puede responder otra cosa
+    que 404.
+    """
+    cliente = _cliente()
+    rutas = _rutas_admin()
+    assert rutas
+
+    cuerpos: list[str] = []
+    for plantilla in rutas:
+        ruta = plantilla.replace("{user_id}", jefe.uid)
+        for metodo in app.openapi()["paths"][plantilla]:
+            if metodo not in {"get", "post", "put", "patch", "delete"}:
+                continue
+            r = cliente.request(metodo.upper(), ruta, json={"activa": True}, headers=comun.cabeceras)
+            assert r.status_code == 404, f"{metodo.upper()} {ruta} devolvió {r.status_code}"
+            cuerpos.append(r.text)
+
+    # Y todas contestan lo mismo: la respuesta no distingue entre
+    # «no existe» y «existe pero no es para vos».
+    assert len(set(cuerpos)) == 1, cuerpos
