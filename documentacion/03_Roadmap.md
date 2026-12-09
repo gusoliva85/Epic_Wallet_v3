@@ -918,11 +918,26 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **Lo que cuesta:** unos USD 10–15 al año, y un costo escondido que es el que manda: al cambiar de dominio **todos tienen que reinstalar la aplicación**, porque una PWA está atada a su origen. Es una tarea planificada, con aviso previo, no un retoque.
   **Ya estaba anotado** en «Después del traslado» como comodidad. Deja de serlo: el 2026-12-09 mostró que es disponibilidad.
 
+- [ ] **F23-T04 · El gráfico diario: margen y ancho fijo** · **mockup hecho, falta que elijas**
+  **Tipo:** Frontend
+  **De dónde sale:** Gustavo, 2026-12-09, mirando el gráfico en el teléfono. Dos cosas: el margen izquierdo es casi el doble que el derecho, y las barras se achican cada vez que se suma un día.
+  **(1) El margen.** Medido a 390 px: **32,2 px a la izquierda contra 16,6 a la derecha**. Sale de que el eje de valores tiene ancho fijo (60 px) y su cifra va anclada a la derecha: todo lo que a la etiqueta le falta de ancho se convierte en aire contra el borde. El comentario de F20-T13 ya avisaba que «si algún día las cifras crecen, esto hay que volver a medirlo». Ahora el eje **se mide solo** contra su etiqueta más larga (`anchoDeEjePx`), así que no hay que acordarse nunca más. Queda en **17,3 px**.
+  **(2) El ancho por día.** El dibujo se estira para llenar la tarjeta, así que del día 1 al 10 cada día es un poco más angosto que el anterior: 61,5 px el día 4, 27,3 el día 9, 26,0 el día 10. **Del 10 en adelante quedan clavadas en 26 px y el scroll pegado a la derecha ya funciona** (`enfocarUltimo`, F21-T05): eso no hay que construirlo, ya está.
+  **Mockup `20_Mockup_Grafico_Diario_Scroll.html`**, tres versiones en los dos temas, **dibujadas con `dibujar()` de verdad** (skill §9: el mockup 16 se dibujó a mano y no predijo nada):
+  · **V1 · ancho fijo.** 26 px por día desde el día 1. Lo que pidió al pie de la letra. A principio de mes queda tarjeta vacía a la derecha (173 px el día 4).
+  · **V2 · ancho fijo con el mes completado.** Las franjas de los días que no pasaron quedan reservadas, con su número y **sin barra**; la línea de ahorro corta en el último día con dato. Llena la tarjeta desde el día 1 y ninguna barra cambia de ancho en todo el mes.
+  · **V3 · como hoy, con el margen corregido.** Nunca hay huecos, pero las barras siguen achicándose la primera semana y media.
+  **Lo que ya se hizo:** `charts/diario.js` acepta `{ pxPorDia, estirar, ejeAjustado, completarElMes }`. **Por omisión no cambia nada**, y está comprobado: 360 combinaciones de días, magnitudes, modos y anchos dan un SVG **byte por byte idéntico** al de antes. Cuatro pruebas nuevas en `tests/js/diario.test.mjs`.
+  **Nada se publica hasta que elija una.** Después se borran las opciones que no ganó: una bandera que nadie usa es una rama que nadie prueba.
+  **Respaldo:** no toca datos.
+
 ## Lo que esta fase deja escrito
 
 - **Una promesa rechazada en `respondWith` es una pantalla muerta.** No es un detalle de implementación: es la diferencia entre «el navegador te muestra su pantalla conocida con un botón de recargar» y «un código de error sin salida».
 - **No se anuncia una capacidad que no se tiene.** Vale para `Alt-Svc` y para cualquier cabecera que prometa algo: si el puerto no está abierto, no se anuncia.
 - **Un error que no deja rastro en el registro no es un error que no pasó.** Las fallas de conexión se ven en el teléfono de la persona, nunca en el log del servidor. Si alguien dice que no puede entrar y el log está limpio, el log no lo desmiente.
+- **Un mockup de un gráfico se dibuja con la función que dibuja de verdad.** Para que eso sea posible sin publicar nada, la función recibe opciones con valores por omisión idénticos a lo que ya hace, y se comprueba que la salida no cambió —byte por byte, no «pasan las pruebas»—.
+- **Y el mockup tiene que replicar lo que la aplicación le hace al dibujo después de dibujarlo.** `ajustarEscala()` corrige el tamaño del texto de los ejes contra el ancho real; sin replicarlo, el mockup mostraba los números de los días diminutos en una de las versiones y habría hecho descartar la mejor por un motivo falso.
 - **Lo que se le pide al usuario es la medida del fracaso.** Cada instrucción del tipo «entrá a Ajustes y cambiá…» es una tarea nuestra sin hacer.
 
 ---

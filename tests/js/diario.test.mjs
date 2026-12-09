@@ -16,7 +16,12 @@
 import { test, describe, mock } from "node:test";
 import assert from "node:assert/strict";
 import { JSDOM } from "jsdom";
-import { geometriaDeDias, contenidoDeLectura, conectarLectura } from "../../web/src/js/charts/diario.js";
+import {
+  dibujar,
+  geometriaDeDias,
+  contenidoDeLectura,
+  conectarLectura,
+} from "../../web/src/js/charts/diario.js";
 
 // 350ms/10px, los mismos valores que RETARDO_MANTENER/UMBRAL_MOVIMIENTO
 // en charts/diario.js — no se exportan (son detalle de implementación),
@@ -278,5 +283,88 @@ describe("conectarLectura", () => {
 
     svg.dispatchEvent(puntero(dom, "pointermove", { clientX: 100 }));
     assert.equal(grupo.style.display, "none");
+  });
+});
+
+/* ===================================================================
+   F23-T04 · Las opciones de ancho, todavía sin usar en producción
+
+   Gustavo pidió dos cosas el 2026-12-09, mirando el gráfico en el
+   teléfono: que el margen izquierdo baje a la mitad, y que las barras
+   dejen de achicarse cuando se suma un día. Lo segundo pasaba porque
+   el dibujo SE ESTIRA para llenar la tarjeta: con 9 días cada día mide
+   27,3 px y con 10 mide 26, y así hasta que el mes desborda.
+
+   Estas opciones existen para que el mockup pueda dibujar las tres
+   alternativas CON LA FUNCION DE VERDAD —que es la regla de la skill
+   §9, y la que no se cumplió en el mockup 16—. Hasta que elija una, el
+   comportamiento por omisión no cambia: eso es lo primero que se
+   prueba acá. =================================================== */
+describe("diario · opciones de ancho (F23-T04)", () => {
+  const mes = (n) => {
+    const d = { income: [], expense: [], saving_cumulative: [] };
+    let acc = 0;
+    for (let i = 0; i < n; i++) {
+      const ing = i === 0 ? 4000000 : 0;
+      const eg = i === 0 ? 0 : 150000;
+      acc += ing - eg;
+      d.income.push(ing.toFixed(2));
+      d.expense.push(eg.toFixed(2));
+      d.saving_cumulative.push(acc.toFixed(2));
+    }
+    return d;
+  };
+  // El ancho DEL DIBUJO, no el del eje: con `ejeAjustado` los dos
+  // llevan `width` en línea y el del eje va primero.
+  const anchoDe = (svg) =>
+    Number(svg.match(/trazo-diario[^>]*?style="width:([\d.]+)px/)[1]);
+  const CAJA = 306; // lo que mide por dentro el .chart-wrap en 390 px
+
+  test("sin opciones, el dibujo es EXACTAMENTE el de antes", () => {
+    // El estirado de hoy: con 9 días llena la tarjeta (246 px) y con 20
+    // manda el piso de 26 px por día.
+    assert.equal(anchoDe(dibujar(mes(9), "ambos", CAJA)), 246);
+    assert.equal(anchoDe(dibujar(mes(20), "ambos", CAJA)), 520);
+    // Y el eje sigue midiendo sus 62 unidades de siempre, sin ancho en línea.
+    assert.match(dibujar(mes(9), "ambos", CAJA), /viewBox="0 0 62 285"/);
+  });
+
+  test("estirar:false deja el ancho por día clavado, venga el día que venga", () => {
+    const op = { pxPorDia: 26, estirar: false };
+    for (const n of [1, 4, 9, 10, 20, 31]) {
+      assert.equal(anchoDe(dibujar(mes(n), "ambos", CAJA, op)), n * 26, `con ${n} días`);
+    }
+  });
+
+  test("ejeAjustado mide el eje contra su etiqueta, no contra una constante", () => {
+    const chico = dibujar(mes(9), "ambos", CAJA, { ejeAjustado: true });
+    const grande = dibujar(
+      { ...mes(9), income: mes(9).income.map((_, i) => (i ? "0.00" : "150000000.00")) },
+      "ambos",
+      CAJA,
+      { ejeAjustado: true },
+    );
+    const ancho = (s) => Number(s.match(/eje-diario[^>]*style="width:(\d+)px/)[1]);
+    // Con `$1,00M` el eje es más angosto que los 60 px fijos de antes;
+    // con `$150,0M` crece solo en vez de comerse la etiqueta.
+    assert.ok(ancho(chico) < 60, `el eje chico mide ${ancho(chico)}`);
+    assert.ok(ancho(grande) > ancho(chico), "con cifras más largas el eje crece");
+  });
+
+  test("completarElMes reserva las franjas que faltan, sin inventar barras", () => {
+    const op = { pxPorDia: 26, estirar: false, completarElMes: true, ejeAjustado: true };
+    const svg = dibujar(mes(4), "ambos", CAJA, op);
+    // Llena la tarjeta aunque sólo hayan pasado 4 días. "Llenar" es
+    // hasta la última franja ENTERA que entra: se redondea para abajo
+    // a propósito, porque pasarse de largo haría aparecer un scroll de
+    // veinte píxeles sin nada que ver del otro lado.
+    const libre = CAJA - 45;
+    assert.ok(anchoDe(svg) > libre - 26 && anchoDe(svg) <= libre, `mide ${anchoDe(svg)}`);
+    // …y sigue habiendo UNA barra por día con plata, ni una de más:
+    // el día 1 tiene ingreso y los otros tres egreso.
+    assert.equal(svg.match(/class="bar"/g).length, 4);
+    // El dibujo lleva su geometría para que la lectura táctil no se
+    // desalinee: sin esto, el dedo señalaría el día equivocado.
+    assert.match(svg, /data-ranuras="\d+"/);
   });
 });
