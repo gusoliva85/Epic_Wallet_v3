@@ -912,11 +912,17 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **Respaldo:** no toca datos.
   **Hecho el 2026-12-09.** Versión del worker `0.2.0` → `0.3.0`.
 
-- [ ] **F23-T03 · El dominio propio**
-  **Tipo:** Despliegue · **decisión de Gustavo, no se empieza sin que la tome**
-  **Hacer:** debajo de las dos tareas anteriores hay una fragilidad de fondo que ninguna resuelve: `sslip.io` es un servicio gratuito de un tercero. Si se cae, se pone lento o **un filtro de DNS lo bloquea** —y lo bloquean seguido, porque se usa para phishing— no hay nada que podamos hacer del lado del servidor. Es el único camino que queda para que entrar no dependa de la red de cada uno.
-  **Lo que cuesta:** unos USD 10–15 al año, y un costo escondido que es el que manda: al cambiar de dominio **todos tienen que reinstalar la aplicación**, porque una PWA está atada a su origen. Es una tarea planificada, con aviso previo, no un retoque.
-  **Ya estaba anotado** en «Después del traslado» como comodidad. Deja de serlo: el 2026-12-09 mostró que es disponibilidad.
+- [~] **F23-T03 · El dominio propio**
+  **Tipo:** Despliegue
+  **Hacer:** `sslip.io` es un servicio gratuito de un tercero y, además, **no puede tener registro AAAA**: si un filtro de DNS lo bloquea —lo bloquean seguido, porque se usa para phishing— o la red de alguien es IPv6, no hay nada que podamos hacer del lado del servidor. **Gustavo registró `epic-wallet.com.ar` en NIC Argentina el 2026-12-09**, AR$ 8.500 al año, mismo monto de alta y de renovación.
+  **NIC no aloja zonas DNS: sólo delega.** Hace falta un DNS externo gratuito con los dos registros, **sin proxy** (si un intermediario termina el TLS, Caddy no puede pedir su propio certificado y se suma un tercero al camino):
+  · `A` → `13.140.36.93`
+  · `AAAA` → `2605:a144:2357:3476::1` — el servidor **ya atiende HTTPS por IPv6**, verificado desde adentro con `200`. Es justamente el registro que `sslip.io` no puede dar.
+  **Del lado del servidor es una línea.** El manifiesto usa rutas relativas, la CSP es toda `'self'`, y en producción no hay CORS porque el frontend y la API comparten dominio: alcanza con que el bloque de Caddy atienda los dos nombres (`13-140-36-93.sslip.io, epic-wallet.com.ar`) y el certificado lo pide Caddy solo. **El nombre viejo se mantiene sirviendo, no se redirige:** una PWA instalada que recibe una redirección a otro origen se abre en una pestaña suelta, que es peor que lo que hay.
+  **El costo real es la reinstalación.** Una PWA está atada a su origen: en el dominio nuevo hay que instalarla de nuevo y volver a iniciar sesión. Los datos no se tocan, viven en la base y no en el teléfono.
+  **No se publicó por el caso de Nélida.** Esa tarde se comprobó que su teléfono venía entrando por IPv4 todos los días hasta el 2026-12-08 a las 14:24, así que lo suyo no era IPv6 ni el nombre. El dominio se hace porque la fragilidad es real, no porque esté probado que sea su causa.
+  **Cómo se verifica:** `dig epic-wallet.com.ar A` y `dig epic-wallet.com.ar AAAA` devuelven las dos direcciones; `https://epic-wallet.com.ar/api/health` responde 200 con certificado válido; el nombre viejo sigue respondiendo 200.
+  **Respaldo:** no toca datos. Sí se copia la configuración del borde antes de tocarla.
 
 - [~] **F23-T04 · El gráfico diario: margen y ancho fijo**
   **Tipo:** Frontend
