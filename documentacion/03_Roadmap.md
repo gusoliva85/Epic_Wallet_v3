@@ -889,6 +889,44 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
 
 ---
 
+# FASE 23 · Que se pueda entrar siempre
+
+**De dónde sale.** El 2026-12-09 Nélida no pudo abrir la aplicación: `ERR_FAILED`, sin más explicación, mientras el servidor respondía 200 a todo el mundo y Gustavo entraba sin problema. La reacción de Gustavo es la que define la fase: *«no puede depender del usuario; el dueño de la aplicación somos nosotros»*. **Ninguna tarea de esta fase le pide nada a quien usa la aplicación.**
+
+**La regla de la fase:** si para entrar hay que tocar una configuración del teléfono, el problema es nuestro. Una solución que empieza con «decile que entre a Ajustes y…» no es una solución.
+
+- [~] **F23-T01 · Dejar de anunciar un puerto cerrado**
+  **Tipo:** Despliegue
+  **Hacer:** Caddy levanta HTTP/3 en UDP/443 dentro del contenedor, pero el compose del borde publica `443:443`, que en Docker es **sólo TCP**. El puerto UDP nunca estuvo abierto. Aun así, cada respuesta salía con `Alt-Svc: h3=":443"; ma=2592000`: le daba a todo navegador una dirección que no existe y se la renovaba por un mes. Chrome casi siempre vuelve a TCP solo —en tres días de registro, 1827 peticiones por HTTP/2, 37 por HTTP/1.1 y **cero** por HTTP/3—, pero ese rescate falla justo en redes móviles y al cambiar de wifi a datos, y **cuando falla no deja ni una línea en el registro**, porque la petición nunca llega.
+  **Se apaga, no se abre el UDP.** Hoy el 100% del tráfico real ya va por HTTP/2: apagarlo no pierde nada, y abrir un protocolo que nunca servimos para tapar esto sería cambiar un problema conocido por uno nuevo. Si algún día se quiere HTTP/3 de verdad, son **dos cosas juntas o ninguna**: publicar `"443:443/udp"` y recién entonces sacar el bloque.
+  **Cómo se verifica:** `curl -sI https://13-140-36-93.sslip.io/ | grep -i alt-svc` no devuelve nada, y los tres sitios del borde siguen respondiendo 200.
+  **Respaldo:** no toca datos. Sí se copia la configuración del borde antes de tocarla.
+  **Hecho el 2026-12-09.** El Caddyfile global queda **versionado** en `servidor/Caddyfile`, con el motivo escrito —no sólo citado en la documentación—, igual que el bloque del administrador en F22-T06. Se aplicó con `caddy reload`, en caliente: el contenedor sigue marcando `Up 3 days` y nadie perdió la conexión.
+
+- [~] **F23-T02 · El service worker no puede dejar a nadie afuera**
+  **Tipo:** Frontend
+  **Hacer:** el manejador de `fetch` interceptaba la navegación y, si la red fallaba, dejaba `respondWith` con una promesa **rechazada**. Una promesa rechazada ahí no le devuelve el control al navegador: Chrome no muestra su pantalla de «sin conexión», no reintenta y no se recupera — muestra `ERR_FAILED` pelado. Interceptar la navegación le quitaba a Chrome su propia red de contención sin poner nada en su lugar.
+  **No se construye una pantalla nueva: se saca la intercepción.** El manejador existía como rescate temporal para los teléfonos que ya tenían la versión vieja guardada; **el arreglo de fondo —`Cache-Control: no-cache` en el borde— está vivo desde el 2026-11-28** y obliga a revalidar igual, así que forzar la red desde el worker ya no agregaba nada. El manejador **sigue existiendo** (es lo que Chrome mira para considerar la aplicación instalable) y conserva el rescate para `/src/*`, que es un subrecurso: si falla, no hay pantalla que romper.
+  **Cómo se verifica:** `tests/js/service-worker.test.mjs`, seis pruebas. La que importa dice que **una navegación nunca se intercepta**, e incluye el caso real (`/?source=pwa`, el `start_url` de la PWA). Se corrió contra la versión vieja del archivo para confirmar que la detecta: con el código anterior, falla.
+  **Si algún día esto vuelve a atender navegaciones**, va con una pantalla propia cacheada en el `install` y **nunca** con una promesa que pueda rechazar. Las dos cosas juntas o ninguna.
+  **Respaldo:** no toca datos.
+  **Hecho el 2026-12-09.** Versión del worker `0.2.0` → `0.3.0`.
+
+- [ ] **F23-T03 · El dominio propio**
+  **Tipo:** Despliegue · **decisión de Gustavo, no se empieza sin que la tome**
+  **Hacer:** debajo de las dos tareas anteriores hay una fragilidad de fondo que ninguna resuelve: `sslip.io` es un servicio gratuito de un tercero. Si se cae, se pone lento o **un filtro de DNS lo bloquea** —y lo bloquean seguido, porque se usa para phishing— no hay nada que podamos hacer del lado del servidor. Es el único camino que queda para que entrar no dependa de la red de cada uno.
+  **Lo que cuesta:** unos USD 10–15 al año, y un costo escondido que es el que manda: al cambiar de dominio **todos tienen que reinstalar la aplicación**, porque una PWA está atada a su origen. Es una tarea planificada, con aviso previo, no un retoque.
+  **Ya estaba anotado** en «Después del traslado» como comodidad. Deja de serlo: el 2026-12-09 mostró que es disponibilidad.
+
+## Lo que esta fase deja escrito
+
+- **Una promesa rechazada en `respondWith` es una pantalla muerta.** No es un detalle de implementación: es la diferencia entre «el navegador te muestra su pantalla conocida con un botón de recargar» y «un código de error sin salida».
+- **No se anuncia una capacidad que no se tiene.** Vale para `Alt-Svc` y para cualquier cabecera que prometa algo: si el puerto no está abierto, no se anuncia.
+- **Un error que no deja rastro en el registro no es un error que no pasó.** Las fallas de conexión se ven en el teléfono de la persona, nunca en el log del servidor. Si alguien dice que no puede entrar y el log está limpio, el log no lo desmiente.
+- **Lo que se le pide al usuario es la medida del fracaso.** Cada instrucción del tipo «entrá a Ajustes y cambiá…» es una tarea nuestra sin hacer.
+
+---
+
 # Después del traslado
 
 Temas reales del documento general que no entran ahora. No tienen tareas detalladas a propósito: se detallan cuando les llegue el turno.
@@ -900,7 +938,7 @@ Temas reales del documento general que no entran ahora. No tienen tareas detalla
 | **Historial salarial y análisis** | Evolución salarial y métricas históricas (General §28, §53) | Dato interesante, no operativo |
 | **PWA offline** | Service worker con caché de lectura y atajos (General §45) | Ya se instala y se abre en modo aplicación. El offline es comodidad |
 | **Integraciones futuras** | Importación de Excel y Mercado Pago (General §60, §61) | Fuera del MVP en el documento general. La anti-duplicación ya está en la base |
-| **Un dominio propio** | Reemplazar `13-140-36-93.sslip.io` | Funciona y no vence. Cambiarlo después cuesta diez minutos, más reinstalar la aplicación en el celular |
+| **Un dominio propio** | Reemplazar `13-140-36-93.sslip.io` | **Ya no es comodidad: es F23-T03.** El 2026-12-09 se vio que un filtro de DNS sobre `sslip.io` deja a alguien afuera sin que podamos hacer nada |
 | **Correo saliente** | Recuperación de contraseña por mail | A esta escala es resolver un problema que no existe. El comando de F17-T04 alcanza |
 
 ### Lo que se descartó
