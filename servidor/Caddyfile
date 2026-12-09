@@ -1,0 +1,41 @@
+# ============================================================
+#  Borde compartido — Caddyfile global
+#
+#  Va en /opt/edge/Caddyfile del servidor. Un archivo por
+#  proyecto en conf.d/; esto es lo unico que vale para todos.
+#
+#  SIN `email` A PROPOSITO: la directiva no admite valor vacio y
+#  Let's Encrypt no exige correo.
+#
+#  POR QUE SE APAGA HTTP/3 (F23-T01, 2026-12-09)
+#  Caddy levanta HTTP/3 en UDP/443 dentro del contenedor, pero el
+#  compose publica `443:443`, que en Docker es SOLO TCP. El puerto
+#  UDP nunca estuvo abierto. Aun asi Caddy anunciaba en CADA
+#  respuesta:
+#
+#      Alt-Svc: h3=":443"; ma=2592000
+#
+#  Es decir: le daba a todo navegador una direccion que no existe,
+#  y se la renovaba por un mes. Chrome casi siempre se da cuenta y
+#  vuelve a TCP —en tres dias de registro, 1827 peticiones por
+#  HTTP/2, 37 por HTTP/1.1 y CERO por HTTP/3—, pero ese rescate
+#  falla justo donde mas duele: redes moviles, cambios de wifi a
+#  datos, intermediarios que descartan UDP. Y cuando falla no deja
+#  ni una linea en el registro, porque la peticion nunca llego.
+#
+#  Se apaga en vez de abrir el UDP: hoy el 100% del trafico real ya
+#  va por HTTP/2, asi que no se pierde nada, y abrir un protocolo
+#  que nunca servimos para tapar un agujero que se cierra con una
+#  linea seria cambiar un problema conocido por uno nuevo.
+#
+#  Si algun dia se quiere HTTP/3 de verdad: publicar "443:443/udp"
+#  en el compose del borde Y recien entonces sacar este bloque.
+#  Las dos cosas juntas o ninguna.
+# ============================================================
+{
+	servers {
+		protocols h1 h2
+	}
+}
+
+import /etc/caddy/conf.d/*.caddy
