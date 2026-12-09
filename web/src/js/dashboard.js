@@ -173,9 +173,26 @@ function pintarGrafico() {
     return;
   }
 
-  // El ancho de la tarjeta entra en el dibujo (F21-T05): con pocos días
-  // lo llena y no se desplaza, con un mes entero manda el piso por día.
-  caja.innerHTML = dibujarGraficoDiario(dashboard.daily, modoDiario, caja.clientWidth);
+  // El ancho de la tarjeta entra en el dibujo (F21-T05): decide cuántas
+  // franjas de día se ven sin arrastrar —diez en un teléfono—. El ancho
+  // de CADA día, en cambio, es siempre el mismo (F23-T04).
+  //
+  // Y el largo del mes es el tope de las franjas que se reservan: sin
+  // él, en una pantalla ancha el dibujo reservaría más días de los que
+  // el mes tiene y aparecería un día 32. `month` del dashboard es
+  // 1–12, y el día 0 del siguiente es el último de éste —la cuenta
+  // que resuelve febrero y los bisiestos sin tabla.
+  const diasDelMes = new Date(
+    dashboard.month.year,
+    dashboard.month.month,
+    0,
+  ).getDate();
+  caja.innerHTML = dibujarGraficoDiario(
+    dashboard.daily,
+    modoDiario,
+    caja.clientWidth,
+    diasDelMes,
+  );
   // La lectura táctil (F06-T09) se conecta de nuevo en cada pintada:
   // el `<svg>` de arriba es nuevo cada vez (cambió el modo, el mes, o
   // se reintentó), así que no hay un `<svg>` viejo del que desprender

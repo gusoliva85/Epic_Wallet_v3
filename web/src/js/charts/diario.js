@@ -113,21 +113,23 @@ const PX_POR_DIA = 26;
    abajo cae justo en su medio. */
 const PROPORCION_PAR = 0.68;
 const SEPARACION_PAR = 0.8;
-const ANCHO_MINIMO_PX = 240; // una tarjeta angosta no achica más que esto
-const ANCHO_EJE = 62; // unidades; se renderiza a 60 px
-const ANCHO_EJE_PX = 60;
-/* LOS MARGENES SON LO QUE EL EJE NECESITA Y NI UN PUNTO MAS (F20-T13).
-   Eran 96 de cada lado, y a 560 px de ancho en pantalla eso son 71 px
-   de aire a la izquierda antes de que empiece el dibujo: "el margen
-   izquierdo del gráfico tiene mucho margen" (Gustavo, 2026-11-28).
+const ANCHO_MINIMO_PX = 240; // con la tarjeta todavía sin medir
+/* LOS MARGENES SON LO QUE EL EJE NECESITA Y NI UN PUNTO MAS (F20-T13),
+   Y DESDE F23-T04 ESO SE MIDE SOLO.
 
-   El piso es el ancho del texto del eje. La etiqueta más larga es
-   `$0,00M` —seis caracteres— y el texto del eje mide, en unidades del
-   `viewBox`, `--text-axis` por la escala del gráfico: 10,5 × 760/520 ≈
-   15,3, o sea unos 8 de ancho por carácter. Seis caracteres son 48, y
-   con el respiro contra las barras quedan 66. Si algún día las cifras
-   pasan de los miles de millones y la etiqueta crece, esto hay que
-   volver a medirlo: el texto se superpondría con la primera barra. */
+   Eran 96 de cada lado; F20-T13 los bajó a un eje fijo de 60 px
+   calculado a mano para `$0,00M` —seis caracteres— y dejó escrito que
+   «si algún día las cifras crecen, esto hay que volver a medirlo».
+   Nadie se acuerda de volver a medir, y además el número fijo tiene el
+   problema contrario: la cifra va anclada a la DERECHA del eje, así que
+   con una etiqueta corta todo lo que le sobra al eje se convierte en
+   aire contra el borde de la tarjeta. Medido a 390 px: 32,2 px de hueco
+   a la izquierda contra 16,6 del lado derecho, casi el doble (Gustavo,
+   2026-12-09, con la captura).
+
+   Ahora lo mide `anchoDeEjePx()` contra la etiqueta que de verdad se va
+   a dibujar. Queda en 17,3 px contra 16,6, y no hay nada que recordar
+   el día que las cifras pasen de los millones. */
 const PL = 0; // el eje de valores salió afuera: el dibujo arranca en 0
 const PT = 20;
 const PB = 34;
@@ -310,20 +312,23 @@ function barras(daily, iw, ih, modo, ranuras = 0) {
  * del dibujo ni de un lado ni del otro, así que las franjas miden lo
  * mismo en los tres modos — antes el margen derecho cambiaba con el
  * modo y los días se corrían al cambiarlo. */
-function anchoDibujable(n, anchoCaja, opciones = {}) {
-  const pxPorDia = opciones.pxPorDia ?? PX_POR_DIA;
-  const estirar = opciones.estirar ?? true;
-  const anchoEjePx = opciones.anchoEjePx ?? ANCHO_EJE_PX;
-  // Lo que queda de la tarjeta después del eje fijo: el eje no se
-  // desplaza, así que ese ancho no es del dibujo.
-  // `estirar: false` es ANCHO FIJO DE VERDAD: ni el piso de la tarjeta
-  // ni `ANCHO_MINIMO_PX` entran en la cuenta. Los dos son formas de
-  // estirar el dibujo, y estirarlo es justo lo que hace que las barras
-  // cambien de ancho de un día para el otro.
-  const px = estirar
-    ? Math.max((anchoCaja || 0) - anchoEjePx, ANCHO_MINIMO_PX, n * pxPorDia)
-    : n * pxPorDia;
+function anchoDibujable(ranuras) {
+  const px = ranuras * PX_POR_DIA;
   return { px, unidades: px / FACTOR };
+}
+
+/** Cuántas franjas ENTERAS de `PX_POR_DIA` entran en la tarjeta. Es el
+ * tamaño de la ventana que se ve sin arrastrar: a 390 px de pantalla
+ * son 10 días, que es lo que Gustavo pidió ver —«si estamos en el día
+ * 18 se va a ver desde el 09 al 18»—.
+ *
+ * Se redondea PARA ABAJO: pasarse de largo haría aparecer un scroll de
+ * veinte píxeles con nada del otro lado. Y con la tarjeta todavía sin
+ * medir (`anchoCaja` en cero, una vista con `hidden`) manda
+ * `ANCHO_MINIMO_PX`, que es la misma red que había antes. */
+function ranurasQueEntran(anchoCaja, anchoEjePx) {
+  const libre = Math.max((anchoCaja || 0) - anchoEjePx, ANCHO_MINIMO_PX);
+  return Math.floor(libre / PX_POR_DIA);
 }
 
 /* EL ANCHO DEL EJE SE MIDE CONTRA SU ETIQUETA MAS LARGA (F23-T04).
@@ -381,7 +386,7 @@ function anchoDeEjePx(maximo, pasos = 4) {
  *   píxeles: con pocos días el dibujo lo llena y no se desplaza; con un
  *   mes entero manda el piso de 19,5 px por día y se desplaza.
  */
-export function dibujar(daily, modo = "ambos", anchoCaja = 0, opciones = {}) {
+export function dibujar(daily, modo = "ambos", anchoCaja = 0, diasDelMes = 0) {
   const mostrarLinea = modo === "ambos";
   const n = daily.income.length;
   const ih = ALTO - PT - PB;
@@ -390,36 +395,29 @@ export function dibujar(daily, modo = "ambos", anchoCaja = 0, opciones = {}) {
   // El máximo decide los rótulos del eje, y los rótulos su ancho; el
   // ancho del eje decide cuánto le queda al dibujo. En ese orden, y por
   // eso `maximoDeBarras` existe aparte: no depende del ancho.
-  const ejeAjustado = opciones.ejeAjustado ?? false;
-  const anchoEjePx = ejeAjustado
-    ? anchoDeEjePx(maximoDeBarras(daily, modo))
-    : ANCHO_EJE_PX;
-  // Sin ajustar, el eje conserva sus dos constantes TAL CUAL (62
-  // unidades / 60 px). No se derivan una de la otra: 62 × FACTOR da
-  // 60,04 y no 60, así que derivarlas cambiaría el dibujo de hoy por
-  // un redondeo. El ancho en línea tampoco se escribe: lo pone el CSS.
-  const anchoEje = ejeAjustado ? anchoEjePx / FACTOR : ANCHO_EJE;
-  const vbEje = ejeAjustado ? anchoEje.toFixed(2) : ANCHO_EJE;
-  const estiloEje = ejeAjustado
-    ? `width:${anchoEjePx}px;flex-basis:${anchoEjePx}px;`
-    : "";
+  const anchoEjePx = anchoDeEjePx(maximoDeBarras(daily, modo));
+  const anchoEje = anchoEjePx / FACTOR;
 
-  /* COMPLETAR EL MES: las franjas que faltan, vacías (F23-T04).
-     Con ancho fijo por día, un mes recién empezado dibuja poquito y
-     deja un hueco a la derecha de la tarjeta. Con esto, el dibujo
-     reserva las franjas de los días que todavía no pasaron —sin barra
-     y sin línea, sólo su número abajo— así que llena la tarjeta desde
-     el día 1 y NINGUNA barra cambia de ancho en todo el mes. */
-  // `floor` y no `ceil`: con `ceil` el dibujo pasa de largo y aparece
-  // un scroll de veinte píxeles a principio de mes, sin nada que ver
-  // del otro lado. Con `floor` llena la tarjeta y no se desplaza hasta
-  // que hay días de verdad que mostrar.
-  const minimo = opciones.completarElMes
-    ? Math.floor(Math.max(0, (anchoCaja || 0) - anchoEjePx) / (opciones.pxPorDia ?? PX_POR_DIA))
-    : 0;
-  const ranuras = Math.max(n, minimo);
+  /* LAS FRANJAS QUE FALTAN DEL MES QUEDAN RESERVADAS, VACIAS (F23-T04).
 
-  const ancho = anchoDibujable(ranuras, anchoCaja, { ...opciones, anchoEjePx });
+     El dibujo tiene SIEMPRE el mismo ancho por día, así que un mes
+     recién empezado dibujaría poquito y dejaría media tarjeta vacía a
+     la derecha. En vez de eso reserva las franjas de los días que
+     todavía no pasaron —con su número abajo, sin barra y sin línea—
+     hasta llenar la tarjeta. Así llena desde el día 1 y NINGUNA barra
+     cambia de ancho en todo el mes, que es el punto de la tarea.
+
+     EL TOPE ES EL LARGO DEL MES, y por eso `diasDelMes` existe: sin
+     él, una pantalla ancha reservaría más franjas de las que el mes
+     tiene y aparecería un día 32. Con el mes sin decir (o en cero) el
+     tope es 31, que es lo más largo que puede ser un mes. */
+  const tope = diasDelMes > 0 ? diasDelMes : 31;
+  const ranuras = Math.min(
+    Math.max(n, ranurasQueEntran(anchoCaja, anchoEjePx)),
+    Math.max(n, tope),
+  );
+
+  const ancho = anchoDibujable(ranuras);
   const iw = ancho.unidades;
 
   const cuerpo = barras(daily, iw, ih, modo, ranuras);
@@ -431,8 +429,9 @@ export function dibujar(daily, modo = "ambos", anchoCaja = 0, opciones = {}) {
   // la grilla del dibujo (`grilla`, con una mitad cada uno), así que no
   // pueden quedar a distinta altura.
   const eje =
-    `<svg class="eje-diario" viewBox="0 0 ${vbEje} ${ALTO}" preserveAspectRatio="none" ` +
-    `aria-hidden="true" style="${estiloEje}--escala-grafico:${(1 / FACTOR).toFixed(4)}">` +
+    `<svg class="eje-diario" viewBox="0 0 ${anchoEje.toFixed(2)} ${ALTO}" preserveAspectRatio="none" ` +
+    `aria-hidden="true" style="width:${anchoEjePx}px;flex-basis:${anchoEjePx}px;` +
+    `--escala-grafico:${(1 / FACTOR).toFixed(4)}">` +
     grilla({ x: anchoEje, y: PT, ancho: 0, alto: ih, maximo: cuerpo.maximo, lineas: false }) +
     "</svg>";
 

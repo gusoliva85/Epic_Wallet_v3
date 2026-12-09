@@ -918,7 +918,7 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **Lo que cuesta:** unos USD 10–15 al año, y un costo escondido que es el que manda: al cambiar de dominio **todos tienen que reinstalar la aplicación**, porque una PWA está atada a su origen. Es una tarea planificada, con aviso previo, no un retoque.
   **Ya estaba anotado** en «Después del traslado» como comodidad. Deja de serlo: el 2026-12-09 mostró que es disponibilidad.
 
-- [ ] **F23-T04 · El gráfico diario: margen y ancho fijo** · **mockup hecho, falta que elijas**
+- [~] **F23-T04 · El gráfico diario: margen y ancho fijo**
   **Tipo:** Frontend
   **De dónde sale:** Gustavo, 2026-12-09, mirando el gráfico en el teléfono. Dos cosas: el margen izquierdo es casi el doble que el derecho, y las barras se achican cada vez que se suma un día.
   **(1) El margen.** Medido a 390 px: **32,2 px a la izquierda contra 16,6 a la derecha**. Sale de que el eje de valores tiene ancho fijo (60 px) y su cifra va anclada a la derecha: todo lo que a la etiqueta le falta de ancho se convierte en aire contra el borde. El comentario de F20-T13 ya avisaba que «si algún día las cifras crecen, esto hay que volver a medirlo». Ahora el eje **se mide solo** contra su etiqueta más larga (`anchoDeEjePx`), así que no hay que acordarse nunca más. Queda en **17,3 px**.
@@ -927,8 +927,10 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   · **V1 · ancho fijo.** 26 px por día desde el día 1. Lo que pidió al pie de la letra. A principio de mes queda tarjeta vacía a la derecha (173 px el día 4).
   · **V2 · ancho fijo con el mes completado.** Las franjas de los días que no pasaron quedan reservadas, con su número y **sin barra**; la línea de ahorro corta en el último día con dato. Llena la tarjeta desde el día 1 y ninguna barra cambia de ancho en todo el mes.
   · **V3 · como hoy, con el margen corregido.** Nunca hay huecos, pero las barras siguen achicándose la primera semana y media.
-  **Lo que ya se hizo:** `charts/diario.js` acepta `{ pxPorDia, estirar, ejeAjustado, completarElMes }`. **Por omisión no cambia nada**, y está comprobado: 360 combinaciones de días, magnitudes, modos y anchos dan un SVG **byte por byte idéntico** al de antes. Cuatro pruebas nuevas en `tests/js/diario.test.mjs`.
-  **Nada se publica hasta que elija una.** Después se borran las opciones que no ganó: una bandera que nadie usa es una rama que nadie prueba.
+  **Eligió la V2 el 2026-12-09** —«pero siempre se van a ver 10 posiciones… si estamos en el día 18 se va a ver desde el 09 al 18, pero así está perfecto»— y se publicó. Las opciones del mockup **se borraron**: una bandera que nadie usa es una rama que nadie prueba. Quedó un solo camino, más corto que el de antes (se fueron `ANCHO_EJE`, `ANCHO_EJE_PX` y el estirado).
+  **Medido después de publicar, a 390 px:** 26 px por día en los días 3, 9, 18, 20 y 31; diez franjas a la vista siempre; el día 18 muestra del 09 al 18 y el 31 del 22 al 31. Margen izquierdo **17,3 px** contra 16,6 del derecho.
+  **`diasDelMes` viaja desde `dashboard.js`** (de `month.year`/`month.month`, con el día 0 del mes siguiente). Es el tope de las franjas que se reservan: sin él, en una pantalla ancha el dibujo reservaba más días de los que el mes tiene y aparecía **un día 32**. Hay una prueba que lo cuida, con febrero y con un mes de 30.
+  **Queda una cosa para mirar:** al angostar el eje de 60 a 45 px cambió **qué tapa** mientras el gráfico se desplaza, y según dónde caiga el scroll puede asomar la mitad de un número contra el borde del eje (se vio un «1» que era el 21). No es del dibujo —los números siguen estando enteros— sino de la ventana, y no se puede tener a la vez margen chico, tapado completo y el último día pegado a la derecha: hay que elegir dos. Decisión de Gustavo si vale cambiar unos píxeles de margen por eso.
   **Respaldo:** no toca datos.
 
 ## Lo que esta fase deja escrito

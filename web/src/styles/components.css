@@ -3238,6 +3238,12 @@ select.inp {
   position: sticky;
   left: 0;
   z-index: 2;
+  /* EL ANCHO LO ESCRIBE EL JAVASCRIPT, EN LINEA (F23-T04): depende de
+     cuánto mida la etiqueta más larga del eje, así que no puede vivir
+     acá. Estos 60 px son los de antes y quedan de respaldo, para que la
+     pieza mida algo razonable si alguna vez se dibuja sin el estilo en
+     línea. El ALTO sí es fijo y tiene que ser el mismo que el del
+     dibujo, o las cifras dejan de caer a la altura de las barras. */
   flex: 0 0 60px;
   width: 60px;
   height: 276px;
