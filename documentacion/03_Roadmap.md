@@ -957,6 +957,26 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   - `www` **redirige** a la raíz en vez de servir la aplicación: dos nombres sirviendo lo mismo serían dos orígenes distintos para el navegador, con sesiones separadas.
   - Falta: los registros `AAAA`. **No se cargan hasta comprobar la IPv6 desde afuera** — la fase dejó escrito que no se anuncia una capacidad que no se tiene, y vale igual para un registro DNS.
 
+  ### Aplicado el 2026-12-11
+
+  La delegación propagó a los tres servidores de `.com.ar`. Se respaldó el borde (`/opt/edge/respaldo-borde-20261211-125349.tar.gz`), se subieron los tres archivos y se aplicó con `caddy reload`, en caliente. Caddy emitió los tres certificados de Let's Encrypt en **4 segundos**.
+
+  Verificado **desde afuera del servidor**, por internet real, certificado válido (`ssl_verify_result=0`) y en 0,6 s:
+
+  | | |
+  |---|---|
+  | `https://epic-wallet.com.ar/` · `/api/health` | **200** |
+  | `https://admin.epic-wallet.com.ar/` | **200** |
+  | `https://www.epic-wallet.com.ar/` | **301** → la raíz |
+  | `http://epic-wallet.com.ar/` | **308** → HTTPS |
+  | Los tres nombres de `sslip.io` | **200**, intactos |
+
+  `PUBLIC_APP_URL` pasó a `https://epic-wallet.com.ar` en el `.env` del servidor (con copia previa) y la API se reinició: **los enlaces de contraseña nueva ya salen con el dominio propio**, que es lo que importa — los de `sslip.io` llegarían a un nombre bloqueado en redes móviles. Las constantes `SITIO_POR_DEFECTO` del código quedan sólo como respaldo; `PUBLIC_APP_URL` manda.
+
+  **De paso se cerró un agujero del vecino.** Antes de aplicar, `epic-wallet.com.ar` llegaba al servidor sin dueño y lo atendía el bloque `:80` sin nombre de `jarvis.caddy`, que mostraba la pantalla de Jarvis en nuestro dominio. Al existir el sitio con nombre, deja de ser huérfano. **El bloque `:80` sin nombre sigue ahí** y se queda con cualquier otro nombre que apunte a esta IP: merece su propia tarea, no es de Epic Wallet.
+
+  **Falta la prueba que importa:** que Gustavo entre desde **datos móviles**, sin wifi.
+
 - [~] **F23-T04 · El gráfico diario: margen y ancho fijo**
   **Tipo:** Frontend
   **De dónde sale:** Gustavo, 2026-12-09, mirando el gráfico en el teléfono. Dos cosas: el margen izquierdo es casi el doble que el derecho, y las barras se achican cada vez que se suma un día.
