@@ -31,11 +31,27 @@
 #  Si algun dia se quiere HTTP/3 de verdad: publicar "443:443/udp"
 #  en el compose del borde Y recien entonces sacar este bloque.
 #  Las dos cosas juntas o ninguna.
+#
+#  NO HAY SITIO POR DEFECTO, Y POR ESO HACE FALTA default_sni
+#  (2026-12-10). Caddy elige el sitio por el nombre del saludo
+#  TLS. Un saludo SIN nombre —o con uno que no conocemos— no
+#  encontraba ninguno y Caddy cerraba con una alerta fatal
+#  `internal_error`, que el navegador muestra como "rechazo la
+#  conexion". Es un portazo, no una respuesta. Con estas dos
+#  lineas, cualquier saludo huerfano cae en la billetera y recibe
+#  un certificado valido en vez de un cierre seco.
+#
+#  Cuando la mudanza al dominio propio termine, estos dos valores
+#  pasan a epic-wallet.com.ar. Antes no: el nombre que se ponga
+#  aca TIENE que tener su certificado ya emitido.
 # ============================================================
 {
 	servers {
 		protocols h1 h2
 	}
+
+	default_sni 13-140-36-93.sslip.io
+	fallback_sni 13-140-36-93.sslip.io
 }
 
 import /etc/caddy/conf.d/*.caddy

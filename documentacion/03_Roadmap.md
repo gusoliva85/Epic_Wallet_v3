@@ -924,6 +924,39 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **Cómo se verifica:** `dig epic-wallet.com.ar A` y `dig epic-wallet.com.ar AAAA` devuelven las dos direcciones; `https://epic-wallet.com.ar/api/health` responde 200 con certificado válido; el nombre viejo sigue respondiendo 200.
   **Respaldo:** no toca datos. Sí se copia la configuración del borde antes de tocarla.
 
+  ### Ya no es una fragilidad teórica: pasó, y está probado (2026-12-10)
+
+  El 2026-12-10 Gustavo dejó de poder entrar desde datos móviles, con `ERR_CONNECTION_REFUSED`, mientras por el wifi de su casa entraba igual que siempre. El servidor respondía 200 a todo el mundo y el día anterior le había pasado lo mismo a Nélida.
+
+  **La causa, textual, del registro interno de Chrome (`chrome://net-export`, 6.015 eventos):**
+
+  ```
+  domain_name:  13-140-36-93.sslip.io
+  alias_target: walledgardenloopback.telefonica
+  endpoints:    127.9.9.9
+  TCP_CONNECT_JOB_CONNECTOR_CONNECT_START    address: 127.9.9.9:443
+  TCP_CONNECT_JOB_CONNECTOR_CONNECT_COMPLETE net_error: ERR_CONNECTION_REFUSED
+  ```
+
+  El DNS de la red móvil no devuelve `13.140.36.93`: devuelve un alias de *walled garden* que apunta a **`127.9.9.9`**, el loopback del propio teléfono. El navegador intenta conectarse ahí, nada escucha, y el rechazo es instantáneo. **Ningún paquete salía del teléfono.** En el mismo registro, todos los demás nombres (`google.com`, `gstatic.com`, `googleapis.com`) resolvieron normal: el único desviado, 26 veces, es el nuestro.
+
+  Eso explica cada síntoma sin forzar ninguno: por qué con wifi sí, por qué el rechazo es inmediato y no una espera, por qué el servidor no registraba nada, por qué borrar la caché y reiniciar no cambiaba nada, y por qué le pasó a Nélida primero.
+
+  **Dos capturas en el servidor se gastaron persiguiendo la hipótesis equivocada** —se miró el saludo TLS, que efectivamente llegaba roto en un intento anterior— antes de pedir el dato del lado del cliente, que era el único que podía cerrarlo. La lección: **cuando el servidor no registra la petición, el registro que vale es el del navegador, no el del servidor.**
+
+  ### El paso intermedio que quedó puesto
+
+  Buscando la causa se encontró —y se arregló— una fragilidad real, aunque **no era ésta**: el borde **no tenía sitio por defecto**. Un saludo TLS sin nombre, o con uno desconocido, no encontraba ningún sitio y Caddy cerraba con una alerta fatal `internal_error`, que el navegador muestra como «rechazó la conexión». Un portazo, no una respuesta. Se agregaron `default_sni` y `fallback_sni` en el Caddyfile global, versionados con el motivo. Reproducido antes (alerta 80 con tres SNI distintos) y después (certificado válido en los tres).
+
+  ### Estado al 2026-12-10
+
+  - `epic-wallet.com.ar` **registrado** (NIC Argentina, IF-2026-118265971, vence el 9/12/2027).
+  - Zona DNS en **Cloudflare, plan gratuito**, los tres registros `A` a `13.140.36.93` y **los tres en *DNS only* (nube gris)**: con proxy, Caddy no podría pedir su propio certificado.
+  - Delegación ejecutada en NIC.ar a `cheryl.ns.cloudflare.com` y `garrett.ns.cloudflare.com`. Cloudflare ya responde bien los tres nombres; **los servidores de `.com.ar` todavía no publicaron la delegación.**
+  - Configuración del borde preparada y **validada contra Caddy 2.11.7 real** (`Valid configuration`), sin aplicar.
+  - `www` **redirige** a la raíz en vez de servir la aplicación: dos nombres sirviendo lo mismo serían dos orígenes distintos para el navegador, con sesiones separadas.
+  - Falta: los registros `AAAA`. **No se cargan hasta comprobar la IPv6 desde afuera** — la fase dejó escrito que no se anuncia una capacidad que no se tiene, y vale igual para un registro DNS.
+
 - [~] **F23-T04 · El gráfico diario: margen y ancho fijo**
   **Tipo:** Frontend
   **De dónde sale:** Gustavo, 2026-12-09, mirando el gráfico en el teléfono. Dos cosas: el margen izquierdo es casi el doble que el derecho, y las barras se achican cada vez que se suma un día.

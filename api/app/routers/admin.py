@@ -50,7 +50,7 @@ from ..services import sesiones
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 
-SITIO_POR_DEFECTO = "https://13-140-36-93.sslip.io"
+SITIO_POR_DEFECTO = "https://epic-wallet.com.ar"
 
 # «Los últimos 7 días» se cuenta contra el día de Buenos Aires, no
 # contra el del servidor: a las 22 de acá en UTC ya es mañana, y el

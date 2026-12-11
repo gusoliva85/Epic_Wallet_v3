@@ -13,11 +13,12 @@
 #  billetera conserva su CSP tal como esta: no hay que abrirle
 #  nada para que convivan.
 #
-#  sslip.io resuelve cualquier subdominio: admin.13-140-36-93
-#  .sslip.io ya apunta a 13.140.36.93 sin registrar nada. Caddy
-#  pide su propio certificado para este nombre.
+#  DOS NOMBRES, COMO LA BILLETERA (F24-T01, 2026-12-10)
+#  admin.epic-wallet.com.ar es el que vale. El de sslip.io queda
+#  arriba mientras dure la mudanza; el motivo completo esta
+#  escrito en epicwallet.caddy y no se repite aca.
 # ============================================================
-admin.13-140-36-93.sslip.io {
+admin.epic-wallet.com.ar, admin.13-140-36-93.sslip.io {
 	encode gzip zstd
 
 	handle /api/* {

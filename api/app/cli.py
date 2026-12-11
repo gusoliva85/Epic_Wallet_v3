@@ -37,7 +37,7 @@ from .services import sesiones
 
 # Dónde vive la aplicación, para armar el enlace. Sale de la
 # configuración; el valor de abajo es el del servidor de hoy.
-SITIO_POR_DEFECTO = "https://13-140-36-93.sslip.io"
+SITIO_POR_DEFECTO = "https://epic-wallet.com.ar"
 
 
 def _sitio() -> str:
@@ -110,7 +110,7 @@ def admin(correo: str, quitar: bool = False) -> int:
         print("  el permiso se consulta en la base, no en el token.")
     else:
         print(f"  {correo} ES administrador.")
-        print("  Puede entrar en https://admin.13-140-36-93.sslip.io")
+        print("  Puede entrar en https://admin.epic-wallet.com.ar")
         print("  con la misma contraseña de siempre.")
     print()
     return 0
