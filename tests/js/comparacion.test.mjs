@@ -344,7 +344,7 @@ async function elegirItem(dom, nombre) {
 }
 
 describe("lo que se pinta", () => {
-  test("las seis cifras del pie son las que mandó la API, no recalculadas", async () => {
+  test("las cifras del pie son las que mandó la API, no recalculadas", async () => {
     const dom = montar();
     await cargarConDobles();
     const doc = dom.window.document;
@@ -355,10 +355,35 @@ describe("lo que se pinta", () => {
     const pie = doc.getElementById("comp-pie").textContent;
     assert.match(pie, /\$118\.750/); // promedio
     assert.match(pie, /\$130\.000/); // más caro y último cerrado
-    assert.match(pie, /\$100\.000/); // más barato
     assert.match(pie, /−\$70\.000/); // diferencia, con el menos tipográfico
     assert.match(pie, /−53,9%|−53,8%/); // variación
-    assert.equal(doc.querySelectorAll("#comp-pie .mini").length, 6);
+    // CINCO, no seis: «Más barato» se fue en F23-T07 para que las
+    // cuatro de abajo queden en dos filas parejas.
+    assert.equal(doc.querySelectorAll("#comp-pie .mini").length, 5);
+    assert.ok(!pie.includes("Más barato"));
+  });
+
+  test("el promedio es la ficha héroe, y la dirección toma color según el signo", async () => {
+    const dom = montar();
+    await cargarConDobles();
+    const doc = dom.window.document;
+
+    tocarModo(dom, "comparacion");
+    await asentar();
+
+    const fichas = [...doc.querySelectorAll("#comp-pie .mini")];
+    assert.ok(
+      fichas[0].classList.contains("mini--hero"),
+      "el promedio va de héroe",
+    );
+    assert.match(fichas[0].textContent, /Promedio/);
+
+    // El doble gasta MENOS que el mes anterior (diferencia negativa) y
+    // es una categoría de egreso: menos plata saliendo es lo que suma.
+    const dir = fichas.filter((f) => f.classList.contains("mini--maciza"));
+    assert.equal(dir.length, 2);
+    for (const f of dir)
+      assert.ok(f.classList.contains("mini--entra"), f.className);
   });
 
   test("un mes sin dato aparece como tal en la lista, no como cero", async () => {

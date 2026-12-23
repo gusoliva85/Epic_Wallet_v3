@@ -82,9 +82,9 @@ let fallo = false;
 /** Una celda del pie. `null` se muestra como «—» y nunca como cero: un
  * cero ahí diría «no gastó nada», y lo que pasa es que no hay con qué
  * calcularla todavía. */
-function celda(etiqueta, cifra, pie = "") {
+function celda(etiqueta, cifra, pie = "", clases = "") {
   return (
-    '<div class="mini cg">' +
+    `<div class="mini cg${clases ? " " + clases : ""}">` +
     `<span>${esc(etiqueta)}</span>` +
     `<b class="num">${esc(cifra)}</b>` +
     (pie
@@ -92,6 +92,27 @@ function celda(etiqueta, cifra, pie = "") {
       : "") +
     "</div>"
   );
+}
+
+/* DE QUÉ LADO CAE LA DIRECCIÓN · F23-T07.
+
+   Las dos fichas de dirección —diferencia y variación— toman la
+   superficie maciza que le corresponde al dato, con la misma regla de
+   Inicio: carbón lo que suma, naranja lo que resta.
+
+   Y depende del TIPO de la categoría, no sólo del signo: en un gasto
+   que sube sale más plata (naranja), pero en un ingreso que sube entra
+   más (carbón). Es la misma cuenta que hace Cartera con el
+   rendimiento.
+
+   Sin diferencia —un solo mes cargado— no hay dirección que mostrar y
+   la ficha se queda de material: una maciza diciendo «—» sería color
+   sin dato detrás. */
+function direccion(datos) {
+  if (datos.difference === null || datos.difference === undefined) return "";
+  const subio = Number(datos.difference) > 0;
+  const suma = datos.type === "income" ? subio : !subio;
+  return `mini--maciza ${suma ? "mini--entra" : "mini--sale"}`;
 }
 
 function porcentaje(valor) {
@@ -122,12 +143,27 @@ function pie(d) {
   };
   const par = parDeMeses(meses);
 
+  /* CINCO FICHAS, NO SEIS. «Más barato» se fue el 2026-12-23, con la
+     V3 del mockup 22: debajo de la héroe quedaban cinco y una siempre
+     caía sola; con cuatro son dos filas parejas. El mes más barato
+     sigue a la vista —es la barra más baja del gráfico y está en la
+     lista—, lo que deja de tener es su cifra escrita. */
+  const dir = direccion(d);
+
   return [
     celda(
       "Promedio",
       d.average === null ? "—" : fmt(d.average),
-      `${cerrados.length} ${cerrados.length === 1 ? "mes cerrado" : "meses cerrados"}`,
+      `Contra ${cerrados.length === 1 ? "el mes cerrado" : `los ${cerrados.length} meses cerrados`}`,
+      "mini--hero",
     ),
+    celda(
+      "Diferencia en pesos",
+      d.difference === null ? "—" : fmtS(d.difference),
+      par,
+      dir,
+    ),
+    celda("Variación", porcentaje(d.variation), par, dir),
     celda(
       "Último cerrado",
       d.last_closed === null ? "—" : fmt(d.last_closed),
@@ -138,17 +174,6 @@ function pie(d) {
       d.maximum === null ? "—" : fmt(d.maximum),
       mesDe(d.maximum),
     ),
-    celda(
-      "Más barato",
-      d.minimum === null ? "—" : fmt(d.minimum),
-      mesDe(d.minimum),
-    ),
-    celda(
-      "Diferencia en pesos",
-      d.difference === null ? "—" : fmtS(d.difference),
-      par,
-    ),
-    celda("Variación", porcentaje(d.variation), par),
   ].join("");
 }
 

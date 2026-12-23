@@ -3610,6 +3610,87 @@ select.inp {
   color: var(--color-ink-3);
 }
 
+/* ============================================================
+   LAS FICHAS CON COLOR · F23-T07
+
+   Pedido de Gustavo (2026-12-23) mirando la comparación: «las
+   tarjetas de promedio, último cerrado, etc. están en blanco».
+   Eligió la V3 del mockup 22 entre tres versiones.
+
+   LA FORMA SALE DE LA CLASE DE DATO, NO DE LA PANTALLA. Es la misma
+   regla que ordenó las cuatro tarjetas de Inicio (skill §8):
+
+     · el PROMEDIO es la referencia contra la que se lee todo lo
+       demás, así que es la pieza héroe: maciza, a lo ancho;
+     · DIFERENCIA y VARIACIÓN son una dirección —gastaste más o
+       menos que el mes pasado—, así que son macizas y toman color
+       según el signo;
+     · ÚLTIMO CERRADO y MÁS CARO son posiciones: material y tinta.
+
+   Ningún color nuevo: `--hero`, `--card-entra` y `--card-sale` ya
+   estaban publicados.
+   ============================================================ */
+
+/* La héroe del pie. Canto `--hero-in` y NO `--glass-in`: ese vale
+   blanco al 75% y sobre el azabache deja una línea dura arriba. */
+.mini--hero {
+  grid-column: 1 / -1;
+  background: var(--hero);
+  box-shadow: var(--hero-in), var(--sh-sm);
+}
+
+/* La ficha maciza, igual que las dos tarjetas del tablero. */
+.mini--maciza {
+  box-shadow: var(--card-maciza-in), var(--sh-sm);
+}
+
+.mini--entra {
+  background: var(--card-entra);
+}
+
+.mini--sale {
+  background: var(--card-sale);
+}
+
+/* TODO el texto va en el color de la superficie, y la etiqueta y el
+   pie bajan con OPACIDAD y no con otro color: mezclar el texto con el
+   fondo da un gris sucio distinto en cada ficha (skill §8).
+
+   Los selectores repiten `b + span` a propósito: `.mini b + span` de
+   arriba tiene más especificidad que `.mini--maciza span`, y sin
+   repetirlo el pie se quedaba en la tinta secundaria, ilegible sobre
+   el carbón. */
+.mini--hero b,
+.mini--hero span,
+.mini--hero b + span {
+  color: var(--on-hero);
+}
+
+.mini--maciza b,
+.mini--maciza span,
+.mini--maciza b + span {
+  color: var(--on-card-maciza);
+}
+
+.mini--hero span:first-child,
+.mini--maciza span:first-child {
+  opacity: 0.78;
+}
+
+/* 0,80 y no menos: sobre el naranja hondo, el blanco pleno da 4,6:1 y
+   cualquier opacidad más baja deja un texto de 11 px por debajo del
+   mínimo. Es la misma proporción que usa la tarjeta héroe. */
+.mini--hero b + span,
+.mini--maciza b + span {
+  opacity: 0.8;
+}
+
+/* La cifra de la héroe es la del tablero: el doble que la de al lado,
+   que es lo que hace que se lea como la referencia. */
+.mini--hero b {
+  font-size: var(--text-hero);
+}
+
 /* ---- barra de composición del patrimonio · F06-T07 ----
    Dos (o más) segmentos lado a lado, proporcionales — sin ejes ni
    escala, así que no entra en la arquitectura SVG de `charts/svg.js`.

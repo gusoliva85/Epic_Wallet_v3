@@ -1043,7 +1043,9 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **Ningún color nuevo:** `--card-entra`, `--card-sale`, `--hero` y los dos colores de importe, todos publicados.
   **Lo que hay que decidir, además de la versión:** en oscuro la héroe es naranja (token `--hero`), así que la V3 con un mes que gastó más deja tres piezas naranjas seguidas. En claro no pasa.
   **Eligió la V3 el 2026-12-23, y pidió sacar «Más barato»:** con cinco fichas debajo de la héroe siempre quedaba una suelta; con cuatro son dos filas parejas. Lo que se pierde es la cifra del mes más barato — el dato sigue a la vista en la barra más baja del gráfico y en la lista de meses. El mockup quedó actualizado con esa forma.
-  **Cómo se verifica:** abrir el mockup. Falta que Gustavo confirme la V3 ya sin «Más barato» para llevarla a la pantalla.
+  **Implementado el 2026-12-23**, con la V3 confirmada. El pie pasa de seis fichas a cinco: `Promedio` con `mini--hero` a lo ancho, `Diferencia` y `Variación` con `mini--maciza` y el color según el signo, y `Último cerrado` y `Más caro` de material. **La dirección depende del tipo de la categoría, no sólo del signo**: un gasto que sube saca plata (naranja) y un ingreso que sube la mete (carbón), igual que el rendimiento de Cartera. Sin diferencia con qué comparar, las dos quedan de material: una maciza diciendo «—» sería color sin dato.
+  **Cómo se verifica:** Movimientos → Comparación. El promedio arriba, a lo ancho; las dos de dirección macizas; dos filas parejas.
+  **Verificado el 2026-12-23:** 616 de Python y **757** de JavaScript, y la pantalla medida en Chrome a 390 px en los dos temas, sin errores de consola.
   **Respaldo:** no toca datos.
 
 ## Lo que esta fase deja escrito
