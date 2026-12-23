@@ -1021,6 +1021,16 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **Verificado otra vez el 2026-12-23:** 616 de Python y 755 de JavaScript, y la pantalla medida en Chrome a 390 px en los dos temas — ninguna punteada en el dibujo, barra de 36,4 px con 3 meses y de 29,1 con 6, y los 12 meses con 722 px de dibujo cuando los hay. La salida de `dibujar()` con los valores por omisión sigue siendo **idéntica byte por byte** a la de antes de F23-T05.
   **Respaldo:** no toca datos.
 
+- [~] **F23-T06 · La ayuda cuenta la comparación, y los conmutadores de Inicio al ancho**
+  **Tipo:** Interfaz
+  **De dónde sale:** Gustavo, 2026-12-23, para cerrar la pantalla de Movimientos: el «?» explicaba una sola cosa —la lista— y ahora la pantalla tiene dos modos. «La comparación merece 2 slides porque es mucha información que puede ser útil para el usuario.» Y, de paso, los dos conmutadores de Inicio con el mismo tratamiento que los de Movimientos.
+  **Hacer:**
+  · **Dos diapositivas nuevas en la guía, las dos de Movimientos** (`guia.js` pasa de ocho a diez, y `GRUPOS.movimientos` de `[4]` a `[4, 5, 6]`): «Comparar un gasto mes a mes» —dónde se toca, el ítem, el rango y qué es cada barra— y «Lo que te dicen esos números» —las seis cifras del pie y la lista mes por mes—. Con sus dos planos nuevos (`comparacion`, `comparacionCifras`), dibujados con las mismas piezas que los otros ocho: ningún color a mano y un solo anillo por plano.
+  · **`#diario-modo` y `#categorias-orden` llevan `view-switch--ancho`:** el campo mide lo que mide el panel y las opciones reparten en partes iguales, como el filtro de Movimientos. **Desde 720 px vuelven a medir su contenido**, porque ahí `.card-head` es una fila y un conmutador al 100% se comería el título. No se toca el gráfico diario, que quedó congelado el 2026-12-09.
+  **Cómo se verifica:** en Movimientos, el «?» abre tres diapositivas y la tercera dice «Cerrar». En Inicio, los dos conmutadores llegan de borde a borde del panel.
+  **Verificado el 2026-12-23:** 616 de Python y **756** de JavaScript. Medido en Chrome a 390 px, en los dos temas: los dos conmutadores en **334 px** —el ancho del panel— con botones de 106/106/106 y de 161/161; la guía de Movimientos abre tres, con «2 de 3» y «3 de 3», y cierra al final. Sin errores de consola.
+  **Respaldo:** no toca datos.
+
 ## Lo que esta fase deja escrito
 
 - **Una promesa rechazada en `respondWith` es una pantalla muerta.** No es un detalle de implementación: es la diferencia entre «el navegador te muestra su pantalla conocida con un botón de recargar» y «un código de error sin salida».

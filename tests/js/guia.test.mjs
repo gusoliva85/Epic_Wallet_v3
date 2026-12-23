@@ -35,11 +35,11 @@ function almacen(inicial = {}) {
   };
 }
 
-describe("las ocho diapositivas", () => {
+describe("las diez diapositivas", () => {
   test("todas tienen vista, título, texto y un plano que existe", async () => {
     const { SLIDES } = await import(modulo("guia.js"));
     const { PLANOS } = await import(modulo("guia-planos.js"));
-    assert.equal(SLIDES.length, 8);
+    assert.equal(SLIDES.length, 10);
     for (const s of SLIDES) {
       assert.ok(s.vista && s.titulo && s.texto, "falta un texto");
       assert.equal(typeof PLANOS[s.plano], "function", `plano ${s.plano}`);
@@ -81,10 +81,16 @@ describe("qué abre el «?» en cada pantalla", () => {
     );
   });
 
+  test("Movimientos abre sus tres: la lista y las dos de la comparación", async () => {
+    const { grupoDe, SLIDES } = await import(modulo("guia.js"));
+    const g = grupoDe("movimientos");
+    assert.equal(g.length, 3);
+    for (const i of g) assert.equal(SLIDES[i].vista, "Movimientos");
+  });
+
   test("cada una de las otras abre la suya, y sólo la suya", async () => {
     const { grupoDe, SLIDES } = await import(modulo("guia.js"));
     for (const [seccion, vista] of [
-      ["movimientos", "Movimientos"],
       ["historial", "Historial"],
       ["vencimientos", "Vencimientos"],
       ["config", "Ajustes"],

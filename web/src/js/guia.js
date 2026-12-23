@@ -4,7 +4,7 @@
 
    UNA SOLA PIEZA, USADA DE DOS MANERAS. Era lo que F21-T06 y F21-T07
    pedían por separado —un recorrido la primera vez, y una ayuda por
-   pantalla— y es la misma cosa: seis diapositivas que explican la
+   pantalla— y es la misma cosa: diez diapositivas que explican la
    aplicación. La primera vez se abren en la 1; el «?» de la barra de
    arriba las abre en la que habla de la pantalla donde estás.
 
@@ -22,7 +22,7 @@ import { PLANOS } from "./guia-planos.js";
 import { EVENTO, rutaActual } from "./router.js";
 import { usuarioActual, alCambiarLaSesion } from "./auth.js";
 
-/* Las seis diapositivas, en orden. `vista` es lo que se lee al lado
+/* Las diez diapositivas, en orden. `vista` es lo que se lee al lado
    del número de paso; no es la ruta. */
 export const SLIDES = [
   {
@@ -61,6 +61,20 @@ export const SLIDES = [
     plano: "movimientos",
   },
   {
+    vista: "Movimientos",
+    titulo: "Comparar un gasto mes a mes",
+    texto:
+      "Arriba de la lista está el otro modo de la pantalla: «Comparación». Elegís una categoría y un rango —3, 6 o 12 meses— y cada barra es un mes, con su importe encima. La última va más tenue: es el mes en curso y todavía no terminó.",
+    plano: "comparacion",
+  },
+  {
+    vista: "Movimientos",
+    titulo: "Lo que te dicen esos números",
+    texto:
+      "Debajo del gráfico: el promedio de los meses ya cerrados, el último cerrado, el mes más caro y el más barato, y cuánto cambió este mes contra el anterior. Más abajo, la lista mes por mes con la variación de cada uno.",
+    plano: "comparacionCifras",
+  },
+  {
     vista: "Historial",
     titulo: "Comparar con los meses anteriores",
     texto:
@@ -84,26 +98,29 @@ export const SLIDES = [
 ];
 
 /* QUÉ ABRE EL «?» EN CADA SECCIÓN, y es lo que lo distingue del
-   recorrido: no abre las ocho paradas en una, abre SÓLO las de esa
+   recorrido: no abre las diez paradas en una, abre SÓLO las de esa
    pantalla. Pedido de Gustavo el 2026-12-06: "si estoy en movimiento y
    abro, quiero que me explique qué es lo que veo en movimiento. Con el
    mismo modal, pero solamente con esas descripciones".
 
    Inicio se lleva cuatro porque son cuatro piezas de la misma
    pantalla: el tablero, el botón de cargar, el gráfico y las
-   categorías. Las demás, una cada una.
+   categorías. Movimientos se lleva TRES desde F23-T05: la lista, y dos
+   de la comparación por ítem —dónde se toca y qué dibuja, y qué dicen
+   las cifras de abajo—, que es la mitad de la pantalla y no entra en
+   una. Las demás, una cada una.
 
    Cartera y Patrimonio no tienen diapositiva propia todavía: ahí el
    «?» abre el recorrido entero, que nunca está de más. */
 const GRUPOS = {
   inicio: [0, 1, 2, 3],
-  movimientos: [4],
-  historial: [5],
-  vencimientos: [6],
-  config: [7],
+  movimientos: [4, 5, 6],
+  historial: [7],
+  vencimientos: [8],
+  config: [9],
 };
 
-/** El recorrido completo: las ocho, en orden. */
+/** El recorrido completo, en orden. */
 const TODAS = SLIDES.map((_, i) => i);
 
 /* La constancia de que ya lo vio. Lleva el id de la cuenta adentro
@@ -136,7 +153,7 @@ function anotarQueLoVio(id) {
 
 let hoja = null;
 /* La secuencia en curso: qué diapositivas de `SLIDES` se están
-   mostrando y en cuál estamos. Con el recorrido entero son las ocho;
+   mostrando y en cuál estamos. Con el recorrido entero son todas;
    con el «?» de Movimientos, una sola. */
 let secuencia = TODAS;
 let paso = 0;
@@ -231,7 +248,7 @@ function revisarPrimeraVez() {
   pendiente = setTimeout(() => {
     const visible = !document.getElementById("acceso")?.hidden;
     if (debeAbrirseSolo(usuario, { accesoVisible: visible, abierta: hoja?.estaAbierta() })) {
-      // La primera vez SIEMPRE son las ocho: es el paseo completo.
+      // La primera vez SIEMPRE son todas: es el paseo completo.
       abrir(TODAS);
     }
   }, 700);

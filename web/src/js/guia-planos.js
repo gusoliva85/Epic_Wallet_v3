@@ -173,6 +173,79 @@ const movimientos = () => {
   );
 };
 
+/* 6 y 7 · la comparación por ítem, que es el segundo modo de
+   Movimientos (F23-T05). Son dos planos porque son dos cosas: dónde se
+   toca y qué dibuja, y después qué dicen los números de abajo. */
+
+/** El conmutador de los dos modos con «Comparación» elegido. No lleva
+ *  anillo: el anillo señala UNA pieza por plano, y acá la pieza de la
+ *  que habla la diapositiva es la de abajo. */
+const modosComparacion = () =>
+  `<rect x="8" y="56" width="${P.w - 16}" height="16" rx="7" fill="var(--surf-2)"/>` +
+  `<rect x="${P.w / 2 - 2}" y="58" width="${P.w / 2 - 8}" height="12" rx="6" fill="var(--color-accent)"/>` +
+  `<rect x="20" y="62" width="34" height="4" rx="2" fill="var(--color-ink-4)" opacity=".5"/>` +
+  `<rect x="${P.w / 2 + 6}" y="62" width="34" height="4" rx="2" fill="var(--sobre-realce)" opacity=".9"/>`;
+
+const comparacion = () => {
+  const base = 192;
+  const alturas = [34, 44, 30, 48, 40, 18];
+  let barras = "";
+  alturas.forEach((a, i) => {
+    const x = 24 + i * 19;
+    barras +=
+      `<rect x="${x}" y="${base - a}" width="11" height="${a}" rx="3" fill="var(--sobre-realce)" opacity="${i === alturas.length - 1 ? 0.4 : 0.85}"/>` +
+      // la cifra que va arriba de cada barra
+      `<rect x="${x}" y="${base - a - 7}" width="11" height="3" rx="1.5" fill="var(--sobre-realce)" opacity=".55"/>`;
+  });
+  return marco(
+    topbar() +
+      bloque(8, 32, P.w - 16, 18) +
+      modosComparacion() +
+      bloque(8, 80, P.w - 16, 130, { on: true }) +
+      // el combo del ítem y el rango de tres
+      `<rect x="14" y="88" width="${P.w - 28}" height="13" rx="6" fill="var(--sobre-realce)" opacity=".22"/>` +
+      `<rect x="14" y="107" width="${P.w - 28}" height="12" rx="6" fill="var(--sobre-realce)" opacity=".16"/>` +
+      `<rect x="${P.w / 2 - 20}" y="109" width="40" height="8" rx="4" fill="var(--sobre-realce)" opacity=".7"/>` +
+      barras +
+      `<rect x="16" y="${base}" width="${P.w - 32}" height="1.4" rx="0.7" fill="var(--sobre-realce)" opacity=".35"/>` +
+      botnav(1),
+  );
+};
+
+const comparacionCifras = () => {
+  let graf = "";
+  [18, 24, 14, 26, 20, 10].forEach((a, i) => {
+    graf += `<rect x="${26 + i * 17}" y="${122 - a}" width="9" height="${a}" rx="2.5" fill="var(--color-ink-4)" opacity=".4"/>`;
+  });
+  let fichas = "";
+  for (let i = 0; i < 4; i++) {
+    const x = i % 2 ? P.w / 2 + 2 : 14;
+    const y = 138 + Math.floor(i / 2) * 26;
+    fichas +=
+      `<rect x="${x}" y="${y}" width="${P.w / 2 - 16}" height="22" rx="6" fill="var(--sobre-realce)" opacity=".16"/>` +
+      `<rect x="${x + 6}" y="${y + 5}" width="22" height="3" rx="1.5" fill="var(--sobre-realce)" opacity=".5"/>` +
+      `<rect x="${x + 6}" y="${y + 12}" width="34" height="5" rx="2.5" fill="var(--sobre-realce)" opacity=".85"/>`;
+  }
+  let filas = "";
+  for (let i = 0; i < 2; i++) {
+    const y = 189 + i * 11;
+    filas +=
+      `<rect x="14" y="${y}" width="46" height="4" rx="2" fill="var(--sobre-realce)" opacity=".6"/>` +
+      `<rect x="${P.w - 56}" y="${y}" width="30" height="4" rx="2" fill="var(--sobre-realce)" opacity=".85"/>`;
+  }
+  return marco(
+    topbar() +
+      bloque(8, 32, P.w - 16, 18) +
+      modosComparacion() +
+      bloque(8, 80, P.w - 16, 48) +
+      graf +
+      bloque(8, 132, P.w - 16, 78, { on: true }) +
+      fichas +
+      filas +
+      botnav(1),
+  );
+};
+
 /* 8 · ajustes */
 const ajustes = () => {
   let filas = "";
@@ -192,6 +265,8 @@ export const PLANOS = {
   grafico,
   categorias,
   movimientos,
+  comparacion,
+  comparacionCifras,
   historial,
   vencimientos,
   ajustes,

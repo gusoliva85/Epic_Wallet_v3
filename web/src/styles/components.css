@@ -2395,6 +2395,23 @@
   justify-content: center;
 }
 
+/* EN LA CABECERA DE UN PANEL, EL ANCHO COMPLETO ES DEL TELEFONO.
+
+   Desde 720 px `.card-head` pasa a fila (título a la izquierda,
+   conmutador a la derecha): ahí un conmutador al 100% se comería el
+   título. En el teléfono, que es donde la cabecera es una columna,
+   mide lo que mide el panel — que es lo que pidió Gustavo el
+   2026-12-23 para el gráfico diario y para las categorías de Inicio. */
+@media (min-width: 720px) {
+  .card-head .view-switch--ancho {
+    width: auto;
+  }
+
+  .card-head .view-switch--ancho button {
+    flex: 0 0 auto;
+  }
+}
+
 .view-switch button {
   position: relative;
   /* Más compacto que antes (pedido de Gustavo, después de cerrar la
