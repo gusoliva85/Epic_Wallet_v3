@@ -1032,6 +1032,19 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   **Verificado el 2026-12-23:** 616 de Python y **756** de JavaScript. Medido en Chrome a 390 px, en los dos temas: los dos conmutadores en **334 px** —el ancho del panel— con botones de 106/106/106 y de 161/161; la guía de Movimientos abre tres, con «2 de 3» y «3 de 3», y cierra al final. Sin errores de consola.
   **Respaldo:** no toca datos.
 
+- [~] **F23-T07 · Las seis fichas de la comparación, con color**
+  **Tipo:** Interfaz (mockup de decisión, no toca la aplicación)
+  **De dónde sale:** Gustavo, 2026-12-23: «las tarjetas de promedio, último cerrado, etc. están en blanco», aplicarles color como en Inicio.
+  **Mockup `22_Mockup_Fichas_Comparacion_Color.html`**: el estado de hoy y tres versiones, en los dos temas, con el CSS publicado, el gráfico dibujado por `charts/comparacion.js` y cada teléfono en un iframe de 390 px. Una sección final repite las tres con el mes que **gastó más**, para ver el otro signo.
+  **La regla que decide** es la de las cuatro tarjetas de Inicio: la forma sale de la clase de dato. **Promedio, último cerrado, más caro y más barato son posiciones** (material, cifra en tinta); **diferencia y variación son dirección** (macizas, carbón si gastó menos y naranja si gastó más).
+  · **V1 · las dos de dirección, macizas.** La regla tal cual, sin nada nuevo. Suma dos piezas de color.
+  · **V2 · el color va en la cifra**, no en la superficie: el más caro en naranja, el más barato en verde, y la diferencia y la variación según el signo. Lo más liviano.
+  · **V3 · jerarquía completa**: el promedio pasa a ficha héroe a lo ancho, las dos de dirección macizas, y el último cerrado cierra la rejilla a lo ancho (con cinco fichas abajo, una queda sola sí o sí).
+  **Ningún color nuevo:** `--card-entra`, `--card-sale`, `--hero` y los dos colores de importe, todos publicados.
+  **Lo que hay que decidir, además de la versión:** en oscuro la héroe es naranja (token `--hero`), así que la V3 con un mes que gastó más deja tres piezas naranjas seguidas. En claro no pasa.
+  **Cómo se verifica:** abrir el mockup y elegir. Hasta que Gustavo elija, no se toca la pantalla.
+  **Respaldo:** no toca datos.
+
 ## Lo que esta fase deja escrito
 
 - **Una promesa rechazada en `respondWith` es una pantalla muerta.** No es un detalle de implementación: es la diferencia entre «el navegador te muestra su pantalla conocida con un botón de recargar» y «un código de error sin salida».
