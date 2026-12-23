@@ -431,14 +431,52 @@
           aria-labelledby="t-mov"
           hidden
         >
-          <article class="card shell">
+          <!-- ============ LOS DOS MODOS DE LA VISTA · F23-T05 ============
+               La comparación por ítem vivía al final de la vista, debajo
+               de la lista: con el mes cargado su cabecera arrancaba a 955
+               px del borde de arriba y nadie se enteraba de que existía
+               (Gustavo, 2026-12-23). Ahora Movimientos tiene dos modos y
+               la comparación es uno de ellos, con la pantalla entera para
+               ella.
+
+               Es NAVEGACION DENTRO DE LA VISTA, no un filtro: por eso los
+               botones llevan `aria-controls` y el panel que no se mira va
+               con `hidden` —no con una clase—, o el lector lee los dos
+               paneles seguidos y el tabulador recorre el que no se ve.
+
+               El dueño del comportamiento es `comparacion.js`; la pastilla
+               que se desliza la mueve `components/switch.js`, como en
+               cualquier otro conmutador. -->
+          <div
+            class="view-switch view-switch--ancho"
+            role="group"
+            aria-label="Qué se mira del mes"
+            id="mov-modos"
+          >
+            <button
+              type="button"
+              class="activa"
+              data-modo="lista"
+              aria-controls="mov-panel"
+            >
+              Movimientos
+            </button>
+            <button type="button" data-modo="comparacion" aria-controls="comp-panel">
+              Comparación
+            </button>
+          </div>
+
+          <article class="card shell" id="mov-panel">
             <div class="card-head">
               <div>
                 <h2 id="t-mov">Movimientos del mes</h2>
                 <p>Listado filtrable del mes en pantalla.</p>
               </div>
+              <!-- `--ancho`: el conmutador mide lo mismo que el buscador y
+                   que el combo de categoría, y sus tres opciones reparten
+                   ese ancho en partes iguales (Gustavo, 2026-12-23). -->
               <div
-                class="view-switch"
+                class="view-switch view-switch--ancho"
                 role="group"
                 aria-label="Filtro por tipo"
                 id="mov-filtro-tipo"
@@ -463,68 +501,66 @@
           </article>
 
           <!-- ============ COMPARACIÓN POR ÍTEM · F13-T02 ============
-               Plegada, y es parte del pedido: es una consulta puntual,
-               no algo que tenga que estar abierto todo el tiempo
-               (Gustavo, 2026-11-10). El interruptor es de
-               `comparacion.js` —de ahí `data-interruptores-propios`,
-               que mantiene afuera al delegado genérico de
-               `views/vistas.js`— y nada de adentro se pide ni se
-               dibuja hasta que se lo prende. -->
-          <article class="card shell" data-interruptores-propios>
-            <div class="cfg-row comp-cabeza">
+               El segundo modo de la vista (F23-T05). Era una tarjeta
+               plegable al final de la lista, con su propio interruptor;
+               el interruptor se fue con el pliegue, pero LA REGLA QUE LO
+               JUSTIFICABA SIGUE EN PIE: mientras no se entra al modo
+               comparación no se pide nada a la API, así que Movimientos
+               cuesta lo mismo que antes de que esto existiera. Lo pinta
+               `comparacion.js` desde `GET /api/categories/{id}/history`. -->
+          <article class="card shell" id="comp-panel" hidden>
+            <div class="card-head">
               <div>
-                <b>Comparación por ítem</b>
-                <span>Cómo se mueve un ítem de mes a mes.</span>
+                <h2>Comparación por ítem</h2>
+                <p>Cómo se mueve un ítem de mes a mes.</p>
               </div>
-              <button
-                class="toggle"
-                type="button"
-                role="switch"
-                aria-checked="false"
-                aria-label="Mostrar la comparación por ítem"
-                aria-controls="comp-cuerpo"
-                id="comp-switch"
-              ></button>
             </div>
 
-            <div class="comp-cuerpo" id="comp-cuerpo" hidden>
-              <div class="comp-controles">
-                <label class="solo-lector" for="comp-item">Ítem</label>
-                <button class="combo" type="button" id="comp-item"></button>
-                <div
-                  class="view-switch"
-                  role="group"
-                  aria-label="Rango de meses"
-                  id="comp-rango"
-                >
-                  <button type="button" data-rango="3">3 m</button>
-                  <button type="button" class="activa" data-rango="6">
-                    6 m
-                  </button>
-                  <button type="button" data-rango="12">12 m</button>
-                  <button type="button" data-rango="0">Todo</button>
-                </div>
+            <div class="comp-controles">
+              <label class="solo-lector" for="comp-item">Ítem</label>
+              <button class="combo" type="button" id="comp-item"></button>
+              <!-- TRES OPCIONES Y LA PALABRA ENTERA (F23-T05). Eran
+                   cuatro abreviadas —«3 m», «6 m», «12 m», «Todo»—: con
+                   el ancho repartido en cuatro cada una queda en 80 px y
+                   hay que abreviar; con tres entra «12 meses» sin
+                   abreviar. «Todo» se fue porque era la que menos decía:
+                   doce meses ya es más histórico del que la mayoría
+                   tiene cargado. -->
+              <div
+                class="view-switch view-switch--ancho"
+                role="group"
+                aria-label="Rango de meses"
+                id="comp-rango"
+              >
+                <button type="button" data-rango="3">3 meses</button>
+                <button type="button" class="activa" data-rango="6">6 meses</button>
+                <button type="button" data-rango="12">12 meses</button>
               </div>
-
-              <div class="legend" id="comp-leyenda">
-                <span
-                  ><i class="dot" id="comp-punto"></i
-                  ><span id="comp-leyenda-serie">Gasto del mes</span></span
-                >
-                <span>
-                  <i
-                    class="dot dot--linea"
-                    style="background: var(--color-accent)"
-                  ></i>
-                  Promedio del período
-                </span>
-              </div>
-
-              <div class="chart-wrap" id="comp-grafico"></div>
-              <div class="comp-sel cg" id="comp-seleccion" hidden></div>
-              <div class="chart-foot" id="comp-pie"></div>
-              <div class="rows" id="comp-filas"></div>
             </div>
+
+            <!-- EL PROMEDIO SE NOMBRA ACA, CON SU CIFRA, y no adentro del
+                 dibujo: ahí el rótulo pisaba la última barra puesto a la
+                 derecha y la primera cifra puesto a la izquierda. La
+                 escribe `comparacion.js` con el `average` que manda el
+                 servidor, que es el mismo número que muestra el pie. -->
+            <div class="legend" id="comp-leyenda">
+              <span
+                ><i class="dot" id="comp-punto"></i
+                ><span id="comp-leyenda-serie">Gasto del mes</span></span
+              >
+              <span>
+                <i
+                  class="dot dot--linea"
+                  style="background: var(--color-accent)"
+                ></i>
+                <span id="comp-leyenda-prom">Promedio</span>
+              </span>
+            </div>
+
+            <div class="chart-wrap chart-wrap--meses" id="comp-grafico"></div>
+            <div class="comp-sel cg" id="comp-seleccion" hidden></div>
+            <div class="chart-foot" id="comp-pie"></div>
+            <div class="rows" id="comp-filas"></div>
           </article>
         </section>
 

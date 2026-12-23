@@ -325,6 +325,63 @@ def test_el_rango_recorta_por_el_final(cliente, cuentas, limpiar) -> None:
 
 
 @sin_entorno
+def test_el_rango_de_doce_meses_devuelve_los_doce_mas_nuevos(cliente, cuentas, limpiar) -> None:
+    """`?months=12` con más de doce meses cargados: los doce MÁS NUEVOS,
+    en orden y sin huecos.
+
+    Es el rango más largo que pide la pantalla (F23-T05), el único que no
+    entra a lo ancho de un teléfono y el que se dibuja con scroll: si el
+    servidor devolviera trece, el eje tendría un mes que la tarjeta no
+    reserva.
+    """
+    a, _ = cuentas
+    hoy = _hoy()
+    categoria = _categoria_id(cliente, a, "Otros", "expense")
+
+    # Igual que en el recorte por el final: el historial no abre el mes en
+    # curso, hay que pedirlo.
+    cliente.get("/api/months", headers=a.cabeceras)
+
+    # Catorce meses cerrados hacia atrás: con el de hoy, quince en total.
+    for resta in range(14, 0, -1):
+        mes = hoy.replace(day=1)
+        for _ in range(resta):
+            mes = (mes - dt.timedelta(days=1)).replace(day=1)
+        cliente.post(
+            "/api/months/historical",
+            json={
+                "year": mes.year,
+                "month": mes.month,
+                "income_total": "0.00",
+                "expense_total": "100000.00",
+                "saving_total": "-100000.00",
+                "categories": [{"category_id": categoria, "total_amount": "100000.00"}],
+            },
+            headers=a.cabeceras,
+        )
+
+    todo = cliente.get(f"/api/categories/{categoria}/history", headers=a.cabeceras).json()
+    assert len(todo["months"]) == 15
+
+    doce = cliente.get(
+        f"/api/categories/{categoria}/history?months=12", headers=a.cabeceras
+    ).json()
+    meses = doce["months"]
+    assert len(meses) == 12
+
+    # El último es el mes en pantalla y el primero, once meses atrás.
+    assert (meses[-1]["year"], meses[-1]["month"]) == (hoy.year, hoy.month)
+    primero = hoy.replace(day=1)
+    for _ in range(11):
+        primero = (primero - dt.timedelta(days=1)).replace(day=1)
+    assert (meses[0]["year"], meses[0]["month"]) == (primero.year, primero.month)
+
+    # Doce meses seguidos, sin huecos ni repetidos.
+    ordinales = [m["year"] * 12 + m["month"] for m in meses]
+    assert ordinales == list(range(ordinales[0], ordinales[0] + 12))
+
+
+@sin_entorno
 def test_los_meses_consolidados_entran_en_la_comparacion(cliente, cuentas, limpiar) -> None:
     """Un mes histórico no tiene movimientos individuales (Regla 4), pero
     sí su total por categoría: es lo que se compara."""

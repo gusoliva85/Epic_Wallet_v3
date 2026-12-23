@@ -22,6 +22,14 @@ import { dirname, resolve } from "node:path";
 
 import { geometria, dibujar } from "../../web/src/js/charts/comparacion.js";
 
+/** Entra (o vuelve de) el modo comparación tocando el conmutador de la
+ * vista, que es lo único que la persona puede hacer. */
+function tocarModo(dom, modo) {
+  dom.window.document
+    .querySelector(`#mov-modos [data-modo="${modo}"]`)
+    .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+}
+
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const RAIZ = resolve(AQUI, "..", "..");
 const CRLF = new RegExp(String.fromCharCode(13, 10), "g");
@@ -52,27 +60,29 @@ function hojaDelSelector() {
 }
 
 const HTML = `<!doctype html><html><body>
-  <article class="card shell" data-interruptores-propios>
-    <div class="cfg-row comp-cabeza">
-      <div><b>Comparación por ítem</b><span>Cómo se mueve un ítem de mes a mes.</span></div>
-      <button class="toggle" type="button" role="switch" aria-checked="false" id="comp-switch"></button>
-    </div>
-    <div class="comp-cuerpo" id="comp-cuerpo" hidden>
-      <div class="comp-controles">
-        <button class="combo" type="button" id="comp-item"></button>
-        <div class="view-switch" role="group" id="comp-rango">
-          <button type="button" data-rango="3">3 m</button>
-          <button type="button" class="activa" data-rango="6">6 m</button>
-          <button type="button" data-rango="12">12 m</button>
-          <button type="button" data-rango="0">Todo</button>
-        </div>
+  <div class="view-switch view-switch--ancho" role="group" id="mov-modos">
+    <button type="button" class="activa" data-modo="lista" aria-controls="mov-panel">Movimientos</button>
+    <button type="button" data-modo="comparacion" aria-controls="comp-panel">Comparación</button>
+  </div>
+  <article class="card shell" id="mov-panel"><div class="rows" id="movimientos-lista"></div></article>
+  <article class="card shell" id="comp-panel" hidden>
+    <div class="card-head"><div><h2>Comparación por ítem</h2></div></div>
+    <div class="comp-controles">
+      <button class="combo" type="button" id="comp-item"></button>
+      <div class="view-switch view-switch--ancho" role="group" id="comp-rango">
+        <button type="button" data-rango="3">3 meses</button>
+        <button type="button" class="activa" data-rango="6">6 meses</button>
+        <button type="button" data-rango="12">12 meses</button>
       </div>
-      <div class="legend"><i class="dot" id="comp-punto"></i><span id="comp-leyenda-serie"></span></div>
-      <div class="chart-wrap" id="comp-grafico"></div>
-      <div class="comp-sel cg" id="comp-seleccion" hidden></div>
-      <div class="chart-foot" id="comp-pie"></div>
-      <div class="rows" id="comp-filas"></div>
     </div>
+    <div class="legend">
+      <i class="dot" id="comp-punto"></i><span id="comp-leyenda-serie"></span>
+      <span id="comp-leyenda-prom"></span>
+    </div>
+    <div class="chart-wrap chart-wrap--meses" id="comp-grafico"></div>
+    <div class="comp-sel cg" id="comp-seleccion" hidden></div>
+    <div class="chart-foot" id="comp-pie"></div>
+    <div class="rows" id="comp-filas"></div>
   </article>
   ${hojaDelSelector()}
   <div class="fondo-hoja" id="fondo-hoja"></div>
@@ -109,48 +119,56 @@ function montar() {
   globalThis.window = dom.window;
   globalThis.document = dom.window.document;
   globalThis.CustomEvent = dom.window.CustomEvent;
-  globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(dom.window);
+  globalThis.requestAnimationFrame = dom.window.requestAnimationFrame.bind(
+    dom.window,
+  );
   return dom;
 }
 
 async function cargarConDobles() {
-  let codigo = readFileSync(resolve(RAIZ, "web", "src", "js", "comparacion.js"), "utf8");
+  let codigo = readFileSync(
+    resolve(RAIZ, "web", "src", "js", "comparacion.js"),
+    "utf8",
+  );
   codigo = codigo.replace(CRLF, String.fromCharCode(10));
-  codigo = codigo
-    .replace(
-      'import { api } from "./api.js";',
-      "const api = { get: (...a) => globalThis.__espia.apiGet(...a) };",
-    )
-    .replace(
-      'import { esc, fmt, fmtS } from "./format.js";',
-      `import { esc, fmt, fmtS } from "${rutaAbsoluta("format.js")}";`,
-    )
-    .replace(
-      'import { activas as categoriasActivas } from "./cache-categorias.js";',
-      "const categoriasActivas = () => globalThis.__espia.categorias();",
-    )
-    .replace(
-      'import { bloqueCargando, error as estadoError, vacio } from "./components/estados.js";',
-      `import { bloqueCargando, error as estadoError, vacio } from "${rutaAbsoluta("components", "estados.js")}";`,
-    )
-    .replace(
-      'import { dibujar, etiquetaDeMes } from "./charts/comparacion.js";',
-      `import { dibujar, etiquetaDeMes } from "${rutaAbsoluta("charts", "comparacion.js")}";`,
-    )
-    .replace(
-      'import { sincronizar } from "./components/switch.js";',
-      "const sincronizar = () => {};",
-    )
-    // El selector propio va real (F21-T03): elegir un ítem es tocar el
-    // botón y tocar una fila.
-    .replace(
-      'import { crearSelector } from "./components/selector.js";',
-      `import { crearSelector } from "${rutaAbsoluta("components", "selector.js")}?t=${Math.random()}";`,
-    )
-    .replace(
-      'import { iconoDeCategoria } from "./categorias-iconos.js";',
-      `import { iconoDeCategoria } from "${rutaAbsoluta("categorias-iconos.js")}";`,
-    );
+
+  /* LOS IMPORTS SE REESCRIBEN CON EXPRESIONES REGULARES, NO BUSCANDO EL
+     TEXTO EXACTO: `prettier` parte un import en varias líneas en cuanto
+     crece la lista de nombres, y entonces el reemplazo literal no
+     encontraba nada, el import relativo quedaba sin resolver y los doce
+     tests de este archivo fallaban por un motivo que no tenía que ver
+     con lo que prueban. */
+  const doble = (archivo, reemplazo) =>
+    (codigo = codigo.replace(
+      new RegExp(`import \\{[^}]*\\} from "\\./${archivo}";`, "s"),
+      reemplazo,
+    ));
+
+  doble(
+    "api\\.js",
+    "const api = { get: (...a) => globalThis.__espia.apiGet(...a) };",
+  );
+  doble(
+    "cache-categorias\\.js",
+    "const categoriasActivas = () => globalThis.__espia.categorias();",
+  );
+  // La pastilla del conmutador la mueve `switch.js` midiendo el DOM:
+  // en jsdom no mide nada y no es lo que se prueba acá.
+  doble("components/switch\\.js", "const sincronizar = () => {};");
+
+  // El selector propio va REAL (F21-T03): elegir un ítem es tocar el
+  // botón y tocar una fila. Con `?t=` para que cada test lo cargue
+  // limpio y no comparta el estado del módulo.
+  codigo = codigo.replace(
+    'from "./components/selector.js"',
+    `from "${rutaAbsoluta("components", "selector.js")}?t=${Math.random()}"`,
+  );
+  // Y todo lo demás, a su ruta absoluta: en un módulo `data:` no hay
+  // base contra la cual resolver una ruta relativa.
+  codigo = codigo.replace(
+    /from "\.\/([^"]+)"/g,
+    (_, rel) => `from "${rutaAbsoluta(...rel.split("/"))}"`,
+  );
 
   const unico = `\n// ${Math.random()}\n`;
   const url = `data:text/javascript;base64,${Buffer.from(codigo + unico, "utf8").toString("base64")}`;
@@ -178,70 +196,76 @@ beforeEach(() => {
   };
 });
 
-describe("la tarjeta plegada", () => {
-  test("no pide nada a la API hasta que se la prende", async () => {
+describe("los dos modos de la vista", () => {
+  test("no pide nada a la API hasta que se entra en comparación", async () => {
     montar();
     await cargarConDobles();
     await asentar();
 
     // El pedido de Gustavo: "no quiero que esté desplegado todo el
-    // tiempo". Si la tarjeta pidiera igual, abrir Movimientos costaría
-    // una llamada más por cada carga, sin que se note en la pantalla.
+    // tiempo". El pliegue se fue en F23-T05 y la regla quedó: si la
+    // comparación pidiera igual, abrir Movimientos costaría una
+    // llamada más por cada carga, sin que se note en la pantalla.
     assert.deepEqual(pedidos, []);
   });
 
-  test("el cuerpo arranca oculto y el interruptor lo dice", async () => {
+  test("arranca en la lista: el panel de comparación va con hidden", async () => {
+    /* `hidden` y no una clase: el panel que no se mira tiene que salir
+       del árbol de accesibilidad, o el lector lee los dos paneles
+       seguidos y el tabulador recorre el que no se ve. */
     const dom = montar();
     await cargarConDobles();
-    assert.equal(dom.window.document.getElementById("comp-cuerpo").hidden, true);
-    assert.equal(
-      dom.window.document.getElementById("comp-switch").getAttribute("aria-checked"),
-      "false",
-    );
+    const doc = dom.window.document;
+    assert.equal(doc.getElementById("comp-panel").hidden, true);
+    assert.equal(doc.getElementById("mov-panel").hidden, false);
   });
 
-  test("al prenderla pide el historial del ítem con el rango por defecto", async () => {
+  test("al entrar en comparación pide el historial con el rango por defecto", async () => {
     const dom = montar();
     await cargarConDobles();
 
-    dom.window.document
-      .getElementById("comp-switch")
-      .dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    tocarModo(dom, "comparacion");
     await asentar();
 
-    assert.equal(dom.window.document.getElementById("comp-cuerpo").hidden, false);
+    const doc = dom.window.document;
+    assert.equal(doc.getElementById("comp-panel").hidden, false);
+    assert.equal(doc.getElementById("mov-panel").hidden, true);
     assert.deepEqual(pedidos, ["/categories/7/history?months=6"]);
   });
 
-  test("apagarla vuelve a ocultar el cuerpo", async () => {
+  test("volver a la lista esconde la comparación y no vuelve a pedir", async () => {
     const dom = montar();
     await cargarConDobles();
-    const sw = dom.window.document.getElementById("comp-switch");
 
-    sw.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    tocarModo(dom, "comparacion");
     await asentar();
-    sw.dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    tocarModo(dom, "lista");
     await asentar();
 
-    assert.equal(dom.window.document.getElementById("comp-cuerpo").hidden, true);
-    assert.equal(sw.getAttribute("aria-checked"), "false");
+    const doc = dom.window.document;
+    assert.equal(doc.getElementById("comp-panel").hidden, true);
+    assert.equal(doc.getElementById("mov-panel").hidden, false);
+
+    // Y volver a entrar tampoco: los datos ya están en memoria.
+    tocarModo(dom, "comparacion");
+    await asentar();
+    assert.deepEqual(pedidos, ["/categories/7/history?months=6"]);
   });
 });
 
 describe("el rango", () => {
-  test("lo recorta el servidor: cada opción manda su propio months", async () => {
+  test("lo recorta el servidor: cada una de las tres opciones manda su months", async () => {
     const dom = montar();
     await cargarConDobles();
     const doc = dom.window.document;
 
-    doc.getElementById("comp-switch").dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    tocarModo(dom, "comparacion");
     await asentar();
 
     for (const [rango, esperado] of [
       ["3", "/categories/7/history?months=3"],
       ["12", "/categories/7/history?months=12"],
-      // "Todo" es `months=0`: el servidor devuelve el histórico entero.
-      ["0", "/categories/7/history?months=0"],
+      ["6", "/categories/7/history?months=6"],
     ]) {
       doc
         .querySelector(`#comp-rango [data-rango="${rango}"]`)
@@ -256,7 +280,7 @@ describe("el rango", () => {
     await cargarConDobles();
     const doc = dom.window.document;
 
-    doc.getElementById("comp-switch").dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    tocarModo(dom, "comparacion");
     await asentar();
 
     await elegirItem(dom, "Sueldo");
@@ -272,10 +296,13 @@ describe("el rango", () => {
     await cargarConDobles();
     const doc = dom.window.document;
 
-    doc.getElementById("comp-switch").dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    tocarModo(dom, "comparacion");
     await asentar();
 
-    assert.equal(doc.querySelector("#comp-item .combo-txt").textContent, "Da Vinci");
+    assert.equal(
+      doc.querySelector("#comp-item .combo-txt").textContent,
+      "Da Vinci",
+    );
   });
 
   test("el selector trae las categorías activas, egresos e ingresos", async () => {
@@ -283,7 +310,7 @@ describe("el rango", () => {
     await cargarConDobles();
     const doc = dom.window.document;
 
-    doc.getElementById("comp-switch").dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    tocarModo(dom, "comparacion");
     await asentar();
 
     doc.getElementById("comp-item").click();
@@ -323,7 +350,7 @@ describe("lo que se pinta", () => {
     await cargarConDobles();
     const doc = dom.window.document;
 
-    doc.getElementById("comp-switch").dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    tocarModo(dom, "comparacion");
     await asentar();
 
     const pie = doc.getElementById("comp-pie").textContent;
@@ -340,7 +367,7 @@ describe("lo que se pinta", () => {
     await cargarConDobles();
     const doc = dom.window.document;
 
-    doc.getElementById("comp-switch").dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    tocarModo(dom, "comparacion");
     await asentar();
 
     const filas = doc.getElementById("comp-filas").textContent;
@@ -355,7 +382,7 @@ describe("lo que se pinta", () => {
     await cargarConDobles();
     const doc = dom.window.document;
 
-    doc.getElementById("comp-switch").dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    tocarModo(dom, "comparacion");
     await asentar();
 
     const barra = doc.querySelector("#comp-grafico [data-mes='3']");
@@ -378,10 +405,13 @@ describe("lo que se pinta", () => {
     await cargarConDobles();
     const doc = dom.window.document;
 
-    doc.getElementById("comp-switch").dispatchEvent(new dom.window.MouseEvent("click", { bubbles: true }));
+    tocarModo(dom, "comparacion");
     await asentar();
 
-    assert.match(doc.getElementById("comp-grafico").textContent, /No se pudo cargar/);
+    assert.match(
+      doc.getElementById("comp-grafico").textContent,
+      /No se pudo cargar/,
+    );
   });
 });
 
@@ -392,7 +422,10 @@ describe("la geometría del gráfico", () => {
     // barras terminaban a media pantalla una de la otra.
     for (const n of [1, 2, 3, 6, 12, 18]) {
       const g = geometria(n);
-      assert.ok(g.slot <= 68, `con ${n} meses, el ancho por mes pasó de 68 (dio ${g.slot})`);
+      assert.ok(
+        g.slot <= 68,
+        `con ${n} meses, el ancho por mes pasó de 68 (dio ${g.slot})`,
+      );
       // Lo que de verdad se ve: la barra tiene que ser más ancha que el
       // hueco que la separa de la siguiente. Sin el tope, con tres
       // meses el hueco medía el doble que la barra.

@@ -2371,6 +2371,30 @@
   display: none;
 }
 
+/* EL CONMUTADOR QUE MIDE LO QUE MIDE SU PANEL · F23-T05.
+
+   Pedido de Gustavo (2026-12-23) mirando Movimientos: el campo tiene
+   que medir lo mismo que el buscador y que el combo de categoría, y
+   las opciones repartir ese ancho en partes iguales. Antes el campo se
+   quedaba del ancho de su contenido y las pastillas se amontonaban a
+   la izquierda, con el resto de la fila vacío.
+
+   No es una pieza nueva: es el mismo `.view-switch`, estirado. Lo usan
+   el filtro por tipo, el rango de la comparación y el conmutador de
+   modos de la vista.
+
+   `flex: 1 1 0` y no `1 1 auto`: con `auto`, cada opción parte de lo
+   que mide su texto y «Movimientos» se queda con más ancho que
+   «Comparación». Desde 0, las dos miden igual. */
+.view-switch--ancho {
+  width: 100%;
+}
+
+.view-switch--ancho button {
+  flex: 1 1 0;
+  justify-content: center;
+}
+
 .view-switch button {
   position: relative;
   /* Más compacto que antes (pedido de Gustavo, después de cerrar la
@@ -3217,6 +3241,25 @@ select.inp {
   .chart-wrap.chart-wrap--scroll svg {
     min-width: 0;
   }
+}
+
+/* ---- la comparación por ítem, cuando no entra (F23-T05) ----
+   Con más de siete meses el dibujo crece y el bloque se desplaza, igual
+   que el diario. Lo que esta regla apaga es el `width: 100%` general de
+   `.chart-wrap svg`: con él, doce meses se comprimían al ancho de la
+   tarjeta —278 × 108 px, el eje salteando un mes de cada dos y ninguna
+   cifra legible— en lugar de desplazarse.
+
+   EL ANCHO LO ESCRIBE `comparacion.js`, EN LINEA, porque depende de
+   cuántos meses haya; acá sólo se dice que el dibujo no se estira ni se
+   achica para entrar. Es el mismo reparto que `.chart-wrap--diario`.
+
+   Las tres clases en el selector: más abajo hay un `.chart-wrap svg`
+   con `width: 100%` y entre iguales gana el último del archivo. */
+.chart-wrap.chart-wrap--scroll.chart-wrap--meses svg {
+  flex: 0 0 auto;
+  width: auto;
+  min-width: 0;
 }
 
 /* ---- el diario: dos piezas, una fija y una que se desplaza (F21-T05) ----
@@ -5096,37 +5139,11 @@ select.inp {
    que `.card-head`, `.rows` y `.chart-wrap`.
    ============================================================ */
 
-/* La cabecera: título, bajada y el interruptor que despliega. Es una
-   `.cfg-row` —la misma fila de "etiqueta a la izquierda, interruptor a
-   la derecha" de Ajustes— con el título a tamaño de panel, porque acá
-   ES el título de la tarjeta. */
-.comp-cabeza {
-  padding: 14px;
-}
-
-.comp-cabeza b {
-  font-family: var(--font-display);
-  font-size: var(--text-panel);
-}
-
-/* El cuerpo entra con un fundido corto al desplegarse. No es una
-   animación de alto: `height: auto` no se anima, y medir el alto para
-   animarlo (como hace `.row--nueva`) acá no vale la pena — adentro hay
-   un gráfico que se redibuja, y el fundido ya cuenta la historia. */
-.comp-cuerpo {
-  animation: compAbre 0.3s var(--ease-glass) both;
-}
-
-@keyframes compAbre {
-  from {
-    opacity: 0;
-    transform: translateY(-6px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
+/* F23-T05: la tarjeta dejó de ser plegable y pasó a ser el segundo
+   modo de la vista, así que `.comp-cabeza` —la `.cfg-row` con el
+   interruptor— y `.comp-cuerpo` —el fundido al desplegarse— se fueron
+   con el pliegue. La cabecera ahora es un `.card-head` como el de
+   cualquier otro panel. */
 
 .comp-controles {
   display: grid;

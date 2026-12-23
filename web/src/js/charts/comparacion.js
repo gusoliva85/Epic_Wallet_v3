@@ -45,6 +45,16 @@ const ANCHO_POR_MES = 56;
 /** Tope del ancho de cada mes: lo que evita las barras separadas. */
 const SLOT_MAX = 68;
 
+/* LAS OPCIONES DE ABAJO EXISTEN PARA PODER MAQUETAR SIN PUBLICAR, y
+   sus valores por omisión son exactamente lo que la función ya hacía:
+   `margenIzq: PL`, `conEje: true`, `rotuloPromedio: "derecha"`. Con
+   eso, un mockup puede dibujarse con ESTA función —la de verdad— en
+   lugar de dibujar las barras a mano, que es la regla del sistema
+   (skill §9: el mockup 16 se veía bien y no predijo nada).
+
+   Se comprobó byte por byte que la salida con los valores por omisión
+   no cambió: seis casos, geometría incluida. */
+
 const MESES_CORTOS = new Intl.DateTimeFormat("es-AR", {
   month: "short",
   timeZone: "America/Argentina/Buenos_Aires",
@@ -65,13 +75,17 @@ export function etiquetaDeMes({ year, month }) {
  * DOM — es donde vive la decisión 1.
  *
  * @param {number} cantidad cuántos meses se dibujan
+ * @param {{margenIzq?: number, slotMax?: number}} opciones
  */
-export function geometria(cantidad) {
+export function geometria(
+  cantidad,
+  { margenIzq = PL, slotMax = SLOT_MAX } = {},
+) {
   const n = Math.max(1, cantidad);
   const cabe = n <= MESES_QUE_ENTRAN;
-  const ancho = cabe ? ANCHO_QUE_ENTRA : ANCHO_POR_MES * n + PL + PR - 6;
-  const interior = ancho - PL - PR;
-  const slot = Math.min(interior / n, SLOT_MAX);
+  const ancho = cabe ? ANCHO_QUE_ENTRA : ANCHO_POR_MES * n + margenIzq + PR - 6;
+  const interior = ancho - margenIzq - PR;
+  const slot = Math.min(interior / n, slotMax);
   const grupo = slot * n;
   return {
     cabe,
@@ -79,7 +93,7 @@ export function geometria(cantidad) {
     interior,
     slot,
     // Centrado: lo que sobra queda como margen a los dos lados.
-    inicioX: PL + (interior - grupo) / 2,
+    inicioX: margenIzq + (interior - grupo) / 2,
     barra: Math.max(9, Math.min(44, slot * 0.68)),
   };
 }
@@ -91,19 +105,49 @@ export function geometria(cantidad) {
  *   del más viejo al más nuevo, con el total ya formateado como texto
  *   decimal (nunca un número: el frontend no hace aritmética de plata,
  *   sólo la convierte para dibujar).
- * @param {{seleccion?: number|null, color?: string}} opciones
+ * @param {{seleccion?: number|null, color?: string, margenIzq?: number,
+ *          conEje?: boolean, cifraSobreBarra?: "auto"|boolean,
+ *          salteoEje?: "auto"|false, slotMax?: number,
+ *          promedio?: number|null,
+ *          rotuloPromedio?: "derecha"|"izquierda"|"ninguno"}} opciones
  */
-export function dibujar(meses, { seleccion = null, color = "var(--color-egr)" } = {}) {
+export function dibujar(
+  meses,
+  {
+    seleccion = null,
+    color = "var(--color-egr)",
+    margenIzq = PL,
+    conEje = true,
+    cifraSobreBarra = "auto",
+    salteoEje = "auto",
+    slotMax = SLOT_MAX,
+    promedio: promedioDado,
+    rotuloPromedio = "derecha",
+  } = {},
+) {
   if (!meses.length) return "";
 
-  const g = geometria(meses.length);
+  const g = geometria(meses.length, { margenIzq, slotMax });
   const ih = ALTO - PT - PB;
 
-  const valores = meses.filter((m) => m.total !== null).map((m) => toNum(m.total));
+  const valores = meses
+    .filter((m) => m.total !== null)
+    .map((m) => toNum(m.total));
   const maximo = escalaRedonda(Math.max(0, ...valores));
-  const promedio = valores.length
-    ? valores.reduce((a, v) => a + v, 0) / valores.length
-    : 0;
+  /* EL PROMEDIO LO MANDA EL SERVIDOR cuando quien llama lo pasa, y es
+     lo que corresponde: el frontend no hace aritmética de plata, y
+     calculándolo acá la línea promediaba TODOS los meses con dato —el
+     mes en curso incluido— mientras el pie mostraba el promedio de los
+     meses CERRADOS. Dos números distintos, los dos llamados
+     «promedio», uno encima del otro en la misma tarjeta. Sin el dato,
+     se calcula como siempre. `null` dice que no hay promedio y
+     entonces no hay línea que dibujar. */
+  const promedio =
+    promedioDado !== undefined
+      ? promedioDado
+      : valores.length
+        ? valores.reduce((a, v) => a + v, 0) / valores.length
+        : 0;
   const yDe = (v) => PT + ih - (ih * v) / maximo;
 
   const id = idUnico("cmp");
@@ -113,7 +157,14 @@ export function dibujar(meses, { seleccion = null, color = "var(--color-egr)" } 
     `<stop offset="0" stop-color="${color}" stop-opacity=".82"/>` +
     `<stop offset="1" stop-color="${color}" stop-opacity="1"/>` +
     "</linearGradient></defs>" +
-    grilla({ x: PL, y: PT, ancho: g.interior, alto: ih, maximo });
+    // Sin eje no hay grilla ni rótulos de valor: cada barra lleva su
+    // cifra encima y el margen izquierdo deja de hacer falta. Queda
+    // la línea del cero, que es sobre la que las barras se apoyan:
+    // sin ella flotan.
+    (conEje
+      ? grilla({ x: margenIzq, y: PT, ancho: g.interior, alto: ih, maximo })
+      : `<line class="gridline" x1="${margenIzq}" y1="${PT + ih}" ` +
+        `x2="${(margenIzq + g.interior).toFixed(1)}" y2="${PT + ih}"/>`);
 
   meses.forEach((m, i) => {
     const cx = g.inicioX + g.slot * i + g.slot / 2;
@@ -135,26 +186,51 @@ export function dibujar(meses, { seleccion = null, color = "var(--color-egr)" } 
         `<rect class="bar" data-mes="${i}" x="${(cx - g.barra / 2).toFixed(1)}" y="${y.toFixed(1)}" ` +
         `width="${g.barra.toFixed(1)}" height="${alto.toFixed(1)}" rx="4" fill="${relleno}" ` +
         `opacity="${elegido ? 1 : m.parcial ? 0.55 : 0.9}"/>`;
-      if (meses.length <= MESES_QUE_ENTRAN) {
+      /* "auto" es lo de siempre: la cifra sólo si el dibujo entra en
+         la tarjeta. Con el dibujo desplazándose, cada mes conserva su
+         ancho y la cifra entra igual — y si no hay eje de valores, es
+         el único número del gráfico. */
+      const conCifra =
+        cifraSobreBarra === "auto"
+          ? meses.length <= MESES_QUE_ENTRAN
+          : cifraSobreBarra;
+      if (conCifra) {
         salida += `<text class="axis-v" x="${cx}" y="${(y - 8).toFixed(1)}" text-anchor="middle">${fmtK(m.total)}</text>`;
       }
     }
 
-    // Con muchos meses se saltea uno de cada dos, igual que el eje de
-    // días del gráfico diario: el último siempre queda.
-    const saltea = meses.length > 9 && (meses.length - 1 - i) % 2 === 1;
+    /* Con muchos meses se saltea uno de cada dos y el último siempre
+       queda. ESO ES ASI PORQUE EL DIBUJO SE COMPRIME: cuando se
+       desplaza, cada mes tiene su ancho entero y las etiquetas entran
+       todas. `salteoEje: false` las deja todas — "un día sin su número
+       es una barra sin referencia" (skill §9, rechazado tres veces en
+       el diario), y lo mismo vale para un mes. */
+    const saltea =
+      salteoEje !== false &&
+      meses.length > 9 &&
+      (meses.length - 1 - i) % 2 === 1;
     if (!saltea) {
       salida += `<text class="axis-t" x="${cx}" y="${PT + ih + 18}" text-anchor="middle">${etiqueta}</text>`;
     }
   });
 
-  if (valores.length) {
+  if (valores.length && promedio !== null) {
     const yp = yDe(promedio);
+    // DONDE SEA QUE VAYA, EL ROTULO DEL PROMEDIO PISA ALGO: a la
+    // derecha cae sobre la última barra cerrada, a la izquierda sobre
+    // la cifra de la primera. Por eso existe "ninguno": la línea se
+    // dibuja igual y el número se dice en la leyenda, que es texto
+    // fuera del dibujo y se lee siempre.
+    const aLaIzquierda = rotuloPromedio === "izquierda";
     salida +=
-      `<line x1="${PL}" y1="${yp.toFixed(1)}" x2="${PL + g.interior}" y2="${yp.toFixed(1)}" ` +
-      'stroke="var(--color-accent)" stroke-width="1.6" stroke-dasharray="5 4"/>' +
-      `<text class="axis-v" x="${PL + g.interior}" y="${(yp - 7).toFixed(1)}" text-anchor="end">` +
-      `prom. ${fmtK(String(promedio))}</text>`;
+      `<line x1="${margenIzq}" y1="${yp.toFixed(1)}" x2="${margenIzq + g.interior}" y2="${yp.toFixed(1)}" ` +
+      'stroke="var(--color-accent)" stroke-width="1.6" stroke-dasharray="5 4"/>';
+    if (rotuloPromedio !== "ninguno") {
+      salida +=
+        `<text class="axis-v" x="${aLaIzquierda ? margenIzq : margenIzq + g.interior}" ` +
+        `y="${(yp - 7).toFixed(1)}" text-anchor="${aLaIzquierda ? "start" : "end"}">` +
+        `prom. ${fmtK(String(promedio))}</text>`;
+    }
   }
 
   return salida + "</svg>";

@@ -7,16 +7,26 @@
    a mes — gráfico, seis cifras y la lista con la variación de cada mes
    contra el anterior.
 
+   DESDE F23-T05 ES EL SEGUNDO MODO DE LA VISTA, no una tarjeta
+   plegable al final de la lista. Abajo de todo nadie la encontraba:
+   con el mes cargado su cabecera arrancaba a 955 px del borde de
+   arriba (Gustavo, 2026-12-23). El conmutador de modos vive en el
+   HTML y el dueño de su comportamiento es este módulo.
+
    CUATRO DECISIONES
 
-   1. **Arranca plegada y no pide nada hasta que se la prende.** Es una
-      consulta puntual, no algo que tenga que estar abierto todo el
-      tiempo (pedido expreso de Gustavo). Mientras está plegada no hay
-      ni una llamada a la API: la vista Movimientos sigue costando lo
-      mismo que antes de que esta tarjeta existiera.
+   1. **No pide nada hasta que se entra al modo comparación.** Es una
+      consulta puntual, no algo que tenga que estar cargado todo el
+      tiempo (pedido expreso de Gustavo). Mientras se mira la lista no
+      hay ni una llamada a la API: la vista Movimientos sigue costando
+      lo mismo que antes de que esto existiera. El pliegue se fue; la
+      regla no.
 
    2. **El rango lo recorta el servidor** (`?months=`), no el cliente.
-      Así "todo el histórico" no trae veinte meses para dibujar tres.
+      Son tres opciones —3, 6 y 12 meses— desde F23-T05: eran cuatro
+      abreviadas y la cuarta era «Todo» (`months=0`), que se fue al
+      repartir el ancho en partes iguales. El endpoint sigue
+      aceptando el cero; es la pantalla la que ya no lo pide.
 
    3. **El frontend no calcula nada.** Las seis cifras del pie y la
       variación de cada mes vienen de `services/calc.py`; acá sólo se
@@ -30,10 +40,14 @@
       gráfico y la lista aclara que es parcial. */
 
 import { api } from "./api.js";
-import { esc, fmt, fmtS } from "./format.js";
+import { esc, fmt, fmtS, toNum } from "./format.js";
 import { activas as categoriasActivas } from "./cache-categorias.js";
-import { bloqueCargando, error as estadoError, vacio } from "./components/estados.js";
-import { dibujar, etiquetaDeMes } from "./charts/comparacion.js";
+import {
+  bloqueCargando,
+  error as estadoError,
+  vacio,
+} from "./components/estados.js";
+import { dibujar, etiquetaDeMes, geometria } from "./charts/comparacion.js";
 import { sincronizar } from "./components/switch.js";
 import { crearSelector } from "./components/selector.js";
 import { iconoDeCategoria } from "./categorias-iconos.js";
@@ -55,7 +69,7 @@ function mesLargo({ year, month }) {
 
 /* ------------------------------------------------------------ estado */
 
-let abierta = false;
+let enComparacion = false;
 let itemElegido = null;
 let rango = 6;
 let seleccion = null;
@@ -73,7 +87,9 @@ function celda(etiqueta, cifra, pie = "") {
     '<div class="mini cg">' +
     `<span>${esc(etiqueta)}</span>` +
     `<b class="num">${esc(cifra)}</b>` +
-    (pie ? `<span style="text-transform: none; letter-spacing: 0">${esc(pie)}</span>` : "") +
+    (pie
+      ? `<span style="text-transform: none; letter-spacing: 0">${esc(pie)}</span>`
+      : "") +
     "</div>"
   );
 }
@@ -117,9 +133,21 @@ function pie(d) {
       d.last_closed === null ? "—" : fmt(d.last_closed),
       ultimoCerrado ? mesLargo(ultimoCerrado) : "",
     ),
-    celda("Más caro", d.maximum === null ? "—" : fmt(d.maximum), mesDe(d.maximum)),
-    celda("Más barato", d.minimum === null ? "—" : fmt(d.minimum), mesDe(d.minimum)),
-    celda("Diferencia en pesos", d.difference === null ? "—" : fmtS(d.difference), par),
+    celda(
+      "Más caro",
+      d.maximum === null ? "—" : fmt(d.maximum),
+      mesDe(d.maximum),
+    ),
+    celda(
+      "Más barato",
+      d.minimum === null ? "—" : fmt(d.minimum),
+      mesDe(d.minimum),
+    ),
+    celda(
+      "Diferencia en pesos",
+      d.difference === null ? "—" : fmtS(d.difference),
+      par,
+    ),
     celda("Variación", porcentaje(d.variation), par),
   ].join("");
 }
@@ -149,8 +177,11 @@ function filas(meses) {
       }
 
       const actual = Number(m.total);
-      const previo = anterior && anterior.total !== null ? Number(anterior.total) : null;
-      const delta = previo ? ((actual - previo) / Math.abs(previo)) * 100 : null;
+      const previo =
+        anterior && anterior.total !== null ? Number(anterior.total) : null;
+      const delta = previo
+        ? ((actual - previo) / Math.abs(previo)) * 100
+        : null;
 
       const detalle = m.parcial
         ? "Mes en curso · todavía parcial"
@@ -158,7 +189,14 @@ function filas(meses) {
           ? "Sin mes anterior con qué comparar"
           : `${porcentaje(delta)} contra ${mesLargo(anterior)}`;
 
-      const tipo = delta === null ? "neutral" : delta > 0.5 ? "crit" : delta < -0.5 ? "ok" : "neutral";
+      const tipo =
+        delta === null
+          ? "neutral"
+          : delta > 0.5
+            ? "crit"
+            : delta < -0.5
+              ? "ok"
+              : "neutral";
 
       return (
         '<div class="row" style="--c: var(--color-egr)">' +
@@ -166,7 +204,9 @@ function filas(meses) {
         `<span class="row-main"><b>${esc(titulo)}</b><span>${esc(detalle)}</span></span>` +
         '<span class="row-val">' +
         `<b class="num">${esc(fmt(m.total))}</b>` +
-        (delta === null ? "" : `<span><span class="pill ${tipo}">${porcentaje(delta)}</span></span>`) +
+        (delta === null
+          ? ""
+          : `<span><span class="pill ${tipo}">${porcentaje(delta)}</span></span>`) +
         "</span></div>"
       );
     })
@@ -175,20 +215,21 @@ function filas(meses) {
 
 /* ------------------------------------------------------------ pintado */
 
-function pintarPliegue() {
-  const sw = $("comp-switch");
-  if (!sw) return;
-  sw.setAttribute("aria-checked", String(abierta));
-  sw.setAttribute(
-    "aria-label",
-    abierta ? "Ocultar la comparación por ítem" : "Mostrar la comparación por ítem",
-  );
-  const cuerpo = $("comp-cuerpo");
-  if (cuerpo) cuerpo.hidden = !abierta;
+/** Muestra el panel del modo elegido y esconde el otro.
+ *
+ * `hidden` y no una clase: el panel que no se mira tiene que salir del
+ * árbol de accesibilidad, o el lector lee los dos seguidos y el
+ * tabulador recorre el que no se ve (misma regla que las vistas del
+ * enrutador). */
+function pintarModo() {
+  const lista = $("mov-panel");
+  const comp = $("comp-panel");
+  if (lista) lista.hidden = enComparacion;
+  if (comp) comp.hidden = !enComparacion;
 }
 
 function pintar() {
-  if (!abierta) return;
+  if (!enComparacion) return;
 
   const grafico = $("comp-grafico");
   const pieCaja = $("comp-pie");
@@ -204,7 +245,9 @@ function pintar() {
     return;
   }
   if (fallo || !datos) {
-    grafico.innerHTML = estadoError("No se pudo cargar la comparación de este ítem.");
+    grafico.innerHTML = estadoError(
+      "No se pudo cargar la comparación de este ítem.",
+    );
     pieCaja.innerHTML = "";
     filasCaja.innerHTML = "";
     if (sel) sel.hidden = true;
@@ -225,15 +268,81 @@ function pintar() {
     return;
   }
 
-  const color = datos.type === "income" ? "var(--color-inc)" : "var(--color-egr)";
-  grafico.innerHTML = dibujar(meses, { seleccion, color });
+  const color =
+    datos.type === "income" ? "var(--color-inc)" : "var(--color-egr)";
+
+  /* LA FORMA DEL GRAFICO · F23-T05, elegida por Gustavo el 2026-12-23
+     entre dos salidas probadas en `21_Mockup_Comparacion_Arriba.html`.
+
+     Sin eje de valores: el margen izquierdo del dibujo ERA el eje —96
+     de las 400 unidades, 86 px de aire contra 39 del otro lado— y la
+     mitad del texto era el mismo número dicho dos veces, la cifra
+     sobre la barra y la escala del eje. Queda la cifra sobre cada
+     barra, que es el número que se busca, y el dibujo centrado entre
+     sus dos bordes (28 a cada lado).
+
+     `slotMax: 56` en lugar de 68: así la barra mide lo mismo con 3
+     meses que con 6 y con 12. Con el tope de 68, tres meses daban una
+     barra de 44 px contra 39 — poco, pero el modelo es que el ancho
+     de una barra no dependa de cuántas haya. */
+  const FORMA = {
+    margenIzq: 28,
+    conEje: false,
+    rotuloPromedio: "ninguno",
+    slotMax: 56,
+  };
+
+  const g = geometria(meses.length, FORMA);
+
+  grafico.innerHTML = dibujar(meses, {
+    seleccion,
+    color,
+    ...FORMA,
+    // El promedio es el que manda el servidor —el de los meses
+    // cerrados—, el mismo que muestra el pie. Ver `charts/comparacion.js`.
+    promedio: datos.average === null ? null : toNum(datos.average),
+    // Con el dibujo desplazándose, cada mes conserva su ancho: entran
+    // los doce meses en el eje y la cifra sobre cada barra.
+    cifraSobreBarra: true,
+    salteoEje: false,
+  });
+
+  /* EL BLOQUE SE DESPLAZA SOLO CUANDO EL DIBUJO NO ENTRA (más de siete
+     meses). Comprimido al ancho de la tarjeta, el `<svg>` de doce
+     meses quedaba en 278 × 108 px: barras de nada, el eje salteando un
+     mes de cada dos y ninguna cifra legible. Desplazándose, cada mes
+     conserva los mismos 56 px que tiene con seis.
+
+     El ancho va en línea y no en el CSS porque depende de cuántos
+     meses haya — es el mismo recurso que usa `charts/diario.js` desde
+     F21-T05. */
+  grafico.classList.toggle("chart-wrap--scroll", !g.cabe);
+  const dibujo = grafico.querySelector("svg");
+  if (dibujo) dibujo.style.width = g.cabe ? "" : `${g.ancho}px`;
+  // Y arranca mostrando el final: lo último cargado es lo que se
+  // quiere ver (skill §9, igual que el gráfico diario).
+  if (!g.cabe) grafico.scrollLeft = grafico.scrollWidth;
+
   pieCaja.innerHTML = pie(datos);
   filasCaja.innerHTML = filas(meses);
 
   const punto = $("comp-punto");
   if (punto) punto.style.background = color;
   const serie = $("comp-leyenda-serie");
-  if (serie) serie.textContent = datos.type === "income" ? "Ingreso del mes" : "Gasto del mes";
+  if (serie)
+    serie.textContent =
+      datos.type === "income" ? "Ingreso del mes" : "Gasto del mes";
+  /* El promedio, con su cifra y diciendo de cuántos meses habla: en la
+     misma tarjeta hay otro número que también se llama promedio —el
+     del pie— y son el mismo, pero eso hay que decirlo. */
+  const prom = $("comp-leyenda-prom");
+  if (prom) {
+    const cerrados = meses.filter((m) => m.total !== null && !m.parcial).length;
+    prom.textContent =
+      datos.average === null
+        ? "Promedio: hace falta un mes cerrado más"
+        : `Promedio de ${cerrados} ${cerrados === 1 ? "mes cerrado" : "meses cerrados"} · ${fmt(datos.average)}`;
+  }
 
   if (sel) {
     const m = seleccion === null ? null : meses[seleccion];
@@ -241,9 +350,13 @@ function pintar() {
       sel.hidden = true;
       sel.innerHTML = "";
     } else {
-      const anterior = [...meses.slice(0, seleccion)].reverse().find((x) => x.total !== null);
+      const anterior = [...meses.slice(0, seleccion)]
+        .reverse()
+        .find((x) => x.total !== null);
       const previo = anterior ? Number(anterior.total) : null;
-      const delta = previo ? ((Number(m.total) - previo) / Math.abs(previo)) * 100 : null;
+      const delta = previo
+        ? ((Number(m.total) - previo) / Math.abs(previo)) * 100
+        : null;
       sel.hidden = false;
       sel.innerHTML =
         `<b class="num">${esc(mesLargo(m))} · ${esc(fmt(m.total))}</b>` +
@@ -268,11 +381,16 @@ async function cargar() {
   pintar();
 
   try {
-    const d = await api.get(`/categories/${itemElegido}/history?months=${rango}`);
+    const d = await api.get(
+      `/categories/${itemElegido}/history?months=${rango}`,
+    );
     // El más nuevo de la serie es el mes en curso (decisión 4). Se
     // marca acá y no en el servidor: es una cuestión de presentación,
     // y el contrato ya dice qué mes es cada uno.
-    d.months = d.months.map((m, i) => ({ ...m, parcial: i === d.months.length - 1 }));
+    d.months = d.months.map((m, i) => ({
+      ...m,
+      parcial: i === d.months.length - 1,
+    }));
     datos = d;
     cargando = false;
   } catch (e) {
@@ -323,28 +441,34 @@ async function llenarSelector() {
     ...lista.filter((c) => c.type === "expense"),
     ...lista.filter((c) => c.type === "income"),
   ];
-  if (!itemElegido && itemsDisponibles.length) itemElegido = itemsDisponibles[0].id;
+  if (!itemElegido && itemsDisponibles.length)
+    itemElegido = itemsDisponibles[0].id;
   selectorItem?.recargar();
 }
 
 /* ------------------------------------------------------------ armado */
 
 export async function arrancar() {
-  const sw = $("comp-switch");
-  if (!sw) return;
-  if (sw.dataset.conectado === "si") return;
-  sw.dataset.conectado = "si";
+  const modos = $("mov-modos");
+  if (!modos) return;
+  if (modos.dataset.conectado === "si") return;
+  modos.dataset.conectado = "si";
 
-  pintarPliegue();
+  pintarModo();
 
-  sw.addEventListener("click", async () => {
-    abierta = !abierta;
-    pintarPliegue();
-    if (!abierta) return;
+  modos.addEventListener("click", async (ev) => {
+    const boton = /** @type {HTMLElement} */ (ev.target).closest("[data-modo]");
+    if (!boton) return;
+    const quiere = boton.dataset.modo === "comparacion";
+    if (quiere === enComparacion) return;
+
+    enComparacion = quiere;
+    pintarModo();
+    if (!enComparacion) return;
 
     await llenarSelector();
-    // La pastilla del rango se mide recién cuando el grupo es visible:
-    // oculto mide 0 y quedaría apoyada en el borde izquierdo.
+    // Las dos pastillas se miden recién cuando su grupo es visible:
+    // oculto mide 0 y quedarían apoyadas en el borde izquierdo.
     sincronizar($("comp-rango"));
     if (!datos) await cargar();
     else pintar();
@@ -365,7 +489,9 @@ export async function arrancar() {
   });
 
   $("comp-rango")?.addEventListener("click", (ev) => {
-    const boton = /** @type {HTMLElement} */ (ev.target).closest("[data-rango]");
+    const boton = /** @type {HTMLElement} */ (ev.target).closest(
+      "[data-rango]",
+    );
     if (!boton) return;
     rango = Number(boton.dataset.rango);
     datos = null;
