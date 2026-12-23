@@ -1042,7 +1042,8 @@ Elige Gustavo. Hasta que elija, la tarea no se toca.
   · **V3 · jerarquía completa**: el promedio pasa a ficha héroe a lo ancho, las dos de dirección macizas, y el último cerrado cierra la rejilla a lo ancho (con cinco fichas abajo, una queda sola sí o sí).
   **Ningún color nuevo:** `--card-entra`, `--card-sale`, `--hero` y los dos colores de importe, todos publicados.
   **Lo que hay que decidir, además de la versión:** en oscuro la héroe es naranja (token `--hero`), así que la V3 con un mes que gastó más deja tres piezas naranjas seguidas. En claro no pasa.
-  **Cómo se verifica:** abrir el mockup y elegir. Hasta que Gustavo elija, no se toca la pantalla.
+  **Eligió la V3 el 2026-12-23, y pidió sacar «Más barato»:** con cinco fichas debajo de la héroe siempre quedaba una suelta; con cuatro son dos filas parejas. Lo que se pierde es la cifra del mes más barato — el dato sigue a la vista en la barra más baja del gráfico y en la lista de meses. El mockup quedó actualizado con esa forma.
+  **Cómo se verifica:** abrir el mockup. Falta que Gustavo confirme la V3 ya sin «Más barato» para llevarla a la pantalla.
   **Respaldo:** no toca datos.
 
 ## Lo que esta fase deja escrito

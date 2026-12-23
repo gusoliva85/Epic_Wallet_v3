@@ -51,6 +51,9 @@
     <b>Diferencia en pesos</b> y <b>Variación</b> sí son dirección: dicen que este mes gastaste más (naranja) o menos (carbón) que el anterior. Son la misma cosa dicha en pesos y en porcentaje.
   </div>
   <div class="nota" style="border-left-color:var(--color-inc);background:color-mix(in srgb,var(--color-inc) 8%,transparent)">
+    <b>Elegiste la V3 el 2026-12-23, sin la ficha «Más barato».</b> Abajo está así. Lo único que se pierde con esa ficha es el mes más barato del rango: el dato sigue estando en el gráfico (la barra más baja) y en la lista de meses, pero deja de tener su cifra escrita. Las otras tres versiones quedan como registro de por qué se eligió ésta.
+  </div>
+  <div class="nota" style="border-left-color:var(--color-inc);background:color-mix(in srgb,var(--color-inc) 8%,transparent)">
     <b>Ningún color nuevo.</b> Las tres versiones usan tokens que ya están publicados: <code>--card-entra</code>, <code>--card-sale</code>, <code>--hero</code> y los dos colores de importe. Si una versión necesitara un color que no está en la paleta, la respuesta sería que no.
   </div>
 </div>
@@ -62,7 +65,7 @@
   <ul>
     <li><b>V1 · Las dos de dirección, macizas.</b> Diferencia y Variación toman color según el signo; las otras cuatro quedan como están. Es exactamente la regla de Inicio, sin inventar nada.</li>
     <li><b>V2 · Sin superficies: el color va en la cifra.</b> Las seis siguen siendo de material, pero la cifra de las que tienen sentido se pinta: el mes más caro en naranja, el más barato en verde, y la diferencia y la variación según el signo. Es lo más liviano de los tres.</li>
-    <li><b>V3 · Jerarquía completa.</b> Como Inicio de arriba abajo: el <b>Promedio</b> pasa a ser la ficha grande en azabache —la referencia contra la que se miran las demás—, Diferencia y Variación macizas por signo, y las tres restantes de material.</li>
+    <li><b>V3 · Jerarquía completa. <u>Es la elegida</u>, con «Más barato» afuera.</b> Como Inicio de arriba abajo: el <b>Promedio</b> es la ficha grande en azabache (la referencia contra la que se miran las demás), <b>Diferencia</b> y <b>Variación</b> macizas por signo, y <b>Último cerrado</b> y <b>Más caro</b> de material. Son cinco fichas: una ancha arriba y dos filas de dos.</li>
   </ul>
   <h2>Qué mirar para elegir</h2>
   <ul>
@@ -852,14 +855,13 @@ function pie(version){
            m("dif","", sube ? "var(--color-egr)" : "var(--color-inc)") +
            m("var","", sube ? "var(--color-egr)" : "var(--color-inc)");
 
-  // v3 · el promedio arriba, a lo ancho; después las dos de dirección
-  // juntas, las dos de los extremos, y el último cerrado cerrando la
-  // rejilla también a lo ancho: con cinco fichas abajo, una queda sola
-  // sí o sí, y mejor que sea a propósito.
+  // v3 · SIN «Más barato» (Gustavo, 2026-12-23): sacándola quedan el
+  // promedio a lo ancho y CUATRO fichas en dos filas parejas, sin
+  // ninguna suelta al final. El promedio arriba, las dos de dirección
+  // juntas y las dos de referencia abajo.
   return mini(D.prom[0], D.prom[1], "Contra los 5 meses cerrados", "mk-hero") +
          m("dif",dir) + m("var",dir) +
-         m("caro") + m("barato") +
-         m("ult","mk-ancha");
+         m("ult") + m("caro");
 }
 
 function filaMes(titulo, detalle, total, pildora){
@@ -898,7 +900,7 @@ const BLOQUES = [
   { titulo:"Ahora", texto:"Las seis fichas como están hoy: todas de material, todas con la cifra en tinta. Es lo que mirás cuando decís que están en blanco.", columnas:[["ahora","Ahora"]] },
   { titulo:"V1 · Las dos de dirección, macizas", texto:"Diferencia y Variación toman la superficie maciza según el signo: carbón cuando gastaste menos que el mes anterior, naranja cuando gastaste más. Las otras cuatro no cambian. Es la regla de Inicio aplicada tal cual.", columnas:[["v1","V1"]] },
   { titulo:"V2 · El color va en la cifra, no en la superficie", texto:"Ninguna ficha cambia de fondo: lo que se pinta es el número. El mes más caro en naranja, el más barato en verde, y la diferencia y la variación según el signo. Suma color sin sumar peso.", columnas:[["v2","V2"]] },
-  { titulo:"V3 · Jerarquía completa, como Inicio", texto:"El Promedio pasa a ser la ficha grande en azabache: es la referencia contra la que se leen todas las demás. Abajo, las dos de dirección macizas y las tres restantes de material.", columnas:[["v3","V3"]] },
+  { titulo:"V3 · Jerarquía completa, como Inicio · <b>elegida, y sin «Más barato»</b>", texto:"El Promedio pasa a ser la ficha grande en azabache: es la referencia contra la que se leen todas las demás. Debajo, las dos de dirección macizas y las dos de referencia de material. <b>«Más barato» se fue</b> (lo pediste el 2026-12-23): con cinco fichas abajo siempre quedaba una suelta; con cuatro, dos filas parejas.", columnas:[["v3","V3"]] },
   { titulo:"El otro signo: el mes que gastó MÁS", texto:"Las de arriba muestran un mes que gastó menos que el anterior. Así se ven las mismas tres versiones cuando gastó más: en V1 y V3 las dos fichas de dirección pasan al naranja de la señal, y en V2 lo hace la cifra. Es la misma regla que hace que en Inicio los egresos sean naranjas y los ingresos carbón.", columnas:[["v1-sube","V1 · gastó más"],["v2-sube","V2 · gastó más"],["v3-sube","V3 · gastó más"]] },
 ];
 
