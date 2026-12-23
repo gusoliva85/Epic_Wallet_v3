@@ -5568,6 +5568,18 @@ select.inp {
 
 /* El texto es la explicación: se lee a tamaño de lectura, no de pie
    de foto. */
+/* LA PALABRA CLAVE VA EN NEGRITA Y EN LA TINTA FUERTE.
+
+   Pedido de Gustavo (2026-12-23): lo que antes iba entre comillas
+   angulares —«Comparación»— ahora va en negrita, que se entiende sin
+   explicar qué son esos signos. El párrafo vive en `--color-ink-2`;
+   sin subir la tinta, el peso solo casi no se nota sobre un texto
+   centrado de 16,5 px. */
+.guia-texto b {
+  font-weight: 700;
+  color: var(--color-ink);
+}
+
 .guia-texto {
   margin: 0;
   max-width: 42ch;

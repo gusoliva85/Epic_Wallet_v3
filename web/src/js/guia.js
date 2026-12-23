@@ -29,70 +29,70 @@ export const SLIDES = [
     vista: "Inicio",
     titulo: "Tu mes, de un vistazo",
     texto:
-      "Arriba de todo, el ahorro del mes: lo que entró menos lo que salió. Abajo, en cuatro tarjetas, los ingresos, los egresos, lo que gastaste hoy y el ahorro acumulado de todos los meses juntos.",
+      "Arriba de todo, el <b>ahorro del mes</b>: lo que entró menos lo que salió. Abajo, en cuatro tarjetas, los ingresos, los egresos, lo que gastaste hoy y el ahorro acumulado de todos los meses juntos.",
     plano: "inicio",
   },
   {
     vista: "Cargar",
     titulo: "Cargar un movimiento",
     texto:
-      "El botón + está siempre a mano, abajo a la derecha. Elegís si es egreso o ingreso, escribís el importe, la categoría, y listo. El importe se escribe siempre en positivo: el signo lo pone la aplicación.",
+      "El <b>botón +</b> está siempre a mano, abajo a la derecha. Elegís si es egreso o ingreso, escribís el importe, la categoría, y listo. El importe se escribe siempre en positivo: el signo lo pone la aplicación.",
     plano: "masBoton",
   },
   {
     vista: "Inicio",
     titulo: "El día a día",
     texto:
-      "Cada barra es un día del mes: lo que entró y lo que salió. La línea es el ahorro acumulado. Se arrastra de costado para recorrer el mes, y las cifras de la izquierda se quedan quietas.",
+      "Cada barra es un día del mes: lo que entró y lo que salió. La línea es el <b>ahorro acumulado</b>. Se arrastra de costado para recorrer el mes, y las cifras de la izquierda se quedan quietas.",
     plano: "grafico",
   },
   {
     vista: "Inicio",
     titulo: "En qué se te va",
     texto:
-      "Debajo del gráfico, el gasto del mes agrupado por categoría, de mayor a menor. Tocá una y se abren los movimientos que la componen.",
+      "Debajo del gráfico, el gasto del mes agrupado <b>por categoría</b>, de mayor a menor. Tocá una y se abren los movimientos que la componen.",
     plano: "categorias",
   },
   {
     vista: "Movimientos",
     titulo: "Todo lo del mes, uno por uno",
     texto:
-      "Movimientos es la lista completa del mes, del último al primero. Buscás por nombre, filtrás por categoría, y tocando uno lo editás o lo borrás. Lo que cargás acá es lo que suman las tarjetas de Inicio.",
+      "<b>Movimientos</b> es la lista completa del mes, del último al primero. Buscás por nombre, filtrás por categoría, y tocando uno lo editás o lo borrás. Lo que cargás acá es lo que suman las tarjetas de Inicio.",
     plano: "movimientos",
   },
   {
     vista: "Movimientos",
     titulo: "Comparar un gasto mes a mes",
     texto:
-      "Arriba de la lista está el otro modo de la pantalla: «Comparación». Elegís una categoría y un rango —3, 6 o 12 meses— y cada barra es un mes, con su importe encima. La última va más tenue: es el mes en curso y todavía no terminó.",
+      "Arriba de la lista está el otro modo de la pantalla: <b>Comparación</b>. Elegís una categoría y un rango (3, 6 o 12 meses) y cada barra es un mes, con su importe encima. La última va más tenue: es el mes en curso y todavía no terminó.",
     plano: "comparacion",
   },
   {
     vista: "Movimientos",
     titulo: "Lo que te dicen esos números",
     texto:
-      "Debajo del gráfico: el promedio de los meses ya cerrados, el último cerrado, el mes más caro y el más barato, y cuánto cambió este mes contra el anterior. Más abajo, la lista mes por mes con la variación de cada uno.",
+      "Debajo del gráfico: el <b>promedio</b> de los meses ya cerrados, el <b>último cerrado</b>, el <b>más caro</b> y el <b>más barato</b>, y cuánto cambió este mes contra el anterior. Más abajo, la lista mes por mes con la variación de cada uno.",
     plano: "comparacionCifras",
   },
   {
     vista: "Historial",
     titulo: "Comparar con los meses anteriores",
     texto:
-      "Historial pone los meses uno al lado del otro. Sirve para ver si este mes se te fue la mano: si gastaste más en comida que los seis meses anteriores, acá salta.",
+      "<b>Historial</b> pone los meses uno al lado del otro. Sirve para ver si este mes se te fue la mano: si gastaste más en comida que los seis meses anteriores, acá salta.",
     plano: "historial",
   },
   {
     vista: "Vencimientos",
     titulo: "Que no se te pase nada",
     texto:
-      "Prendé las categorías que pagás todos los meses y decile qué día vencen. Te avisa antes, y deja de avisar sola en cuanto cargás un movimiento de esa categoría.",
+      "Prendé las categorías que pagás todos los meses y decile <b>qué día vencen</b>. Te avisa antes, y deja de avisar sola en cuanto cargás un movimiento de esa categoría.",
     plano: "vencimientos",
   },
   {
     vista: "Ajustes",
     titulo: "Lo que podés cambiar",
     texto:
-      "Acá viven tus categorías —crearlas, renombrarlas, elegirles icono—, el tema claro u oscuro, tus datos de cuenta y el respaldo. Nada de lo que toques acá borra un movimiento.",
+      "Acá viven tus <b>categorías</b> (crearlas, renombrarlas, elegirles icono), el <b>tema</b> claro u oscuro, tus datos de cuenta y el <b>respaldo</b>. Nada de lo que toques acá borra un movimiento.",
     plano: "ajustes",
   },
 ];
@@ -171,8 +171,10 @@ function pintar() {
 
   barra.style.width = `${((paso + 1) / secuencia.length) * 100}%`;
 
-  // Los textos son nuestros, no del servidor: van literales. Si algún
-  // día salen de la API, pasan por `esc()`.
+  // Los textos son nuestros, no del servidor: van literales, y por eso
+  // pueden traer un `<b>` adentro —la palabra clave de la diapositiva,
+  // desde el 2026-12-23—. Si algún día salieran de la API, pasan por
+  // `esc()` y la negrita tendría que venir de otro lado.
   cuerpo.innerHTML =
     `<span class="guia-paso"><b>${paso + 1}</b> de ${secuencia.length} · ${s.vista}</span>` +
     `<h2 class="guia-titulo" id="guia-titulo">${s.titulo}</h2>` +
