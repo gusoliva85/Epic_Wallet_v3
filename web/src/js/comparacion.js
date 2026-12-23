@@ -40,7 +40,7 @@
       gráfico y la lista aclara que es parcial. */
 
 import { api } from "./api.js";
-import { esc, fmt, fmtS, toNum } from "./format.js";
+import { esc, fmt, fmtS } from "./format.js";
 import { activas as categoriasActivas } from "./cache-categorias.js";
 import {
   bloqueCargando,
@@ -281,15 +281,24 @@ function pintar() {
      barra, que es el número que se busca, y el dibujo centrado entre
      sus dos bordes (28 a cada lado).
 
-     `slotMax: 56` en lugar de 68: así la barra mide lo mismo con 3
-     meses que con 6 y con 12. Con el tope de 68, tres meses daban una
-     barra de 44 px contra 39 — poco, pero el modelo es que el ancho
-     de una barra no dependa de cuántas haya. */
+     `slotMax: 56` en lugar de 68: la barra mide lo mismo con 6 y con
+     12 meses, que es el modelo —el ancho de una barra no depende de
+     cuántas haya—. **Tres meses es la excepción, y la pidió Gustavo**
+     (2026-12-23): con la barra de siempre «queda muy solo», medio
+     dibujo vacío. Ahí el mes vale 70 y la barra llega a 48.
+
+     SIN LINEA DE PROMEDIO. La punteada se fue el 2026-12-23 —«no me
+     gusta cómo quedó»—: cruzaba por encima de las cifras cuando una
+     barra quedaba cerca del promedio, y el promedio ya está en el pie
+     con todas sus letras. Por eso va `promedio: null`, que es lo que
+     le dice a la función que no la dibuje. */
+  const POCOS = meses.length <= 3;
   const FORMA = {
     margenIzq: 28,
     conEje: false,
     rotuloPromedio: "ninguno",
-    slotMax: 56,
+    slotMax: POCOS ? 70 : 56,
+    barraMax: POCOS ? 48 : 44,
   };
 
   const g = geometria(meses.length, FORMA);
@@ -298,9 +307,7 @@ function pintar() {
     seleccion,
     color,
     ...FORMA,
-    // El promedio es el que manda el servidor —el de los meses
-    // cerrados—, el mismo que muestra el pie. Ver `charts/comparacion.js`.
-    promedio: datos.average === null ? null : toNum(datos.average),
+    promedio: null,
     // Con el dibujo desplazándose, cada mes conserva su ancho: entran
     // los doce meses en el eje y la cifra sobre cada barra.
     cifraSobreBarra: true,
@@ -332,17 +339,9 @@ function pintar() {
   if (serie)
     serie.textContent =
       datos.type === "income" ? "Ingreso del mes" : "Gasto del mes";
-  /* El promedio, con su cifra y diciendo de cuántos meses habla: en la
-     misma tarjeta hay otro número que también se llama promedio —el
-     del pie— y son el mismo, pero eso hay que decirlo. */
-  const prom = $("comp-leyenda-prom");
-  if (prom) {
-    const cerrados = meses.filter((m) => m.total !== null && !m.parcial).length;
-    prom.textContent =
-      datos.average === null
-        ? "Promedio: hace falta un mes cerrado más"
-        : `Promedio de ${cerrados} ${cerrados === 1 ? "mes cerrado" : "meses cerrados"} · ${fmt(datos.average)}`;
-  }
+  /* Acá se nombraba el promedio, porque había una línea punteada que
+     explicar. Sin línea no hay nada que explicar: el promedio es una
+     ficha del pie, con su cifra y con de cuántos meses cerrados sale. */
 
   if (sel) {
     const m = seleccion === null ? null : meses[seleccion];

@@ -44,6 +44,10 @@ const ANCHO_QUE_ENTRA = 400;
 const ANCHO_POR_MES = 56;
 /** Tope del ancho de cada mes: lo que evita las barras separadas. */
 const SLOT_MAX = 68;
+/** Tope del ancho de una barra. El que llama puede subirlo cuando hay
+ *  pocos meses: con tres, la barra del tope de siempre deja la tarjeta
+ *  medio vacía («queda muy solo», Gustavo, 2026-12-23). */
+const BARRA_MAX = 44;
 
 /* LAS OPCIONES DE ABAJO EXISTEN PARA PODER MAQUETAR SIN PUBLICAR, y
    sus valores por omisión son exactamente lo que la función ya hacía:
@@ -75,11 +79,11 @@ export function etiquetaDeMes({ year, month }) {
  * DOM — es donde vive la decisión 1.
  *
  * @param {number} cantidad cuántos meses se dibujan
- * @param {{margenIzq?: number, slotMax?: number}} opciones
+ * @param {{margenIzq?: number, slotMax?: number, barraMax?: number}} opciones
  */
 export function geometria(
   cantidad,
-  { margenIzq = PL, slotMax = SLOT_MAX } = {},
+  { margenIzq = PL, slotMax = SLOT_MAX, barraMax = BARRA_MAX } = {},
 ) {
   const n = Math.max(1, cantidad);
   const cabe = n <= MESES_QUE_ENTRAN;
@@ -94,7 +98,7 @@ export function geometria(
     slot,
     // Centrado: lo que sobra queda como margen a los dos lados.
     inicioX: margenIzq + (interior - grupo) / 2,
-    barra: Math.max(9, Math.min(44, slot * 0.68)),
+    barra: Math.max(9, Math.min(barraMax, slot * 0.68)),
   };
 }
 
@@ -107,7 +111,7 @@ export function geometria(
  *   sólo la convierte para dibujar).
  * @param {{seleccion?: number|null, color?: string, margenIzq?: number,
  *          conEje?: boolean, cifraSobreBarra?: "auto"|boolean,
- *          salteoEje?: "auto"|false, slotMax?: number,
+ *          salteoEje?: "auto"|false, slotMax?: number, barraMax?: number,
  *          promedio?: number|null,
  *          rotuloPromedio?: "derecha"|"izquierda"|"ninguno"}} opciones
  */
@@ -121,13 +125,14 @@ export function dibujar(
     cifraSobreBarra = "auto",
     salteoEje = "auto",
     slotMax = SLOT_MAX,
+    barraMax = BARRA_MAX,
     promedio: promedioDado,
     rotuloPromedio = "derecha",
   } = {},
 ) {
   if (!meses.length) return "";
 
-  const g = geometria(meses.length, { margenIzq, slotMax });
+  const g = geometria(meses.length, { margenIzq, slotMax, barraMax });
   const ih = ALTO - PT - PB;
 
   const valores = meses

@@ -77,7 +77,6 @@ const HTML = `<!doctype html><html><body>
     </div>
     <div class="legend">
       <i class="dot" id="comp-punto"></i><span id="comp-leyenda-serie"></span>
-      <span id="comp-leyenda-prom"></span>
     </div>
     <div class="chart-wrap chart-wrap--meses" id="comp-grafico"></div>
     <div class="comp-sel cg" id="comp-seleccion" hidden></div>

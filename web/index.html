@@ -538,23 +538,15 @@
               </div>
             </div>
 
-            <!-- EL PROMEDIO SE NOMBRA ACA, CON SU CIFRA, y no adentro del
-                 dibujo: ahí el rótulo pisaba la última barra puesto a la
-                 derecha y la primera cifra puesto a la izquierda. La
-                 escribe `comparacion.js` con el `average` que manda el
-                 servidor, que es el mismo número que muestra el pie. -->
+            <!-- UNA SOLA ENTRADA: la serie. La línea punteada del promedio
+                 se fue el 2026-12-23 a pedido de Gustavo —cruzaba por
+                 encima de las cifras— y con ella su entrada de leyenda.
+                 El promedio sigue estando, en el pie de cifras. -->
             <div class="legend" id="comp-leyenda">
               <span
                 ><i class="dot" id="comp-punto"></i
                 ><span id="comp-leyenda-serie">Gasto del mes</span></span
               >
-              <span>
-                <i
-                  class="dot dot--linea"
-                  style="background: var(--color-accent)"
-                ></i>
-                <span id="comp-leyenda-prom">Promedio</span>
-              </span>
             </div>
 
             <div class="chart-wrap chart-wrap--meses" id="comp-grafico"></div>
